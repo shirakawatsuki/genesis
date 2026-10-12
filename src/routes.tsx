@@ -3,7 +3,9 @@ import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { Spinner } from '@/components/ui';
 import NotFound from '@/pages/NotFound';
+import Home from '@/pages/Home';
 
+const Catalog = lazy(() => import('@/pages/Catalog'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
 
 const wrap = (node: ReactNode) => <Suspense fallback={<div style={{ paddingTop: 140 }}><Spinner /></div>}>{node}</Suspense>;
@@ -12,7 +14,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={wrap(<UiKit />)} />
+        <Route index element={<Home />} />
+        <Route path="catalog" element={wrap(<Catalog />)} />
         <Route path="ui" element={wrap(<UiKit />)} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -89,7 +89,13 @@ export const search = {
     if (f.price_level) items = items.filter((i) => i.price_level === f.price_level);
     if (f.rating_min) items = items.filter((i) => i.rating >= f.rating_min!);
     if (f.available_today) items = items.filter((i) => i.nearest_slot?.starts_at.startsWith(today));
-    if (f.date) items = items.filter((i) => !!i.nearest_slot && i.nearest_slot.starts_at.slice(0, 10) <= f.date!);
+    if (f.date) {
+      const ms = db.masters();
+      items = items.filter((i) => {
+        const list = i.kind === 'salon' ? ms.filter((m) => m.salon_id === i.id) : ms.filter((m) => m.id === i.id);
+        return !!db.nearestSlot(list, f.category, 1, f.date);
+      });
+    }
     if (f.q) items = items.filter((i) => matchesQuery(i, f.q!));
     if (f.near_lat !== undefined && f.near_lng !== undefined) {
       items = items.map((i) => ({ ...i, distance_km: Math.round(haversineKm([f.near_lat!, f.near_lng!], [i.lat, i.lng]) * 10) / 10 }));

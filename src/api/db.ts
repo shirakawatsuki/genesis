@@ -137,12 +137,12 @@ function computeSlots(service: Service, masterId: string | 'any', date: ISODate,
 }
 
 /** Ближайшее окно у набора мастеров (на их самую короткую услугу) в пределах days дней */
-function nearestSlot(masterList: Master[], category?: Category, days = 7): NearestSlot | null {
+function nearestSlot(masterList: Master[], category?: Category, days = 7, from?: ISODate): NearestSlot | null {
   const svcs = services().filter((s) => s.is_active);
   const sl = salons();
-  const today = nowAlmaty().date;
+  const start = from ?? nowAlmaty().date;
   for (let d = 0; d < days; d++) {
-    const date = addDays(today, d);
+    const date = addDays(start, d);
     let best: NearestSlot | null = null;
     for (const m of masterList) {
       if (category && !m.categories.includes(category)) continue;

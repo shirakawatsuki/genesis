@@ -1,0 +1,221 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '@/api';
+import { useT, type TKey } from '@/i18n';
+import { useAsync } from '@/hooks/useAsync';
+import { Section, SectionHead } from '@/components/layout/Page';
+import { Button, Card, Chip, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
+import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
+import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
+import { nextDays, parseIso, todayKey, minToHHMM } from '@/lib/dates';
+import { formatDayLabel } from '@/lib/format';
+import { toSearchParams } from '@/lib/filters';
+import type { District, SearchItem } from '@/types';
+import s from './Home.module.css';
+
+export default function Home() {
+  const { t } = useT();
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const [district, setDistrict] = useState('');
+  const [date, setDate] = useState('');
+
+  const all = useAsync(() => api.search.list({}), []);
+  const masters = useAsync(() => api.masters.list({ sort: 'rating' }), []);
+  const items = useMemo(() => all.data?.items ?? [], [all.data]);
+
+  const today = todayKey();
+  const todayItems = useMemo(() => {
+    const withSlot = items.filter((i) => i.nearest_slot).sort((a, b) => a.nearest_slot!.starts_at.localeCompare(b.nearest_slot!.starts_at));
+    const onlyToday = withSlot.filter((i) => i.nearest_slot!.starts_at.startsWith(today));
+    return { list: (onlyToday.length >= 2 ? onlyToday : withSlot).slice(0, 8), hasToday: onlyToday.length > 0 };
+  }, [items, today]);
+
+  const popular = items.filter((i) => i.kind === 'salon').slice(0, 6);
+  const avgRating = items.length ? (items.reduce((a, i) => a + i.rating, 0) / items.length).toFixed(1) : '4.8';
+  const salonsById = useMemo(() => new Map(items.filter((i) => i.salon).map((i) => [i.id, i.salon!])), [items]);
+
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const sp = toSearchParams({ q: q.trim() || undefined, district: (district || undefined) as District | undefined, date: date || undefined, available_today: date === today ? true : undefined });
+    if (date === today) sp.delete('date');
+    navigate(`/catalog${sp.toString() ? '?' + sp : ''}`);
+  };
+
+  const quick = ['Маникюр', 'Мужская стрижка', 'Брови', 'Окрашивание'];
+
+  return (
+    <>
+      <div className={`${s.dark} on-dark`}>
+        <div className={s.orb} aria-hidden="true" />
+        <div className={s.orb2} aria-hidden="true" />
+        <section className={s.hero}>
+          <div className="wrap">
+            <div className={s.watermark} aria-hidden="true">GENESIS</div>
+            <h1>
+              {t('home.hero.title1')} <em>{t('home.hero.title2')}</em>
+            </h1>
+            <p className={s.lead}>{t('home.hero.lead')}</p>
+
+            <form className={s.search} role="search" aria-label={t('home.search.label')} onSubmit={onSearch}>
+              <Input onDark label={t('home.search.what')} icon="search" placeholder={t('home.search.whatPh')} value={q} onChange={(e) => setQ(e.target.value)} />
+              <Select onDark label={t('home.search.where')} value={district} onChange={(e) => setDistrict(e.target.value)}>
+                <option value="">{t('home.search.anyDistrict')}</option>
+                {api.meta.districts().map((d) => (
+                  <option key={d.id} value={d.id}>{t(`district.${d.id}` as TKey)}</option>
+                ))}
+              </Select>
+              <Select onDark label={t('home.search.when')} value={date} onChange={(e) => setDate(e.target.value)}>
+                <option value="">{t('home.search.anyDate')}</option>
+                {nextDays(7).map((d) => (
+                  <option key={d} value={d}>{formatDayLabel(d, t)}</option>
+                ))}
+              </Select>
+              <Button type="submit" className={s.searchBtn} leading={<Icon name="search" size={18} />}>
+                {t('home.search.submit')}
+              </Button>
+            </form>
+            <div className={s.quick}>
+              {quick.map((w) => (
+                <Chip key={w} dark onClick={() => navigate(`/catalog?q=${encodeURIComponent(w)}`)}>{w}</Chip>
+              ))}
+            </div>
+
+            <div className={s.stats}>
+              <div><b>{all.data?.total ?? '—'}</b><span>{t('home.stats.places')}</span></div>
+              <div><b>8</b><span>{t('home.stats.districts')}</span></div>
+              <div><b>{avgRating}</b><span>{t('home.stats.rating')}</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <Section>
+        <SectionHead title={t('home.cats.title')} text={t('home.cats.text')} />
+        <ul className={s.cats}>
+          {api.meta.categories().map((c) => {
+            const count = items.filter((i) => i.categories.includes(c.id)).length;
+            return (
+              <li key={c.id} style={{ display: 'contents' }}>
+                <Link to={`/catalog?category=${c.id}`} className={s.cat} style={{ background: `linear-gradient(140deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
+                  <span className={s.catEmoji} aria-hidden="true">{c.emoji}</span>
+                  <div>
+                    <b>{t(`cat.${c.id}` as TKey)}</b>
+                    <br />
+                    <span>{all.loading ? '…' : `${count} ${t('home.cats.places')}`}</span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section sand>
+        <SectionHead
+          eyebrow={<><Icon name="bolt" size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> live</>}
+          title={todayItems.hasToday || all.loading ? t('home.today.title') : t('home.today.nearest')}
+          text={todayItems.hasToday || all.loading ? t('home.today.text') : t('home.today.emptyText')}
+          action={<Button variant="outline" size="sm" to="/catalog?available_today=1&sort=nearest_slot">{t('common.showAll')}</Button>}
+        />
+        {all.error ? (
+          <ErrorState message={all.error.detail} onRetry={all.reload} />
+        ) : (
+          <ul className={s.scroller} aria-busy={all.loading}>
+            {all.loading
+              ? Array.from({ length: 4 }, (_, i) => (
+                  <li key={i} className={s.slotCard}><Skeleton h={34} w="50%" /><Skeleton h={16} w="80%" /><Skeleton h={14} w="60%" /><Skeleton h={40} r={20} /></li>
+                ))
+              : todayItems.list.map((it) => <TodaySlotCard key={it.id} item={it} />)}
+          </ul>
+        )}
+      </Section>
+
+      <Section>
+        <SectionHead title={t('home.salons.title')} text={t('home.salons.text')} action={<Button variant="outline" size="sm" to="/catalog?kind=salon">{t('common.showAll')}</Button>} />
+        <ul className={s.grid3}>
+          {all.loading ? Array.from({ length: 3 }, (_, i) => <li key={i}><ProviderCardSkeleton /></li>) : popular.map((it) => <li key={it.id}><ProviderCard item={it} /></li>)}
+        </ul>
+      </Section>
+
+      <Section sand>
+        <SectionHead title={t('home.masters.title')} text={t('home.masters.text')} action={<Button variant="outline" size="sm" to="/catalog?kind=private">{t('filters.kind.private')}</Button>} />
+        {masters.error ? (
+          <ErrorState message={masters.error.detail} onRetry={masters.reload} />
+        ) : (
+          <ul className={s.grid3}>
+            {masters.loading
+              ? Array.from({ length: 6 }, (_, i) => <li key={i}><MasterCardSkeleton /></li>)
+              : masters.data!.items.slice(0, 6).map((m) => (
+                  <li key={m.id}><MasterCard master={m} salon={m.salon_id ? salonsById.get(m.salon_id) : null} /></li>
+                ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section>
+        <SectionHead title={t('home.how.title')} />
+        <ol className={s.steps}>
+          {[1, 2, 3, 4].map((n) => (
+            <li key={n} className={s.step}>
+              <span className={s.stepNum}>0{n}</span>
+              <h3>{t(`home.how.${n}.t` as TKey)}</h3>
+              <p>{t(`home.how.${n}.d` as TKey)}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section sand>
+        <SectionHead title={t('home.why.title')} />
+        <ul className={s.why}>
+          {(['home', 'clock', 'shield', 'globe'] as IconName[]).map((ic, i) => (
+            <li key={ic} style={{ display: 'flex' }}>
+              <Card variant="white">
+                <div className={s.whyIcon}><Icon name={ic} size={22} /></div>
+                <h3>{t(`home.why.${i + 1}.t` as TKey)}</h3>
+                <p>{t(`home.why.${i + 1}.d` as TKey)}</p>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section>
+        <div className={`${s.biz} on-dark`}>
+          <div>
+            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8FB1FF' }}>{t('home.biz.eyebrow')}</span>
+            <h2 style={{ marginTop: 10 }}>{t('home.biz.title')}</h2>
+            <p>{t('home.biz.text')}</p>
+            <div className={s.bizActions}>
+              <Button to="/business#connect">{t('home.biz.cta')}</Button>
+              <Button to="/business" variant="glass">{t('home.biz.more')}</Button>
+            </div>
+          </div>
+          <div className={s.bizStats}>
+            <Card variant="glass"><b>−60%</b><span>{t('home.biz.s1')}</span></Card>
+            <Card variant="glass"><b>15 {t('common.min')}</b><span>{t('home.biz.s2')}</span></Card>
+            <Card variant="glass"><b>0 ₸</b><span>{t('home.biz.s3')}</span></Card>
+          </div>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+function TodaySlotCard({ item }: { item: SearchItem }) {
+  const { t } = useT();
+  const { date, minutes } = parseIso(item.nearest_slot!.starts_at);
+  const isToday = date === todayKey();
+  return (
+    <li className={s.slotCard}>
+      <span className={`${s.slotDay} ${isToday ? '' : s.later}`}>{formatDayLabel(date, t)}</span>
+      <span className={s.slotTime}>{minToHHMM(minutes)}</span>
+      <Link to={providerHref(item)} className={s.slotName}>{item.name}</Link>
+      <span className={s.slotMeta}>
+        {item.categories.slice(0, 2).map((c) => t(`cat.${c}` as TKey)).join(' · ')} · {t(`district.${item.district}` as TKey)}
+      </span>
+      <Button to={providerBookHref(item)} variant="dark" size="sm" block>{t('card.book')}</Button>
+    </li>
+  );
+}
