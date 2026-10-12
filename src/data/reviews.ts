@@ -62,8 +62,9 @@ function build(): Review[] {
     const rnd = seeded('rev-master-' + m.id);
     const texts = MASTER_TEXTS[m.categories[0]];
     const count = 2 + Math.floor(rnd() * 3);
+    const start = Math.floor(rnd() * texts.length);
     for (let i = 0; i < Math.min(count, texts.length); i++) {
-      const [rating, text] = texts[(i + Math.floor(rnd() * texts.length)) % texts.length];
+      const [rating, text] = texts[(start + i) % texts.length];
       const male = m.categories[0] === 'barber';
       out.push({
         id: uuid('d', ++n),

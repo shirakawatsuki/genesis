@@ -14,7 +14,7 @@
 .mobileOnly { display: none; }
 .sortBox { width: 210px; }
 @media (max-width: 899px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar, .desktopOnly, .resultsHead > .desktopOnly { display: none; }
   .mobileOnly { display: block; }
   .grid { grid-template-columns: 1fr; gap: 14px; }
