@@ -86,7 +86,9 @@ export function generateSeedBookings(masters: Master[], salons: Salon[], service
           const isPast = date < today || (date === today && iv.end <= now.minutes);
           let status: BookingStatus;
           const r = rnd();
-          if (isPast) status = r < 0.07 ? 'no_show' : r < 0.13 ? 'cancelled' : 'completed';
+          // сегодняшние прошедшие визиты чаще ждут отметки мастера «пришёл / не пришёл»
+          if (isPast && date === today) status = r < 0.05 ? 'cancelled' : r < 0.75 ? 'confirmed' : 'completed';
+          else if (isPast) status = r < 0.07 ? 'no_show' : r < 0.13 ? 'cancelled' : 'completed';
           else status = r < 0.05 ? 'cancelled' : 'confirmed';
           const createdOffset = off - 1 - Math.floor(rnd() * 6);
           out.push(makeBooking(++n, m, svc, date, t, client, status, pick(rnd, SOURCES), addDays(today, Math.min(createdOffset, 0)), now, rnd));

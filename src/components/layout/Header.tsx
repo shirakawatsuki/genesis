@@ -37,7 +37,7 @@ export function Header() {
       </a>
       <nav className={s.nav} aria-label={t('nav.main')}>
         <Link to={mode === 'master' ? '/dashboard' : '/'} className={s.logo} aria-label="Genesis">
-          Genesis<span>.</span>
+          Genesis<span className={s.dot}>.</span>
           {mode === 'master' && <span className={s.logoBadge}>Business</span>}
         </Link>
         <div className={s.links}>

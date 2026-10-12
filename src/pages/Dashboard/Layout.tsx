@@ -1,0 +1,85 @@
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { api } from '@/api';
+import { useT, type TKey } from '@/i18n';
+import { useAsync } from '@/hooks/useAsync';
+import { useViewMode } from '@/hooks/useViewMode';
+import { Page } from '@/components/layout/Page';
+import { Button, ErrorState, Icon, Modal, Skeleton, useToast, type IconName } from '@/components/ui';
+import { DashContext, MASTER_COLORS } from './context';
+import s from './dash.module.css';
+
+const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: boolean }> = [
+  { to: '/dashboard', key: 'dash.nav.calendar', icon: 'calendar', end: true },
+  { to: '/dashboard/bookings', key: 'dash.nav.bookings', icon: 'list' },
+  { to: '/dashboard/clients', key: 'dash.nav.clients', icon: 'users' },
+  { to: '/dashboard/services', key: 'dash.nav.services', icon: 'scissors' },
+  { to: '/dashboard/schedule', key: 'dash.nav.schedule', icon: 'clock' },
+  { to: '/dashboard/stats', key: 'dash.nav.stats', icon: 'chart' },
+  { to: '/dashboard/ai', key: 'dash.nav.ai', icon: 'sparkles', soon: true },
+];
+
+export default function DashboardLayout() {
+  const { t } = useT();
+  const toast = useToast();
+  const { mode, setMode } = useViewMode();
+  const me = useAsync(() => api.business.me(), []);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'master') setMode('master');
+  }, [mode, setMode]);
+
+  const value = useMemo(() => {
+    if (!me.data) return null;
+    const ids = me.data.masters.map((m) => m.id);
+    return { ...me.data, colorOf: (id: string) => MASTER_COLORS[Math.max(0, ids.indexOf(id)) % MASTER_COLORS.length], reload: me.reload };
+  }, [me.data, me.reload]);
+
+  const reset = async () => {
+    await api.business.resetDemo();
+    setResetOpen(false);
+    toast.show(t('dash.resetDone'), 'success');
+    setTimeout(() => window.location.reload(), 400);
+  };
+
+  const links = NAV.map((n) => (
+    <NavLink key={n.to} to={n.to} end={n.end}>
+      <Icon name={n.icon} size={18} /> {t(n.key)}
+      {n.soon && <span className={s.soon}>{t('common.soon')}</span>}
+    </NavLink>
+  ));
+
+  return (
+    <Page sand>
+      <div className="wrap">
+        <div className={s.head}>
+          <h1>{t('dash.title')}{me.data ? ` · ${me.data.salon.name}` : ''}</h1>
+          {me.data && <p className={s.demoNote}><Icon name="info" size={16} /> {t('dash.demo', { name: me.data.salon.name })}</p>}
+          <nav className={s.mobileNav} aria-label={t('dash.sections')}>{links}</nav>
+          <div className={s.mobileReset}>
+            <Button variant="link" onClick={() => setResetOpen(true)}>{t('dash.reset')}</Button>
+          </div>
+        </div>
+        <div className={s.shell}>
+          <nav className={s.side} aria-label={t('dash.sections')}>
+            {links}
+            <div className={s.sideFoot}>
+              <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)} leading={<Icon name="refresh" size={16} />}>{t('dash.reset')}</Button>
+            </div>
+          </nav>
+          <div>
+            {me.error ? <ErrorState message={me.error.detail} onRetry={me.reload} /> : !value ? <Skeleton h={480} r={18} /> : (
+              <DashContext.Provider value={value}>
+                <Outlet />
+              </DashContext.Provider>
+            )}
+          </div>
+        </div>
+      </div>
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} title={t('dash.reset')} footer={<><Button variant="ghost" onClick={() => setResetOpen(false)}>{t('common.cancel')}</Button><Button variant="danger" onClick={reset}>{t('dash.reset')}</Button></>}>
+        <p>{t('dash.resetConfirm')}</p>
+      </Modal>
+    </Page>
+  );
+}

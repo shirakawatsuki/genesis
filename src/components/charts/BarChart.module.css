@@ -1,0 +1,15 @@
+.wrap { position: relative; width: 100%; }
+.svg { display: block; width: 100%; overflow: visible; }
+.grid { stroke: var(--sand-dark); stroke-width: 1; shape-rendering: crispEdges; }
+.base { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.tick { fill: var(--ink-soft); font-size: 11px; font-family: var(--font-sans); }
+.bar { fill: var(--bar, #3560C4); transition: opacity var(--t-fast); }
+.dim .bar { opacity: 0.35; }
+.dim .bar.active { opacity: 1; }
+.hit { fill: transparent; cursor: default; }
+.tip {
+  position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 10px));
+  background: var(--navy-deep); color: var(--cream); padding: 6px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: var(--sh-md); z-index: 2;
+}
+.tip span { display: block; font-weight: 500; color: #B7C4E6; font-size: 11px; }

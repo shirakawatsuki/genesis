@@ -12,6 +12,14 @@ const MasterPage = lazy(() => import('@/pages/MasterPage'));
 const BookingPage = lazy(() => import('@/pages/BookingPage'));
 const ClientCabinet = lazy(() => import('@/pages/ClientCabinet'));
 const Business = lazy(() => import('@/pages/Business'));
+const DashboardLayout = lazy(() => import('@/pages/Dashboard/Layout'));
+const DashCalendar = lazy(() => import('@/pages/Dashboard/Calendar'));
+const DashBookings = lazy(() => import('@/pages/Dashboard/Bookings'));
+const DashClients = lazy(() => import('@/pages/Dashboard/Clients'));
+const DashServices = lazy(() => import('@/pages/Dashboard/Services'));
+const DashSchedule = lazy(() => import('@/pages/Dashboard/Schedule'));
+const DashStats = lazy(() => import('@/pages/Dashboard/Stats'));
+const DashAi = lazy(() => import('@/pages/Dashboard/AiAdmin'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
 
 const wrap = (node: ReactNode) => <Suspense fallback={<div style={{ paddingTop: 140 }}><Spinner /></div>}>{node}</Suspense>;
@@ -28,6 +36,15 @@ export function AppRoutes() {
         <Route path="book" element={wrap(<BookingPage />)} />
         <Route path="me" element={wrap(<ClientCabinet />)} />
         <Route path="business" element={wrap(<Business />)} />
+        <Route path="dashboard" element={wrap(<DashboardLayout />)}>
+          <Route index element={wrap(<DashCalendar />)} />
+          <Route path="bookings" element={wrap(<DashBookings />)} />
+          <Route path="clients" element={wrap(<DashClients />)} />
+          <Route path="services" element={wrap(<DashServices />)} />
+          <Route path="schedule" element={wrap(<DashSchedule />)} />
+          <Route path="stats" element={wrap(<DashStats />)} />
+          <Route path="ai" element={wrap(<DashAi />)} />
+        </Route>
         <Route path="ui" element={wrap(<UiKit />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
