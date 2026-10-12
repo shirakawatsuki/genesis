@@ -60,5 +60,6 @@ export function InlineError({ children }: { children: ReactNode }) {
 }
 
 export function Spinner({ label }: { label?: string }) {
-  return <div className={s.spinner} role="status" aria-label={label ?? 'Loading'} />;
+  const { t } = useT();
+  return <div className={s.spinner} role="status" aria-label={label ?? t('common.loading')} />;
 }

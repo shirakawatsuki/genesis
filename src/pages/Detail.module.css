@@ -55,16 +55,5 @@
 .portfolio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .portfolio > * { border-radius: var(--r-md); overflow: hidden; }
 @media (max-width: 600px) { .portfolio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 14px; }
-.day { flex: 0 0 auto; min-width: 64px; min-height: 64px; border-radius: var(--r-md); border: 1.5px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 700; }
-.day span { font-size: 11.5px; color: var(--ink-soft); text-transform: lowercase; }
-.day b { font-size: 17px; }
-.day small { font-size: 10.5px; color: var(--success); font-weight: 800; }
-.day[aria-pressed='true'] { background: var(--navy-deep); border-color: var(--navy-deep); color: var(--cream); }
-.day[aria-pressed='true'] span, .day[aria-pressed='true'] small { color: #B7C4E6; }
-.day:disabled { opacity: 0.45; cursor: not-allowed; }
-.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-.time { min-height: var(--tap); border-radius: var(--r-md); border: 1.5px solid var(--line); background: #fff; font-weight: 700; font-size: var(--fs-md); display: grid; place-items: center; transition: border-color var(--t-fast), background var(--t-fast); }
-.time:hover { border-color: var(--navy-deep); background: var(--navy-deep); color: var(--cream); }
 .slotTools { display: flex; gap: 12px; align-items: end; margin-bottom: 14px; flex-wrap: wrap; }
 .slotTools > :first-child { flex: 1; min-width: 220px; }

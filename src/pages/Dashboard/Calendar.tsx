@@ -118,7 +118,7 @@ export default function Calendar() {
                       </button>
                     );
                   })}
-                  {date === now.date && now.minutes > top0 && now.minutes < endH * 60 && <div className={s.nowLine} style={{ top: now.minutes - top0 }} aria-label={t('dash.now')} />}
+                  {date === now.date && now.minutes > top0 && now.minutes < endH * 60 && <div className={s.nowLine} style={{ top: now.minutes - top0 }} aria-hidden="true" />}
                 </div>
               );
             })}

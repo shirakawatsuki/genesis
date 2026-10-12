@@ -19,6 +19,8 @@ export interface Paginated<T> {
 /** Формат ошибки как в FastAPI (HTTPException) */
 export interface ApiError {
   detail: string;
+  /** HTTP-статус — не часть тела ответа, заполняется клиентом */
+  status?: number;
 }
 
 export type Category = 'hair' | 'nails' | 'brows' | 'makeup' | 'face' | 'epilation' | 'barber';

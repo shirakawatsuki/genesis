@@ -207,7 +207,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                 <Button
                   variant="secondary"
                   leading={<Icon name="calendar" size={18} />}
-                  onClick={() => downloadIcs({ id: result.id, title: `${result.service.name} — ${result.salon?.name ?? result.master.name}`, starts_at: result.starts_at, ends_at: result.ends_at, location: result.salon?.address ?? result.master.address ?? '', description: `Мастер: ${result.master.name}` })}
+                  onClick={() => downloadIcs({ id: result.id, title: `${result.service.name} — ${result.salon?.name ?? result.master.name}`, starts_at: result.starts_at, ends_at: result.ends_at, location: result.salon?.address ?? result.master.address ?? '', description: `${t('booking.step.master')}: ${result.master.name}` })}
                 >
                   {t('booking.addCalendar')}
                 </Button>

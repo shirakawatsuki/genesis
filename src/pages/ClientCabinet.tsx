@@ -85,6 +85,7 @@ export default function ClientCabinet() {
           <Tabs
             aria-label={t('me.title')}
             idPrefix="me"
+            withPanels
             value={tab}
             onChange={setTab}
             items={[

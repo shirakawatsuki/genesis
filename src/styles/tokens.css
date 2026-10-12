@@ -21,15 +21,15 @@
   --glass-bg-strong: rgba(255, 255, 255, 0.08);
   --glass-border: rgba(255, 255, 255, 0.14);
   --ink-on-dark: #EAF0FF;
-  --muted-on-dark: #9AA5C6;
+  --muted-on-dark: #AEB8D6;
   --gradient: linear-gradient(135deg, var(--glow-a), var(--glow-b));
 
   /* status */
-  --success: #2F8A4E;
+  --success: #257A43;
   --success-tint: #E6F4EA;
-  --warning: #A86A0B;
+  --warning: #8A5508;
   --warning-tint: #FCF1DC;
-  --danger: #C2413A;
+  --danger: #AE3530;
   --danger-tint: #FBE9E7;
   --info: var(--accent-dark);
   --info-tint: var(--accent-tint);

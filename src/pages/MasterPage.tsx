@@ -34,7 +34,7 @@ export default function MasterPage() {
     return (
       <Page>
         <div className="wrap">
-          {res.error.detail.includes('не найден') ? (
+          {res.error.status === 404 ? (
             <EmptyState icon="user" title={t('master.notFound')} text={res.error.detail} actions={<Button to="/catalog" variant="dark">{t('notfound.catalog')}</Button>} />
           ) : (
             <ErrorState message={res.error.detail} onRetry={res.reload} />
@@ -147,7 +147,7 @@ export default function MasterPage() {
               <h3>{t('master.workDays')}</h3>
               <div className={s.amen}>
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                  <Badge key={d} tone={master.working_days.includes(d) ? 'accent' : 'neutral'} style={master.working_days.includes(d) ? undefined : { opacity: 0.5 }}>
+                  <Badge key={d} tone={master.working_days.includes(d) ? 'accent' : 'neutral'} style={master.working_days.includes(d) ? undefined : { textDecoration: 'line-through' }} aria-label={`${t(`weekday.short.${d}` as TKey)}: ${master.working_days.includes(d) ? master.working_hours.start + '–' + master.working_hours.end : t('master.dayOff')}`}>
                     {t(`weekday.short.${d}` as TKey)}
                   </Badge>
                 ))}

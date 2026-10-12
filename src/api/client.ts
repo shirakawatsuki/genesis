@@ -20,6 +20,7 @@ export class HttpError extends Error implements ApiError {
 }
 
 export function toApiError(e: unknown): ApiError {
+  if (e instanceof HttpError) return { detail: e.detail, status: e.status };
   if (e && typeof e === 'object' && 'detail' in e && typeof (e as ApiError).detail === 'string') return { detail: (e as ApiError).detail };
   if (e instanceof Error) return { detail: e.message };
   return { detail: 'Неизвестная ошибка' };

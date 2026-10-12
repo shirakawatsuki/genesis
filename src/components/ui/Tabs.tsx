@@ -14,12 +14,14 @@ interface TabsProps<T extends string> {
   onChange: (v: T) => void;
   variant?: 'pill' | 'underline';
   idPrefix?: string;
+  /** есть связанный <TabPanel> — тогда проставляем aria-controls */
+  withPanels?: boolean;
   className?: string;
   'aria-label'?: string;
 }
 
 /** Табы с клавиатурной навигацией (← →, Home, End) по паттерну WAI-ARIA */
-export function Tabs<T extends string>({ items, value, onChange, variant = 'pill', idPrefix = 'tab', className, ...aria }: TabsProps<T>) {
+export function Tabs<T extends string>({ items, value, onChange, variant = 'pill', idPrefix = 'tab', withPanels = false, className, ...aria }: TabsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const onKey = (e: KeyboardEvent, i: number) => {
     let next = -1;
@@ -43,7 +45,7 @@ export function Tabs<T extends string>({ items, value, onChange, variant = 'pill
           type="button"
           id={`${idPrefix}-${it.value}`}
           aria-selected={it.value === value}
-          aria-controls={`${idPrefix}-panel-${it.value}`}
+          aria-controls={withPanels ? `${idPrefix}-panel-${it.value}` : undefined}
           tabIndex={it.value === value ? 0 : -1}
           className={s.tab}
           onClick={() => onChange(it.value)}

@@ -19,6 +19,7 @@ import s from './Detail.module.css';
 
 export function useShare() {
   const toast = useToast();
+  const { t } = useT();
   return async (title: string) => {
     const url = window.location.href;
     try {
@@ -27,7 +28,7 @@ export function useShare() {
         return;
       }
       await navigator.clipboard.writeText(url);
-      toast.show('Ссылка скопирована', 'success');
+      toast.show(t('common.linkCopied'), 'success');
     } catch {
       /* пользователь закрыл диалог */
     }
@@ -60,7 +61,7 @@ export default function SalonPage() {
     return (
       <Page>
         <div className="wrap">
-          {res.error.detail.includes('не найден') ? (
+          {res.error.status === 404 ? (
             <EmptyState icon="search" title={t('salon.notFound')} text={res.error.detail} actions={<Button to="/catalog" variant="dark">{t('notfound.catalog')}</Button>} />
           ) : (
             <ErrorState message={res.error.detail} onRetry={res.reload} />
@@ -122,6 +123,7 @@ export default function SalonPage() {
                   <Tabs
                     aria-label={t('salon.services')}
                     idPrefix="svc"
+                    withPanels
                     value={tab}
                     onChange={setTab}
                     items={[{ value: 'all' as const, label: t('common.all') }, ...cats.map((c) => ({ value: c, label: t(`cat.${c}` as TKey) }))]}

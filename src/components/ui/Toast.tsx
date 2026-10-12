@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import s from './Toast.module.css';
 import { cx } from '@/lib/cx';
 import { Icon } from './Icon';
+import { useT } from '@/i18n';
 
 type Tone = 'info' | 'success' | 'error';
 interface ToastItem {
@@ -16,6 +17,7 @@ interface ToastApi {
 const Ctx = createContext<ToastApi>({ show: () => {} });
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useT();
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const dismiss = useCallback((id: number) => setItems((xs) => xs.filter((x) => x.id !== id)), []);
@@ -36,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={it.id} className={cx(s.toast, s[it.tone])}>
             <Icon name={it.tone === 'error' ? 'alert' : it.tone === 'success' ? 'check' : 'info'} size={18} />
             <span>{it.text}</span>
-            <button type="button" className={s.close} onClick={() => dismiss(it.id)} aria-label="×">
+            <button type="button" className={s.close} onClick={() => dismiss(it.id)} aria-label={t('common.close')}>
               <Icon name="x" size={14} />
             </button>
           </div>

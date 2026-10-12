@@ -587,6 +587,7 @@ export const ru = {
   "dash.ai.notify": "Сообщить о запуске",
   "dash.ai.notified": "Сообщим, когда ИИ-администратор будет готов",
   "dash.ai.assistant": "Ассистент Genesis",
+  "common.linkCopied": "Ссылка скопирована",
 } as const;
 
 export type TKey = keyof typeof ru;

@@ -589,4 +589,5 @@ export const kk: Record<TKey, string> = {
   "dash.ai.notify": "Іске қосылғанда хабарлау",
   "dash.ai.notified": "ЖИ-әкімші дайын болғанда хабарлаймыз",
   "dash.ai.assistant": "Genesis көмекшісі",
+  "common.linkCopied": "Сілтеме көшірілді",
 };
