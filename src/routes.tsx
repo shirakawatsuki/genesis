@@ -6,6 +6,7 @@ import NotFound from '@/pages/NotFound';
 import Home from '@/pages/Home';
 
 const Catalog = lazy(() => import('@/pages/Catalog'));
+const MapPage = lazy(() => import('@/pages/MapPage'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
 
 const wrap = (node: ReactNode) => <Suspense fallback={<div style={{ paddingTop: 140 }}><Spinner /></div>}>{node}</Suspense>;
@@ -16,6 +17,7 @@ export function AppRoutes() {
       <Route element={<AppShell />}>
         <Route index element={<Home />} />
         <Route path="catalog" element={wrap(<Catalog />)} />
+        <Route path="map" element={wrap(<MapPage />)} />
         <Route path="ui" element={wrap(<UiKit />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
