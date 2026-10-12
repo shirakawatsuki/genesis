@@ -126,6 +126,9 @@ export const bookings = {
     return delay(expand({ ...b, status }), 200);
   },
 
+  /** Демо-клиент, чьи записи видны в кабинете сразу */
+  demoClient: () => DEMO_CLIENT,
+
   /** Профиль клиента на устройстве — чтобы не вводить имя и телефон заново */
   profile(): { name: string; phone: string } | null {
     return storage.get<{ name: string; phone: string }>('client_profile') ?? null;

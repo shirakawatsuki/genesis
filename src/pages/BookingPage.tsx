@@ -6,7 +6,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
-import { formatDuration, formatPrice, formatSlot } from '@/lib/format';
+import { formatDuration, formatPrice, formatSlot, formatSlotInline } from '@/lib/format';
 import { validateKzPhone, formatPhoneInput, displayPhone } from '@/lib/phone';
 import { parseIso, toIso } from '@/lib/dates';
 import { downloadIcs } from '@/lib/ics';
@@ -189,7 +189,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
 
   if (result) {
     const when = formatSlot(result.starts_at, t);
-    const whenInline = when.charAt(0).toLowerCase() + when.slice(1);
+    const whenInline = formatSlotInline(result.starts_at, t);
     return (
       <Page sand>
         <div className="wrap">

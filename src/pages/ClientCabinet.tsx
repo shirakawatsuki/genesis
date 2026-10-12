@@ -1,0 +1,249 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, FREE_CANCEL_HOURS, toApiError } from '@/api';
+import { useT, type TKey } from '@/i18n';
+import { useAsync } from '@/hooks/useAsync';
+import { Page } from '@/components/layout/Page';
+import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, useToast, type BadgeTone } from '@/components/ui';
+import { MasterCard } from '@/components/cards/MasterCard';
+import { FavoriteButton } from '@/components/cards/FavoriteButton';
+import { SlotPicker } from '@/components/booking/SlotPicker';
+import { dayOfMonth, isoToMs, parseIso, minToHHMM, todayKey } from '@/lib/dates';
+import { formatDate, formatDayLabel, formatPrice, formatSlot, formatSlotInline, formatDuration, weekdayShort } from '@/lib/format';
+import type { BookingExpanded, Slot } from '@/types';
+import s from './ClientCabinet.module.css';
+import { cx } from '@/lib/cx';
+
+type Tab = 'upcoming' | 'past' | 'favorites';
+const STATUS_TONE: Record<string, BadgeTone> = { confirmed: 'success', cancelled: 'neutral', completed: 'accent', no_show: 'danger' };
+
+export default function ClientCabinet() {
+  const { t } = useT();
+  const toast = useToast();
+  const [tab, setTab] = useState<Tab>('upcoming');
+  const res = useAsync(() => api.bookings.listMine(), []);
+  const favs = useAsync(() => api.favorites.list(), [tab]);
+  const [cancelling, setCancelling] = useState<BookingExpanded | null>(null);
+  const [moving, setMoving] = useState<BookingExpanded | null>(null);
+  const [newSlot, setNewSlot] = useState<Slot | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [modalErr, setModalErr] = useState<string | null>(null);
+
+  const now = Date.now();
+  const { upcoming, past } = useMemo(() => {
+    const items = res.data?.items ?? [];
+    const up = items.filter((b) => b.status === 'confirmed' && isoToMs(b.ends_at) > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const pa = items.filter((b) => !up.includes(b));
+    return { upcoming: up, past: pa };
+  }, [res.data, now]);
+
+  const replace = (b: BookingExpanded) => res.setData((d) => (d ? { ...d, items: d.items.map((x) => (x.id === b.id ? b : x)) } : d));
+
+  const doCancel = async () => {
+    if (!cancelling) return;
+    setBusy(true);
+    setModalErr(null);
+    try {
+      const r = await api.bookings.cancel(cancelling.id);
+      replace(r.booking);
+      toast.show(cancelling.prepaid ? (r.deposit_refunded ? t('me.cancelledRefund') : t('me.cancelledKept')) : t('me.cancelled'), 'success');
+      setCancelling(null);
+    } catch (e) {
+      setModalErr(toApiError(e).detail);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doMove = async () => {
+    if (!moving || !newSlot) return;
+    setBusy(true);
+    setModalErr(null);
+    try {
+      const b = await api.bookings.reschedule(moving.id, newSlot.starts_at);
+      replace(b);
+      toast.show(t('me.rescheduled', { time: formatSlotInline(b.starts_at, t) }), 'success');
+      setMoving(null);
+    } catch (e) {
+      setModalErr(toApiError(e).detail);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hoursLeft = cancelling ? (isoToMs(cancelling.starts_at) - now) / 3_600_000 : 0;
+  const favCount = (favs.data?.salons.length ?? 0) + (favs.data?.masters.length ?? 0);
+
+  return (
+    <Page sand>
+      <div className="wrap">
+        <div className={s.top}>
+          <h1>{t('me.title')}</h1>
+          <p>{t('me.subtitle', { name: api.bookings.demoClient().name })}</p>
+        </div>
+        <div className={s.tabs}>
+          <Tabs
+            aria-label={t('me.title')}
+            idPrefix="me"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: 'upcoming', label: t('me.tab.upcoming'), badge: upcoming.length },
+              { value: 'past', label: t('me.tab.past') },
+              { value: 'favorites', label: t('me.tab.favorites'), badge: favCount },
+            ]}
+          />
+        </div>
+
+        <TabPanel idPrefix="me" value={tab}>
+          {tab !== 'favorites' && res.error && <ErrorState message={res.error.detail} onRetry={res.reload} />}
+          {tab !== 'favorites' && res.loading && (
+            <div className={s.list}>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} h={130} r={18} />)}</div>
+          )}
+
+          {tab === 'upcoming' && res.data && (
+            upcoming.length === 0 ? (
+              <EmptyState icon="calendar" title={t('me.emptyUpcoming')} text={t('me.emptyUpcomingText')} actions={<Button to="/catalog?available_today=1">{t('me.findSlot')}</Button>} />
+            ) : (
+              <ul className={s.list}>
+                {upcoming.map((b) => (
+                  <BookingCard key={b.id} b={b}>
+                    <Button size="sm" variant="dark" onClick={() => { setMoving(b); setNewSlot(null); setModalErr(null); }} leading={<Icon name="refresh" size={16} />}>{t('me.reschedule')}</Button>
+                    <Button size="sm" variant="danger" onClick={() => { setCancelling(b); setModalErr(null); }}>{t('me.cancel')}</Button>
+                    <Button size="sm" variant="secondary" to={b.salon ? `/salon/${b.salon.id}` : `/master/${b.master.id}`} leading={<Icon name="pin" size={16} />}>{t('me.route')}</Button>
+                  </BookingCard>
+                ))}
+              </ul>
+            )
+          )}
+
+          {tab === 'past' && res.data && (
+            past.length === 0 ? (
+              <EmptyState icon="clock" title={t('me.emptyPast')} text={t('me.emptyPastText')} />
+            ) : (
+              <ul className={s.list}>
+                {past.map((b) => (
+                  <BookingCard key={b.id} b={b} past>
+                    <Button size="sm" variant="dark" to={`/book?${b.salon ? `salon_id=${b.salon.id}&` : ''}master_id=${b.master.id}&service_id=${b.service.id}`}>{t('me.repeat')}</Button>
+                  </BookingCard>
+                ))}
+              </ul>
+            )
+          )}
+
+          {tab === 'favorites' && (
+            favs.error ? <ErrorState message={favs.error.detail} onRetry={favs.reload} /> : favs.loading && !favs.data ? (
+              <div className={s.favGrid}>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} h={220} r={18} />)}</div>
+            ) : favCount === 0 ? (
+              <EmptyState icon="heart" title={t('me.emptyFav')} text={t('me.emptyFavText')} actions={<Button to="/catalog" variant="dark">{t('nav.catalog')}</Button>} />
+            ) : (
+              <>
+                {favs.data!.salons.length > 0 && (
+                  <>
+                    <h2 className={s.favH}>{t('me.favSalons')}</h2>
+                    <ul className={s.favGrid}>
+                      {favs.data!.salons.map((sl) => (
+                        <li key={sl.id}>
+                          <article className={s.salonCard}>
+                            <div style={{ position: 'relative' }}>
+                              <PhotoBox name={sl.name} photo={sl.photos[0]} ratio="16 / 9" />
+                              <FavoriteButton kind="salon" id={sl.id} name={sl.name} />
+                            </div>
+                            <div className={s.info}>
+                              <h3><Link to={`/salon/${sl.id}`}>{sl.name}</Link></h3>
+                              <Rating value={sl.rating} count={sl.reviews_count} />
+                              <p>{t(`district.${sl.district}` as TKey)} · {sl.address}</p>
+                            </div>
+                          </article>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {favs.data!.masters.length > 0 && (
+                  <>
+                    <h2 className={s.favH}>{t('me.favMasters')}</h2>
+                    <ul className={s.favGrid}>
+                      {favs.data!.masters.map((m) => <li key={m.id}><MasterCard master={m} /></li>)}
+                    </ul>
+                  </>
+                )}
+              </>
+            )
+          )}
+        </TabPanel>
+      </div>
+
+      <Modal
+        open={!!cancelling}
+        onClose={() => setCancelling(null)}
+        title={t('me.cancelTitle')}
+        footer={<><Button variant="ghost" onClick={() => setCancelling(null)}>{t('me.cancelKeep')}</Button><Button variant="danger" onClick={doCancel} loading={busy}>{t('me.cancelConfirm')}</Button></>}
+      >
+        {cancelling && (
+          <>
+            <p className={s.modalSummary}><b>{cancelling.service.name}</b> · {formatSlot(cancelling.starts_at, t)} · {cancelling.master.name}</p>
+            <p>
+              {!cancelling.prepaid
+                ? t('me.cancelFree', { h: FREE_CANCEL_HOURS })
+                : hoursLeft >= FREE_CANCEL_HOURS
+                  ? t('me.cancelFreeDeposit', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })
+                  : t('me.cancelLate', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })}
+            </p>
+            {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!moving}
+        onClose={() => setMoving(null)}
+        title={t('me.rescheduleTitle')}
+        wide
+        footer={<><Button variant="ghost" onClick={() => setMoving(null)}>{t('common.cancel')}</Button><Button variant="dark" disabled={!newSlot} onClick={doMove} loading={busy}>{newSlot ? t('me.rescheduleSave', { time: formatSlotInline(newSlot.starts_at, t) }) : t('me.reschedule')}</Button></>}
+      >
+        {moving && (
+          <>
+            <p className={s.modalSummary}><b>{moving.service.name}</b> · {moving.master.name} · {formatSlot(moving.starts_at, t)}</p>
+            <SlotPicker serviceId={moving.service.id} masterId={moving.master.id} value={newSlot} onChange={setNewSlot} excludeBookingId={moving.id} idPrefix="mv" />
+            {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
+          </>
+        )}
+      </Modal>
+    </Page>
+  );
+}
+
+function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean; children: React.ReactNode }) {
+  const { t } = useT();
+  const { date, minutes } = parseIso(b.starts_at);
+  const status = b.status === 'confirmed' && past ? 'past' : b.status;
+  const isToday = date === todayKey();
+  return (
+    <li className={cx(s.bk, past && s.past)}>
+      <div className={s.date} aria-hidden="true">
+        <span>{isToday ? t('common.today') : weekdayShort(date, t)}</span>
+        <b>{dayOfMonth(date)}</b>
+        <span>{formatDate(date, t).split(' ')[1]}</span>
+        <strong>{minToHHMM(minutes)}</strong>
+      </div>
+      <div className={s.body}>
+        <div className={s.row}>
+          <h3>{b.service.name}</h3>
+          <Badge tone={status === 'past' ? 'neutral' : STATUS_TONE[b.status]} dot>{t(`me.status.${status}` as TKey)}</Badge>
+        </div>
+        <p className="sr-only">{formatDayLabel(date, t)}, {minToHHMM(minutes)}</p>
+        <div className={s.meta}>
+          <span><Icon name="user" size={14} /> {b.master.name}</span>
+          <span><Icon name="clock" size={14} /> {formatDuration(b.service.duration_min, t)}</span>
+          {b.salon ? <Link to={`/salon/${b.salon.id}`}><Icon name="pin" size={14} /> {b.salon.name}, {b.salon.address}</Link> : <span><Icon name="pin" size={14} /> {b.master.address}</span>}
+        </div>
+        <div className={s.row} style={{ alignItems: 'center' }}>
+          <span className={s.price}>{formatPrice(b.price)}</span>
+          {b.prepaid && <Badge tone="accent">{t('me.deposit', { amount: formatPrice(b.prepaid_amount) })}</Badge>}
+        </div>
+        <div className={s.actions}>{children}</div>
+      </div>
+    </li>
+  );
+}

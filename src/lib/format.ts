@@ -46,3 +46,9 @@ export function formatSlot(iso: ISODateTime, t: T): string {
 export function priceLevelSymbol(level: number): string {
   return '₸'.repeat(level);
 }
+
+/** То же, но для середины фразы: «перенесена на завтра, 12:30» */
+export function formatSlotInline(iso: ISODateTime, t: T): string {
+  const s = formatSlot(iso, t);
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}

@@ -10,6 +10,7 @@ const MapPage = lazy(() => import('@/pages/MapPage'));
 const SalonPage = lazy(() => import('@/pages/SalonPage'));
 const MasterPage = lazy(() => import('@/pages/MasterPage'));
 const BookingPage = lazy(() => import('@/pages/BookingPage'));
+const ClientCabinet = lazy(() => import('@/pages/ClientCabinet'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
 
 const wrap = (node: ReactNode) => <Suspense fallback={<div style={{ paddingTop: 140 }}><Spinner /></div>}>{node}</Suspense>;
@@ -24,6 +25,7 @@ export function AppRoutes() {
         <Route path="salon/:id" element={wrap(<SalonPage />)} />
         <Route path="master/:id" element={wrap(<MasterPage />)} />
         <Route path="book" element={wrap(<BookingPage />)} />
+        <Route path="me" element={wrap(<ClientCabinet />)} />
         <Route path="ui" element={wrap(<UiKit />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
