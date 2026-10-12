@@ -23,6 +23,7 @@ npm run dev               # http://localhost:5173
 | `npm run build` | проверка типов (`tsc -b`) + продакшен-сборка в `dist/` |
 | `npm run preview` | локальный просмотр собранной версии |
 | `npm run typecheck` | только проверка типов |
+| `npm run build:demo` | автономная демо-сборка в один файл `dist-demo/index.html` — открывается двойным кликом, без сервера и интернета (кроме шрифтов и тайлов карты) |
 
 Для SPA-хостинга (Netlify, Vercel, nginx) настройте fallback всех путей на `index.html`.
 
@@ -32,6 +33,7 @@ npm run dev               # http://localhost:5173
 |---|---|---|
 | `VITE_API_URL` | `http://localhost:8000/api/v1` | базовый URL Python-бэкенда |
 | `VITE_USE_MOCKS` | `true` | флаг для будущего переключения моки ↔ API |
+| `VITE_ROUTER` | `browser` | `hash` — для файла без сервера (ставится в `.env.demo`), `memory` — для встраивания в iframe |
 
 ---
 
