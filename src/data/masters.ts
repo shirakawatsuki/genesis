@@ -1,0 +1,64 @@
+import type { Category, Master, Photo } from '@/types';
+import { uuid } from './ids';
+import { SALON_IDS } from './salons';
+import { MASTER_SEEDS } from './masters.seed';
+import { SERVICES, masterIdByKey } from './services';
+
+const AVATAR_GRADIENTS: Array<[string, string]> = [
+  ['#3E7BFA', '#7C5CFF'], ['#D98BA6', '#7C5CFF'], ['#4A5D89', '#1E2A47'], ['#2BA6A0', '#3E7BFA'],
+  ['#E6A06C', '#C2577A'], ['#6C7FD8', '#33456C'], ['#9A6BFF', '#D98BA6'], ['#33456C', '#2BA6A0'],
+];
+
+const PORTFOLIO_CAPTIONS: Record<Category, string[]> = {
+  hair: ['Балаяж', 'Каре', 'Холодный блонд', 'Локоны', 'Шоколад', 'Пикси'],
+  barber: ['Фейд', 'Кроп', 'Борода', 'Андеркат', 'Классика', 'Текстура'],
+  nails: ['Нюд', 'Френч', 'Втирка', 'Миндаль', 'Красный', 'Дизайн'],
+  brows: ['Ламинирование', 'Пушистые брови', 'Ресницы 2D', 'Хна', 'Мокрый эффект', 'Изгиб'],
+  makeup: ['Свадебный', 'Вечерний', 'Нюд', 'Smoky', 'Съёмка', 'Дневной'],
+  face: ['До/после', 'Сияние', 'Чистка', 'Массаж', 'Пилинг', 'Уход'],
+  epilation: ['Гладкость', 'Шугаринг', 'Воск', 'Уход', 'Результат', 'Кабинет'],
+};
+
+const PORTFOLIO_GRADIENTS: Array<[string, string]> = [
+  ['#3E7BFA', '#7C5CFF'], ['#D98BA6', '#E6A06C'], ['#7C5CFF', '#C2577A'], ['#2BA6A0', '#6C7FD8'],
+  ['#1E2A47', '#7C5CFF'], ['#E6A06C', '#D98BA6'],
+];
+
+export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
+  const id = masterIdByKey(m.key);
+  const caps = PORTFOLIO_CAPTIONS[m.categories[0]];
+  const count = 4 + (i % 3);
+  const portfolio: Photo[] = Array.from({ length: count }, (_, k) => ({
+    id: uuid('f2', i * 10 + k),
+    url: null,
+    gradient: PORTFOLIO_GRADIENTS[(i + k) % PORTFOLIO_GRADIENTS.length],
+    caption: caps[k % caps.length],
+  }));
+  return {
+    id,
+    salon_id: m.salon ? SALON_IDS[m.salon] : null,
+    name: m.name,
+    role: m.role,
+    categories: m.categories,
+    experience_years: m.experience_years,
+    rating: m.rating,
+    reviews_count: m.reviews_count,
+    bio: m.bio,
+    avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: '' },
+    portfolio,
+    service_ids: SERVICES.filter((s) => s.master_ids.includes(id)).map((s) => s.id),
+    working_days: m.working_days,
+    working_hours: m.working_hours,
+    break_hours: m.working_hours.end > '17:00' && m.working_hours.start < '13:00' ? { start: '14:00', end: '14:30' } : null,
+    home_visit: !!m.home_visit,
+    district: m.place?.district ?? null,
+    address: m.place?.address ?? null,
+    lat: m.place?.lat ?? null,
+    lng: m.place?.lng ?? null,
+    phone: m.salon ? null : `+7701555${String(1000 + i).slice(-4)}`,
+  };
+});
+
+export const PRIVATE_PRICE_LEVEL: Record<string, 1 | 2 | 3> = Object.fromEntries(
+  MASTER_SEEDS.filter((m) => m.place).map((m) => [masterIdByKey(m.key), m.place!.price_level]),
+);

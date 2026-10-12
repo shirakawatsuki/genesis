@@ -1,0 +1,118 @@
+import type { Category, Master, Paginated, Salon, SearchFilters, SearchItem } from '@/types';
+import { PRIVATE_PRICE_LEVEL } from '@/data';
+import { db } from './db';
+import { delay } from './client';
+import { todayKey } from '@/lib/dates';
+
+function haversineKm(a: [number, number], b: [number, number]) {
+  const R = 6371;
+  const toRad = (x: number) => (x * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function buildItems(category?: Category): SearchItem[] {
+  const masters = db.masters();
+  const services = db.services().filter((s) => s.is_active);
+  const salonItems: SearchItem[] = db.salons().map((s: Salon) => {
+    const ms = masters.filter((m) => m.salon_id === s.id);
+    return {
+      kind: 'salon',
+      id: s.id,
+      name: s.name,
+      subtitle: s.description,
+      district: s.district,
+      address: s.address,
+      lat: s.lat,
+      lng: s.lng,
+      rating: s.rating,
+      reviews_count: s.reviews_count,
+      categories: s.categories,
+      price_level: s.price_level,
+      min_price: s.min_price,
+      nearest_slot: db.nearestSlot(ms, category),
+      home_visit: false,
+      distance_km: null,
+      salon: s,
+      master: null,
+    };
+  });
+  const privateItems: SearchItem[] = masters
+    .filter((m: Master) => m.salon_id === null && m.lat !== null && m.lng !== null)
+    .map((m) => {
+      const own = services.filter((s) => s.master_ids.includes(m.id));
+      return {
+        kind: 'private',
+        id: m.id,
+        name: m.name,
+        subtitle: `${m.role} · ${m.bio}`,
+        district: m.district!,
+        address: m.address ?? '',
+        lat: m.lat!,
+        lng: m.lng!,
+        rating: m.rating,
+        reviews_count: m.reviews_count,
+        categories: m.categories,
+        price_level: PRIVATE_PRICE_LEVEL[m.id] ?? 2,
+        min_price: own.length ? Math.min(...own.map((s) => s.price)) : 0,
+        nearest_slot: db.nearestSlot([m], category),
+        home_visit: m.home_visit,
+        distance_km: null,
+        salon: null,
+        master: m,
+      };
+    });
+  return [...salonItems, ...privateItems];
+}
+
+export function matchesQuery(item: SearchItem, q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  const services = db.services().filter((s) => s.is_active && (item.kind === 'salon' ? s.salon_id === item.id : s.master_ids.includes(item.id)));
+  const hay = [item.name, item.address, item.subtitle, ...services.map((s) => s.name)].join(' ').toLowerCase();
+  return needle.split(/\s+/).every((w) => hay.includes(w));
+}
+
+export const search = {
+  /**
+   * GET /search — единая выдача салонов и частных мастеров для каталога и карты.
+   * Параметры — см. SearchFilters.
+   */
+  async list(f: SearchFilters = {}): Promise<Paginated<SearchItem>> {
+    let items = buildItems(f.category);
+    const today = todayKey();
+    if (f.category) items = items.filter((i) => i.categories.includes(f.category!));
+    if (f.district) items = items.filter((i) => i.district === f.district);
+    if (f.kind) items = items.filter((i) => i.kind === f.kind);
+    if (f.price_level) items = items.filter((i) => i.price_level === f.price_level);
+    if (f.rating_min) items = items.filter((i) => i.rating >= f.rating_min!);
+    if (f.available_today) items = items.filter((i) => i.nearest_slot?.starts_at.startsWith(today));
+    if (f.date) items = items.filter((i) => !!i.nearest_slot && i.nearest_slot.starts_at.slice(0, 10) <= f.date!);
+    if (f.q) items = items.filter((i) => matchesQuery(i, f.q!));
+    if (f.near_lat !== undefined && f.near_lng !== undefined) {
+      items = items.map((i) => ({ ...i, distance_km: Math.round(haversineKm([f.near_lat!, f.near_lng!], [i.lat, i.lng]) * 10) / 10 }));
+    }
+    const sort = f.sort ?? 'rating';
+    const far = '9999';
+    items = [...items].sort((a, b) => {
+      if (f.near_lat !== undefined && !f.sort) return (a.distance_km ?? 0) - (b.distance_km ?? 0);
+      switch (sort) {
+        case 'price_asc':
+          return a.min_price - b.min_price;
+        case 'price_desc':
+          return b.min_price - a.min_price;
+        case 'reviews':
+          return b.reviews_count - a.reviews_count;
+        case 'nearest_slot':
+          return (a.nearest_slot?.starts_at ?? far).localeCompare(b.nearest_slot?.starts_at ?? far);
+        default:
+          return b.rating - a.rating || b.reviews_count - a.reviews_count;
+      }
+    });
+    const offset = f.offset ?? 0;
+    const limit = f.limit ?? 100;
+    return delay({ items: items.slice(offset, offset + limit), total: items.length });
+  },
+};

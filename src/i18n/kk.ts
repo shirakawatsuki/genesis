@@ -136,4 +136,7 @@ export const kk: Record<TKey, string> = {
 
   'uikit.title': 'Genesis дизайн-жүйесі',
   'uikit.text': 'Платформаның барлық экрандары құралған токендер мен компоненттер.',
+
+  'fav.added': 'Таңдаулыға қосылды',
+  'fav.removed': 'Таңдаулыдан алынды',
 };

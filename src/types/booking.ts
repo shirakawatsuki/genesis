@@ -57,3 +57,10 @@ export interface NearestSlot {
   master_id: ID;
   starts_at: ISODateTime;
 }
+
+/** Запись со связанными сущностями — ответ GET /bookings?expand=true */
+export interface BookingExpanded extends Booking {
+  service: import('./service').Service;
+  master: import('./master').Master;
+  salon: import('./salon').Salon | null;
+}

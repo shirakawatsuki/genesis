@@ -134,6 +134,9 @@ export const ru = {
 
   'uikit.title': 'Дизайн-система Genesis',
   'uikit.text': 'Токены и компоненты, из которых собраны все экраны платформы.',
+
+  'fav.added': 'Добавлено в избранное',
+  'fav.removed': 'Убрано из избранного',
 } as const;
 
 export type TKey = keyof typeof ru;

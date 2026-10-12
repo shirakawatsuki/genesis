@@ -1,0 +1,164 @@
+import type { BookingExpanded, BookingStatus, BusinessStats, Client, Master, Salon, Schedule, Service } from '@/types';
+import { SALON_IDS } from '@/data';
+import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
+import { db } from './db';
+import { delay, fail } from './client';
+import { addDays, diffDays, isoToMs, parseIso, todayKey } from '@/lib/dates';
+import { hhmmToMin } from '@/lib/dates';
+
+/**
+ * Кабинет мастера/салона. В демо — без логина, от лица салона «Сая Beauty Room».
+ * После подключения бэкенда salon_id будет браться из токена.
+ */
+export const DEMO_SALON_ID = SALON_IDS.saya;
+const LAPSED_DAYS = 45;
+
+function expandAll(salonId: string) {
+  const services = db.services();
+  const masters = db.masters();
+  const salon = db.salons().find((s) => s.id === salonId) ?? null;
+  return db
+    .bookings()
+    .filter((b) => b.salon_id === salonId)
+    .map((b) => ({ ...b, service: services.find((s) => s.id === b.service_id)!, master: masters.find((m) => m.id === b.master_id)!, salon }));
+}
+
+export const business = {
+  /** GET /business/me */
+  async me(): Promise<{ salon: Salon; masters: Master[] }> {
+    const salon = db.salons().find((s) => s.id === DEMO_SALON_ID)!;
+    return delay({ salon, masters: db.masters().filter((m) => m.salon_id === DEMO_SALON_ID) });
+  },
+
+  /** GET /business/bookings?from=&to=&master_id=&status= */
+  async bookings(params: { from: string; to: string; master_id?: string; status?: BookingStatus }): Promise<{ items: BookingExpanded[]; total: number }> {
+    let items = expandAll(DEMO_SALON_ID).filter((b) => {
+      const d = b.starts_at.slice(0, 10);
+      return d >= params.from && d <= params.to;
+    });
+    if (params.master_id) items = items.filter((b) => b.master_id === params.master_id);
+    if (params.status) items = items.filter((b) => b.status === params.status);
+    items.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1));
+    return delay({ items, total: items.length });
+  },
+
+  /** GET /business/stats?from=&to= */
+  async stats(params: { from: string; to: string }): Promise<BusinessStats> {
+    const all = expandAll(DEMO_SALON_ID).filter((b) => {
+      const d = b.starts_at.slice(0, 10);
+      return d >= params.from && d <= params.to;
+    });
+    const completed = all.filter((b) => b.status === 'completed');
+    const noShow = all.filter((b) => b.status === 'no_show');
+    const cancelled = all.filter((b) => b.status === 'cancelled');
+    const revenue = completed.reduce((a, b) => a + b.price, 0);
+    const days = diffDays(params.to, params.from) + 1;
+    const by_day = Array.from({ length: days }, (_, i) => {
+      const date = addDays(params.from, i);
+      const list = all.filter((b) => b.starts_at.startsWith(date) && b.status !== 'cancelled');
+      return { date, bookings: list.length, revenue: list.filter((b) => b.status === 'completed').reduce((a, b) => a + b.price, 0) };
+    });
+    const top = new Map<string, { service_id: string; name: string; count: number; revenue: number }>();
+    for (const b of completed) {
+      const cur = top.get(b.service_id) ?? { service_id: b.service_id, name: b.service.name, count: 0, revenue: 0 };
+      cur.count++;
+      cur.revenue += b.price;
+      top.set(b.service_id, cur);
+    }
+    const finished = completed.length + noShow.length;
+    return delay({
+      period_from: params.from,
+      period_to: params.to,
+      bookings_total: all.length,
+      bookings_completed: completed.length,
+      bookings_cancelled: cancelled.length,
+      bookings_no_show: noShow.length,
+      revenue,
+      no_show_rate: finished ? noShow.length / finished : 0,
+      prepay_saved: noShow.reduce((a, b) => a + b.prepaid_amount, 0),
+      avg_check: completed.length ? Math.round(revenue / completed.length) : 0,
+      by_day,
+      top_services: [...top.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5),
+    });
+  },
+
+  /** GET /business/clients */
+  async clients(): Promise<{ items: Client[]; total: number }> {
+    const now = Date.now();
+    const today = todayKey();
+    const map = new Map<string, Client>();
+    for (const b of expandAll(DEMO_SALON_ID)) {
+      const c = map.get(b.phone) ?? { phone: b.phone, name: b.client_name, visits: 0, no_shows: 0, total_spent: 0, last_visit_at: null, next_visit_at: null, is_lapsed: false };
+      const t = isoToMs(b.starts_at);
+      if (b.status === 'completed') {
+        c.visits++;
+        c.total_spent += b.price;
+        if (!c.last_visit_at || b.starts_at > c.last_visit_at) c.last_visit_at = b.starts_at;
+      }
+      if (b.status === 'no_show') c.no_shows++;
+      if (b.status === 'confirmed' && t > now && (!c.next_visit_at || b.starts_at < c.next_visit_at)) c.next_visit_at = b.starts_at;
+      map.set(b.phone, c);
+    }
+    const items = [...map.values()]
+      .filter((c) => c.visits > 0 || c.next_visit_at)
+      .map((c) => ({ ...c, is_lapsed: !c.next_visit_at && !!c.last_visit_at && diffDays(today, parseIso(c.last_visit_at).date) > LAPSED_DAYS }))
+      .sort((a, b) => (b.last_visit_at ?? '').localeCompare(a.last_visit_at ?? ''));
+    return delay({ items, total: items.length });
+  },
+
+  /** GET /business/services */
+  async services(): Promise<{ items: Service[]; total: number }> {
+    const items = db.services().filter((s) => s.salon_id === DEMO_SALON_ID);
+    return delay({ items, total: items.length });
+  },
+
+  /** PATCH /business/services/{id} */
+  async updateService(id: string, patch: Partial<Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_amount' | 'is_active' | 'master_ids' | 'category' | 'description'>>): Promise<Service> {
+    const s = db.services().find((x) => x.id === id && x.salon_id === DEMO_SALON_ID);
+    if (!s) return fail(404, 'Услуга не найдена');
+    const err = validateService({ ...s, ...patch });
+    if (err) return fail(422, err);
+    db.patchService(id, patch);
+    return delay({ ...s, ...patch }, 250);
+  },
+
+  /** POST /business/services */
+  async createService(data: Omit<Service, 'id' | 'salon_id' | 'is_active'>): Promise<Service> {
+    const svc: Service = { ...data, id: crypto.randomUUID?.() ?? String(Date.now()), salon_id: DEMO_SALON_ID, is_active: true };
+    const err = validateService(svc);
+    if (err) return fail(422, err);
+    db.addService(svc);
+    return delay(svc, 250);
+  },
+
+  /** PUT /business/masters/{id}/schedule */
+  async updateSchedule(s: Schedule): Promise<Schedule> {
+    const m = db.masters().find((x) => x.id === s.master_id && x.salon_id === DEMO_SALON_ID);
+    if (!m) return fail(404, 'Мастер не найден');
+    if (!s.working_days.length) return fail(422, 'Выберите хотя бы один рабочий день');
+    if (hhmmToMin(s.working_hours.start) >= hhmmToMin(s.working_hours.end)) return fail(422, 'Начало рабочего дня должно быть раньше конца');
+    if (s.break_hours && hhmmToMin(s.break_hours.start) >= hhmmToMin(s.break_hours.end)) return fail(422, 'Перерыв указан неверно');
+    db.setSchedule(s);
+    return delay(s, 250);
+  },
+
+  /** Макет ИИ-администратора — статичные примеры */
+  async aiFeed() {
+    return delay({ dialogs: AI_DIALOGS, reminders: AI_REMINDERS, waitlist: AI_WAITLIST });
+  },
+
+  /** Сброс всех демо-данных на устройстве */
+  async resetDemo(): Promise<void> {
+    db.resetDemo();
+    return delay(undefined, 200);
+  },
+};
+
+function validateService(s: Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_amount' | 'master_ids'>): string | null {
+  if (!s.name.trim()) return 'Укажите название услуги';
+  if (!Number.isInteger(s.price) || s.price <= 0) return 'Цена — целое число тенге больше нуля';
+  if (!Number.isInteger(s.duration_min) || s.duration_min < 15 || s.duration_min % 15 !== 0) return 'Длительность — от 15 минут, шаг 15 минут';
+  if (s.prepay_amount < 0 || s.prepay_amount > s.price) return 'Депозит не может быть больше цены услуги';
+  if (!s.master_ids.length) return 'Назначьте хотя бы одного мастера';
+  return null;
+}
