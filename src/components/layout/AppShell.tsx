@@ -10,14 +10,20 @@ export function AppShell() {
   const fullscreen = pathname.startsWith('/map');
 
   useEffect(() => {
-    if (hash) {
-      const el = document.getElementById(hash.slice(1));
-      if (el) {
-        el.scrollIntoView();
-        return;
-      }
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return;
     }
-    window.scrollTo(0, 0);
+    // страницы грузятся лениво — ждём появления якоря до ~1.5 с
+    let tries = 0;
+    let timer = 0;
+    const find = () => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el) el.scrollIntoView({ block: 'start' });
+      else if (tries++ < 30) timer = window.setTimeout(find, 50);
+    };
+    find();
+    return () => window.clearTimeout(timer);
   }, [pathname, hash]);
 
   return (

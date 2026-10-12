@@ -4,7 +4,9 @@ import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
 import { db } from './db';
 import { delay, fail } from './client';
 import { addDays, diffDays, isoToMs, parseIso, todayKey } from '@/lib/dates';
-import { hhmmToMin } from '@/lib/dates';
+import { hhmmToMin, nowIso } from '@/lib/dates';
+import { normalizePhone, validateKzPhone } from '@/lib/phone';
+import { storage } from '@/lib/storage';
 
 /**
  * Кабинет мастера/салона. В демо — без логина, от лица салона «Сая Beauty Room».
@@ -145,6 +147,16 @@ export const business = {
   /** Макет ИИ-администратора — статичные примеры */
   async aiFeed() {
     return delay({ dialogs: AI_DIALOGS, reminders: AI_REMINDERS, waitlist: AI_WAITLIST });
+  },
+
+  /** POST /leads — заявка на подключение с лендинга «Для бизнеса» */
+  async createLead(lead: { name: string; phone: string; kind: 'salon' | 'private' | 'home'; masters_count: number; district: string | null }): Promise<{ id: string; created_at: string }> {
+    if (lead.name.trim().length < 2) return fail(422, 'Укажите название салона или имя');
+    if (validateKzPhone(lead.phone)) return fail(422, 'Укажите телефон в формате +7 7XX XXX XX XX');
+    const saved = { ...lead, phone: normalizePhone(lead.phone), id: crypto.randomUUID?.() ?? String(Date.now()), created_at: nowIso() };
+    const leads = storage.get<unknown[]>('leads', []) ?? [];
+    storage.set('leads', [...leads, saved]);
+    return delay({ id: saved.id, created_at: saved.created_at }, 600);
   },
 
   /** Сброс всех демо-данных на устройстве */
