@@ -1,0 +1,395 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { api, FREE_CANCEL_HOURS, HttpError, toApiError } from '@/api';
+import { useT, type TKey } from '@/i18n';
+import { useAsync } from '@/hooks/useAsync';
+import { Page } from '@/components/layout/Page';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
+import { SlotPicker } from '@/components/booking/SlotPicker';
+import { formatDuration, formatPrice, formatSlot } from '@/lib/format';
+import { validateKzPhone, formatPhoneInput, displayPhone } from '@/lib/phone';
+import { parseIso, toIso } from '@/lib/dates';
+import { downloadIcs } from '@/lib/ics';
+import type { BookingExpanded, Category, Master, Salon, Service, Slot } from '@/types';
+import s from './Booking.module.css';
+
+type Step = 0 | 1 | 2 | 3 | 4;
+interface Ctx {
+  salon: Salon | null;
+  masters: Master[];
+  services: Service[];
+}
+
+export default function BookingPage() {
+  const { t } = useT();
+  const [sp] = useSearchParams();
+  const salonId = sp.get('salon_id');
+  const masterParam = sp.get('master_id');
+  const serviceParam = sp.get('service_id');
+  const startsParam = sp.get('starts_at');
+
+  const ctx = useAsync<Ctx | null>(async () => {
+    if (salonId) {
+      const d = await api.salons.get(salonId);
+      return { salon: d.salon, masters: d.masters, services: d.services };
+    }
+    if (masterParam) {
+      const d = await api.masters.get(masterParam);
+      if (d.salon) {
+        const sd = await api.salons.get(d.salon.id);
+        return { salon: sd.salon, masters: sd.masters, services: sd.services };
+      }
+      return { salon: null, masters: [d.master], services: d.services };
+    }
+    return null;
+  }, [salonId, masterParam]);
+
+  if (ctx.error) return <Page sand><div className="wrap"><ErrorState message={ctx.error.detail} onRetry={ctx.reload} /></div></Page>;
+  if (ctx.loading) {
+    return (
+      <Page sand>
+        <div className="wrap">
+          <Skeleton h={40} w="40%" />
+          <Skeleton h={420} r={24} style={{ marginTop: 24 }} />
+        </div>
+      </Page>
+    );
+  }
+  if (!ctx.data) {
+    return (
+      <Page sand>
+        <div className="wrap">
+          <EmptyState icon="calendar" title={t('booking.noContext')} text={t('booking.noContextText')} actions={<><Button to="/catalog" variant="dark">{t('nav.catalog')}</Button><Button to="/map" variant="secondary">{t('nav.map')}</Button></>} />
+        </div>
+      </Page>
+    );
+  }
+  return <Flow ctx={ctx.data} initial={{ master: masterParam, service: serviceParam, starts: startsParam }} />;
+}
+
+function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; service: string | null; starts: string | null } }) {
+  const { t, plural } = useT();
+  const isPrivate = !ctx.salon;
+  const providerName = ctx.salon?.name ?? ctx.masters[0]?.name ?? '';
+  const providerHref = ctx.salon ? `/salon/${ctx.salon.id}` : `/master/${ctx.masters[0]?.id}`;
+  const profile = useMemo(() => api.bookings.profile(), []);
+
+  // --- initial state from URL ---
+  const init = useMemo(() => {
+    const svc = ctx.services.find((x) => x.id === initial.service) ?? null;
+    let master: string | 'any' | null = isPrivate ? ctx.masters[0]?.id ?? null : ctx.masters.some((m) => m.id === initial.master) ? initial.master : null;
+    let notice: string | null = null;
+    if (svc && master && master !== 'any' && !svc.master_ids.includes(master)) {
+      notice = t('booking.masterReset', { name: ctx.masters.find((m) => m.id === master)?.name ?? '' });
+      master = null;
+    }
+    let slot: Slot | null = null;
+    if (svc && master && master !== 'any' && initial.starts && /T\d{2}:\d{2}/.test(initial.starts)) {
+      const { date, minutes } = parseIso(initial.starts);
+      slot = { master_id: master, starts_at: toIso(date, minutes), ends_at: toIso(date, minutes + svc.duration_min) };
+    }
+    const step: Step = !svc ? 0 : !master ? 1 : !slot ? 2 : 3;
+    return { svc, master, slot, step, notice };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [step, setStep] = useState<Step>(init.step);
+  const [serviceId, setServiceId] = useState<string | null>(init.svc?.id ?? null);
+  const [masterId, setMasterId] = useState<string | 'any' | null>(init.master);
+  const [slot, setSlot] = useState<Slot | null>(init.slot);
+  const [notice, setNotice] = useState<string | null>(init.notice);
+  const [name, setName] = useState(profile?.name ?? '');
+  const [phone, setPhone] = useState(profile ? formatPhoneInput(profile.phone) : '');
+  const [comment, setComment] = useState('');
+  const [touched, setTouched] = useState({ name: false, phone: false });
+  const [paying, setPaying] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<{ detail: string; conflict: boolean } | null>(null);
+  const [result, setResult] = useState<BookingExpanded | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [step, result]);
+
+  const service = ctx.services.find((x) => x.id === serviceId) ?? null;
+  const eligible = service ? ctx.masters.filter((m) => service.master_ids.includes(m.id)) : [];
+  const master = masterId && masterId !== 'any' ? ctx.masters.find((m) => m.id === masterId) ?? null : null;
+  const slotMaster = slot ? ctx.masters.find((m) => m.id === slot.master_id) ?? null : null;
+
+  const chooseService = (id: string) => {
+    const svc = ctx.services.find((x) => x.id === id)!;
+    setServiceId(id);
+    setSlot(null);
+    setNotice(null);
+    // мастер, который не делает новую услугу, сбрасывается — нельзя попасть к мастеру без нужной услуги
+    if (masterId && masterId !== 'any' && !svc.master_ids.includes(masterId)) {
+      if (isPrivate) return;
+      setNotice(t('booking.masterReset', { name: ctx.masters.find((m) => m.id === masterId)?.name ?? '' }));
+      setMasterId(null);
+    }
+    if (masterId === 'any' && svc.master_ids.length < 2) setMasterId(null);
+  };
+
+  const nameErr = name.trim().length < 2 ? t('booking.err.name') : null;
+  const phoneCode = validateKzPhone(phone);
+  const phoneErr = phoneCode === 'required' ? t('booking.err.phoneRequired') : phoneCode === 'incomplete' ? t('booking.err.phoneIncomplete') : phoneCode === 'operator' ? t('booking.err.phoneOperator') : null;
+
+  const canNext = [!!service, !!masterId, !!slot, true, true][step];
+
+  const next = () => {
+    if (step === 3) {
+      setTouched({ name: true, phone: true });
+      if (nameErr || phoneErr) {
+        document.getElementById(nameErr ? 'bk-name' : 'bk-phone')?.focus();
+        return;
+      }
+    }
+    if (step === 0 && isPrivate && !masterId) setMasterId(ctx.masters[0].id);
+    setStep((x) => Math.min(4, x + 1) as Step);
+  };
+  const back = () => setStep((x) => Math.max(0, x - 1) as Step);
+
+  const submit = async (prepay: boolean) => {
+    if (!service || !slot) return;
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      if (prepay) {
+        setPaying(true);
+        await new Promise((r) => setTimeout(r, 1400)); // демо: ожидание оплаты
+      }
+      const b = await api.bookings.create({
+        service_id: service.id,
+        master_id: masterId === 'any' ? 'any' : slot.master_id,
+        starts_at: slot.starts_at,
+        client_name: name,
+        phone,
+        comment,
+        prepay,
+      });
+      setResult(b);
+    } catch (e) {
+      const err = toApiError(e);
+      setSubmitError({ detail: err.detail, conflict: e instanceof HttpError && e.status === 409 });
+    } finally {
+      setPaying(false);
+      setSubmitting(false);
+    }
+  };
+
+  const steps = [t('booking.step.service'), t('booking.step.master'), t('booking.step.time'), t('booking.step.contacts'), t('booking.step.pay')];
+  const titles: TKey[] = ['booking.chooseService', 'booking.chooseMaster', 'booking.chooseTime', 'booking.yourContacts', 'booking.payTitle'];
+  const address = ctx.salon?.address ?? ctx.masters[0]?.address ?? '';
+
+  if (result) {
+    const when = formatSlot(result.starts_at, t);
+    const whenInline = when.charAt(0).toLowerCase() + when.slice(1);
+    return (
+      <Page sand>
+        <div className="wrap">
+          <div className={s.panel}>
+            <div className={s.done}>
+              <div className={s.check}><Icon name="check" size={36} /></div>
+              <h2 ref={headingRef} tabIndex={-1}>{t('booking.doneTitle')}</h2>
+              <p>{t('booking.doneText', { name: result.client_name, when: whenInline, phone: displayPhone(result.phone) })}</p>
+              {result.prepaid && <Badge tone="success" dot>{t('booking.doneDeposit', { amount: formatPrice(result.prepaid_amount) })}</Badge>}
+              <Card variant="sand" className={s.doneCard}>
+                <SummaryRows service={result.service} master={result.master} when={when} where={`${result.salon?.name ?? result.master.name}, ${result.salon?.address ?? result.master.address ?? ''}`} />
+              </Card>
+              <div className={s.doneActions}>
+                <Button variant="dark" to="/me">{t('booking.toMyBookings')}</Button>
+                <Button
+                  variant="secondary"
+                  leading={<Icon name="calendar" size={18} />}
+                  onClick={() => downloadIcs({ id: result.id, title: `${result.service.name} — ${result.salon?.name ?? result.master.name}`, starts_at: result.starts_at, ends_at: result.ends_at, location: result.salon?.address ?? result.master.address ?? '', description: `Мастер: ${result.master.name}` })}
+                >
+                  {t('booking.addCalendar')}
+                </Button>
+                <Button variant="ghost" to={providerHref}>{t('booking.again')}</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Page>
+    );
+  }
+
+  const byCat = ctx.services.reduce<Record<string, Service[]>>((acc, x) => {
+    (acc[x.category] ??= []).push(x);
+    return acc;
+  }, {});
+
+  return (
+    <Page sand>
+      <div className="wrap">
+        <div className={s.top}>
+          <h1>{t('booking.title')}</h1>
+          <p><Link to={providerHref}>{providerName}</Link> · {address}</p>
+        </div>
+
+        <div className={s.layout}>
+          <div className={s.panel}>
+            <Stepper steps={steps} current={step} label={t('booking.steps')} />
+            <h2 ref={headingRef} tabIndex={-1}>{t(titles[step])}</h2>
+
+            {notice && step <= 1 && <div className={s.notice} role="status"><Icon name="info" size={16} /> {notice}</div>}
+
+            {step === 0 && (
+              <div role="radiogroup" aria-label={t('booking.chooseService')}>
+                {Object.entries(byCat).map(([cat, list]) => (
+                  <div key={cat}>
+                    <p className={s.catTitle}>{t(`cat.${cat as Category}` as TKey)}</p>
+                    <div className={s.opts}>
+                      {list.map((x) => (
+                        <button key={x.id} type="button" role="radio" aria-checked={x.id === serviceId} className={s.opt} onClick={() => chooseService(x.id)}>
+                          <span className={s.radio} aria-hidden="true" />
+                          <div>
+                            <p>{x.name}</p>
+                            <span className={s.sub}>{formatDuration(x.duration_min, t)} · <b>{formatPrice(x.price)}</b>{x.prepay_amount > 0 ? ` · ${t('salon.prepay', { amount: formatPrice(x.prepay_amount) })}` : ''}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {step === 1 && service && (
+              eligible.length === 0 ? (
+                <EmptyState icon="user" title={t('booking.noMasters')} text={t('booking.noMastersText')} actions={<Button variant="dark" onClick={() => setStep(0)}>{t('booking.chooseService')}</Button>} />
+              ) : (
+                <>
+                  <p className={s.hint}><Icon name="filter" size={14} /> {t('booking.onlyFor', { name: service.name })}</p>
+                  <div className={s.opts} role="radiogroup" aria-label={t('booking.chooseMaster')}>
+                    {eligible.length > 1 && (
+                      <button type="button" role="radio" aria-checked={masterId === 'any'} className={s.opt} onClick={() => { setMasterId('any'); setSlot(null); }}>
+                        <span className={s.anyIcon}><Icon name="sparkles" size={20} /></span>
+                        <div><p>{t('booking.anyMaster')}</p><span className={s.sub}>{t('booking.anyMasterText')}</span></div>
+                      </button>
+                    )}
+                    {eligible.map((m) => (
+                      <button key={m.id} type="button" role="radio" aria-checked={masterId === m.id} className={s.opt} onClick={() => { setMasterId(m.id); setSlot(null); }}>
+                        <Avatar name={m.name} size={44} gradient={m.avatar.gradient} />
+                        <div>
+                          <p>{m.name}</p>
+                          <span className={s.sub}>{m.role} · ★ {m.rating.toFixed(1)} · {plural(m.experience_years, 'plural.years')}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )
+            )}
+
+            {step === 2 && service && masterId && (
+              <SlotPicker serviceId={service.id} masterId={masterId} value={slot} onChange={setSlot} idPrefix="bk" />
+            )}
+
+            {step === 3 && (
+              <form onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+                <div className={s.form}>
+                  <Input id="bk-name" label={t('booking.name')} placeholder={t('booking.namePh')} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched((x) => ({ ...x, name: true }))} error={touched.name ? nameErr : null} required />
+                  <PhoneInput id="bk-phone" label={t('booking.phone')} value={phone} onChange={setPhone} onBlur={() => setTouched((x) => ({ ...x, phone: true }))} hint={t('booking.phoneHint')} error={touched.phone ? phoneErr : null} required />
+                  <Textarea label={t('booking.comment')} placeholder={t('booking.commentPh')} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} rows={3} />
+                </div>
+                <p className={s.consent}>{t('booking.consent')}</p>
+                <button type="submit" hidden />
+              </form>
+            )}
+
+            {step === 4 && service && slot && (
+              <div>
+                {service.prepay_amount > 0 ? (
+                  <>
+                    <div className={s.why}><Icon name="shield" size={18} /> <span><b>{t('booking.prepayRequired')}.</b> {t('booking.prepayWhy', { h: FREE_CANCEL_HOURS })}</span></div>
+                    <div className={s.pay}>
+                      <div className={s.payHead}>
+                        <span className={s.kaspiMark}><Icon name="wallet" size={22} /></span>
+                        <div>
+                          <h3>{t('booking.kaspiTitle')}</h3>
+                          <Badge tone="warning">{t('common.demo')} · {t('booking.kaspiDemo')}</Badge>
+                        </div>
+                      </div>
+                      <div className={s.payAmount}>{formatPrice(service.prepay_amount)}</div>
+                      <p className={s.payPhone}>{t('booking.kaspiPhone')} <b>{phone}</b></p>
+                      {paying ? (
+                        <p className={s.processing} role="status">{t('booking.kaspiProcessing')}</p>
+                      ) : (
+                        <Button block size="lg" onClick={() => submit(true)} loading={submitting}>
+                          {t('booking.kaspiPay', { amount: formatPrice(service.prepay_amount) })}
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className={s.why}><Icon name="wallet" size={18} /> <span><b>{t('booking.noPrepay')}.</b> {t('booking.noPrepayText')}</span></div>
+                    <Button block size="lg" onClick={() => submit(false)} loading={submitting}>{t('booking.confirm')}</Button>
+                  </>
+                )}
+                {submitError && (
+                  <div style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+                    <InlineError>{submitError.detail}</InlineError>
+                    {submitError.conflict && (
+                      <Button variant="dark" onClick={() => { setSlot(null); setSubmitError(null); setStep(2); }}>{t('booking.slotTaken')}</Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className={s.nav}>
+              {step > 0 ? (
+                <Button variant="ghost" onClick={back} leading={<Icon name="chevronLeft" size={18} />} disabled={submitting}>{t('common.back')}</Button>
+              ) : <span />}
+              {step < 4 && (
+                <Button variant="dark" onClick={next} disabled={!canNext} trailing={<Icon name="chevronRight" size={18} />}>{t('common.next')}</Button>
+              )}
+            </div>
+          </div>
+
+          <aside className={s.summary} aria-label={t('booking.summary')}>
+            <Card variant="white">
+              <h3>{t('booking.summary')}</h3>
+              <SummaryRows
+                service={service}
+                master={slotMaster ?? master}
+                anyMaster={masterId === 'any' && !slotMaster}
+                when={slot ? formatSlot(slot.starts_at, t) : null}
+                where={`${providerName}${address ? ', ' + address : ''}`}
+              />
+              {service && (
+                <>
+                  <div className={s.sumTotal}><span>{t('booking.price')}</span><b>{formatPrice(service.price)}</b></div>
+                  {service.prepay_amount > 0 && (
+                    <div className={s.sumRow}><span>{t('booking.deposit')}</span><b>{formatPrice(service.prepay_amount)}</b></div>
+                  )}
+                </>
+              )}
+              <p className={s.policy}><Icon name="shield" size={16} /> {t('booking.cancelPolicy', { h: FREE_CANCEL_HOURS })}</p>
+            </Card>
+          </aside>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function SummaryRows({ service, master, anyMaster, when, where }: { service: Service | null; master: Master | null; anyMaster?: boolean; when: string | null; where: string }) {
+  const { t } = useT();
+  return (
+    <>
+      <div className={s.sumRow}><span>{t('booking.step.service')}</span><b>{service ? `${service.name}, ${formatDuration(service.duration_min, t)}` : '—'}</b></div>
+      <div className={s.sumRow}><span>{t('booking.step.master')}</span><b>{master ? master.name : anyMaster ? t('booking.anyMaster') : '—'}</b></div>
+      <div className={s.sumRow}><span>{t('booking.when')}</span><b>{when ?? '—'}</b></div>
+      <div className={s.sumRow}><span>{t('booking.where')}</span><b>{where}</b></div>
+    </>
+  );
+}
