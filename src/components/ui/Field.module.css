@@ -1,0 +1,30 @@
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+.onDark .label { color: var(--ink-on-dark); }
+.hint { font-size: var(--fs-xs); color: var(--ink-soft); }
+.error { font-size: var(--fs-xs); color: var(--danger); font-weight: 600; display: flex; gap: 4px; align-items: center; }
+
+.control {
+  width: 100%; min-height: 48px; padding: 0 14px;
+  background: #fff; color: var(--ink);
+  border: 1.5px solid var(--line); border-radius: var(--r-md);
+  font-size: 16px; /* 16px — без автозума на iOS */
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  appearance: none; -webkit-appearance: none;
+}
+.control::placeholder { color: #9198A8; }
+.control:hover { border-color: var(--navy-soft); }
+.control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(78, 127, 224, 0.2); }
+.control[aria-invalid='true'] { border-color: var(--danger); }
+.control[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(194, 65, 58, 0.18); }
+textarea.control { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 1.5; }
+.selectWrap { position: relative; }
+.selectWrap .control { padding-right: 40px; cursor: pointer; }
+.selectWrap svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--ink-soft); }
+.withIcon { position: relative; }
+.withIcon .control { padding-left: 42px; }
+.withIcon > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+.onDark .control { background: rgba(255,255,255,0.06); border-color: var(--glass-border); color: var(--ink-on-dark); }
+.onDark .control::placeholder { color: var(--muted-on-dark); }
+.onDark .withIcon > svg, .onDark .selectWrap svg { color: var(--muted-on-dark); }
+.onDark select.control option { color: var(--ink); }

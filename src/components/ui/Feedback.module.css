@@ -1,0 +1,29 @@
+.skeleton {
+  display: block; border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--sand-dark) 0px, #F5F0E6 120px, var(--sand-dark) 240px);
+  background-size: 800px 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+.state {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 12px; padding: 48px 20px; max-width: 460px; margin: 0 auto;
+}
+.stateIcon {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-tint); color: var(--accent-dark); margin-bottom: 4px;
+}
+.error .stateIcon { background: var(--danger-tint); color: var(--danger); }
+.state h3 { font-size: var(--fs-xl); }
+.state p { color: var(--ink-soft); font-size: var(--fs-md); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.inlineError {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--danger-tint); color: var(--danger); font-size: var(--fs-sm); font-weight: 600;
+}
+.inlineError svg { flex-shrink: 0; margin-top: 1px; }
+.spinner {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite; margin: 40px auto;
+}

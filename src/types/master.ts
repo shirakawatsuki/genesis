@@ -1,0 +1,30 @@
+import type { Category, District, ID, Photo, TimeRange } from './common';
+
+export interface Master {
+  id: ID;
+  /** null — частный мастер без салона */
+  salon_id: ID | null;
+  name: string;
+  role: string;
+  categories: Category[];
+  experience_years: number;
+  rating: number;
+  reviews_count: number;
+  bio: string;
+  avatar: Photo;
+  portfolio: Photo[];
+  service_ids: ID[];
+  /** 1 = пн … 7 = вс */
+  working_days: number[];
+  working_hours: TimeRange;
+  /** перерыв, напр. обед */
+  break_hours: TimeRange | null;
+  /** выезжает к клиенту домой */
+  home_visit: boolean;
+  /** Для частных мастеров — своя точка на карте. У мастера салона — null (берётся адрес салона). */
+  district: District | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  phone: string | null;
+}

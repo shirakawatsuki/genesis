@@ -1,0 +1,7 @@
+.zone { background: var(--bg-black); color: var(--ink-on-dark); min-height: 100dvh; position: relative; overflow: hidden; display: flex; align-items: center; padding: 120px 0 calc(var(--bottom-nav-h) + 40px); }
+.orb { position: absolute; width: 700px; height: 700px; left: 50%; top: 40%; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(62,123,250,0.45), rgba(124,92,255,0.2) 40%, transparent 70%); pointer-events: none; }
+.inner { position: relative; text-align: center; }
+.code { font-family: var(--font-serif); font-size: clamp(110px, 26vw, 240px); line-height: 0.9; background: linear-gradient(180deg, rgba(150,180,255,0.6), rgba(150,180,255,0.04)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.inner h1 { color: var(--ink-on-dark); font-size: clamp(26px, 4vw, 40px); margin-top: 8px; }
+.inner p { color: var(--muted-on-dark); max-width: 440px; margin: 14px auto 0; }
+.actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }

@@ -1,0 +1,18 @@
+.list {
+  display: flex; gap: 4px; padding: 4px;
+  background: var(--sand-dark); border-radius: var(--r-pill);
+  overflow-x: auto; scrollbar-width: none; max-width: 100%;
+}
+.list::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1 0 auto; min-height: 40px; padding: 0 18px; border-radius: var(--r-pill);
+  font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected='true'] { background: #fff; color: var(--navy-deep); box-shadow: var(--sh-sm); }
+.underline { background: none; padding: 0; border-bottom: 1px solid var(--line); border-radius: 0; gap: 20px; }
+.underline .tab { flex: 0 0 auto; border-radius: 0; padding: 0 2px; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+.underline .tab[aria-selected='true'] { background: none; box-shadow: none; border-color: var(--accent); }
+.badge { font-size: 11px; background: var(--accent-tint); color: var(--accent-dark); border-radius: 10px; padding: 1px 7px; }

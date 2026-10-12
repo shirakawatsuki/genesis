@@ -1,0 +1,8 @@
+.steps { display: flex; gap: 6px; counter-reset: step; }
+.step { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bar { height: 4px; border-radius: 2px; background: var(--line); transition: background var(--t-med); }
+.label { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.done .bar { background: var(--navy-soft); }
+.active .bar { background: var(--gradient); }
+.active .label { color: var(--navy-deep); }
+@media (max-width: 600px) { .label { display: none; } .active .label { display: block; position: absolute; } .step { position: relative; } .steps { padding-bottom: 22px; } .active .label { top: 12px; left: 0; overflow: visible; } }

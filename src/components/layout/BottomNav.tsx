@@ -1,0 +1,38 @@
+import { NavLink } from 'react-router-dom';
+import s from './BottomNav.module.css';
+import { useT } from '@/i18n';
+import { Icon, type IconName } from '@/components/ui';
+import { useViewMode } from '@/hooks/useViewMode';
+
+export function BottomNav() {
+  const { t } = useT();
+  const { mode } = useViewMode();
+  const items: Array<{ to: string; icon: IconName; label: string; end?: boolean }> =
+    mode === 'master'
+      ? [
+          { to: '/dashboard', icon: 'calendar', label: t('dash.nav.calendar'), end: true },
+          { to: '/dashboard/bookings', icon: 'list', label: t('dash.nav.bookings') },
+          { to: '/dashboard/clients', icon: 'users', label: t('dash.nav.clients') },
+          { to: '/dashboard/stats', icon: 'chart', label: t('dash.nav.stats') },
+        ]
+      : [
+          { to: '/', icon: 'home', label: t('nav.home'), end: true },
+          { to: '/catalog', icon: 'grid', label: t('nav.catalog') },
+          { to: '/map', icon: 'map', label: t('nav.map') },
+          { to: '/me', icon: 'calendar', label: t('nav.bookings') },
+        ];
+  return (
+    <nav className={`${s.bar} on-dark`} aria-label={t('nav.mobile')}>
+      <ul className={s.list}>
+        {items.map((it) => (
+          <li key={it.to} style={{ display: 'contents' }}>
+            <NavLink to={it.to} end={it.end}>
+              <Icon name={it.icon} size={22} />
+              {it.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

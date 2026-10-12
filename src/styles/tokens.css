@@ -1,0 +1,102 @@
+/* Genesis design tokens — перенесены из legacy/salon.html и расширены */
+:root {
+  /* brand */
+  --navy-deep: #1E2A47;
+  --navy-mid: #33456C;
+  --navy-soft: #4A5D89;
+  --sand: #F6F2EA;
+  --sand-dark: #EDE6D7;
+  --accent: #4E7FE0;          /* бывш. --gold */
+  --accent-dark: #3560C4;     /* бывш. --gold-dark */
+  --accent-tint: #EAF1FF;
+  --ink: #1B2233;
+  --ink-soft: #545D72;        /* чуть темнее оригинала ради контраста AA */
+  --cream: #FBF9F5;
+  --line: #E1DACB;
+  --bg-black: #070B16;
+  --bg-black-2: #0D1428;
+  --glow-a: #3E7BFA;
+  --glow-b: #7C5CFF;
+  --glass-bg: rgba(255, 255, 255, 0.045);
+  --glass-bg-strong: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --ink-on-dark: #EAF0FF;
+  --muted-on-dark: #9AA5C6;
+  --gradient: linear-gradient(135deg, var(--glow-a), var(--glow-b));
+
+  /* status */
+  --success: #2F8A4E;
+  --success-tint: #E6F4EA;
+  --warning: #A86A0B;
+  --warning-tint: #FCF1DC;
+  --danger: #C2413A;
+  --danger-tint: #FBE9E7;
+  --info: var(--accent-dark);
+  --info-tint: var(--accent-tint);
+
+  /* typography */
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-h3: clamp(20px, 2.2vw, 24px);
+  --fs-h2: clamp(26px, 3.4vw, 40px);
+  --fs-h1: clamp(30px, 4.4vw, 52px);
+
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-24: 96px;
+
+  /* radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* shadows */
+  --sh-sm: 0 1px 2px rgba(27, 34, 51, 0.06), 0 1px 1px rgba(27, 34, 51, 0.04);
+  --sh-md: 0 8px 24px -10px rgba(27, 34, 51, 0.18);
+  --sh-lg: 0 24px 60px -24px rgba(27, 34, 51, 0.35);
+  --sh-glow: 0 12px 30px -10px rgba(62, 123, 250, 0.6);
+
+  /* layout */
+  --wrap: 1180px;
+  --gutter: 28px;
+  --header-h: 72px;
+  --bottom-nav-h: 64px;
+  --tap: 44px;
+
+  /* z-index */
+  --z-map: 1;
+  --z-sticky: 50;
+  --z-header: 100;
+  --z-bottom-nav: 110;
+  --z-sheet: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 0.15s;
+  --t-med: 0.25s;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+    --header-h: 60px;
+  }
+}

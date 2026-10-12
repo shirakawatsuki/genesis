@@ -1,0 +1,7 @@
+.rating { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); }
+.rating svg { color: #F2A93B; }
+.count { color: var(--ink-soft); font-weight: 500; }
+.onDark { color: var(--ink-on-dark); }
+.onDark .count { color: var(--muted-on-dark); }
+.stars { display: inline-flex; gap: 2px; color: #F2A93B; }
+.stars .off { color: var(--line); }

@@ -1,0 +1,22 @@
+.card {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  position: relative;
+}
+.pad { padding: var(--sp-6); }
+@media (max-width: 600px) { .pad { padding: var(--sp-5); } }
+.sand { background: var(--sand); }
+.white { background: #fff; }
+.glass {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-on-dark);
+}
+.glass h3, .glass h4 { color: var(--ink-on-dark); }
+.featured { border-color: rgba(94, 140, 255, 0.55); background: rgba(62, 123, 250, 0.09); }
+.interactive { transition: border-color var(--t-med), transform var(--t-med), box-shadow var(--t-med); }
+.interactive:hover { border-color: var(--navy-soft); transform: translateY(-2px); box-shadow: var(--sh-md); }
+.glass.interactive:hover { border-color: rgba(94, 140, 255, 0.5); box-shadow: none; }

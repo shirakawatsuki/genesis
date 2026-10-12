@@ -1,0 +1,59 @@
+import type { ID, ISODate, ISODateTime, KZT } from './common';
+
+export type BookingStatus = 'confirmed' | 'cancelled' | 'completed' | 'no_show';
+export type BookingSource = 'genesis' | 'whatsapp' | 'instagram' | 'walk_in' | 'phone';
+
+export interface Booking {
+  id: ID;
+  service_id: ID;
+  master_id: ID;
+  salon_id: ID | null;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  client_name: string;
+  /** нормализованный телефон "+77771234567" */
+  phone: string;
+  comment: string;
+  status: BookingStatus;
+  prepaid: boolean;
+  prepaid_amount: KZT;
+  price: KZT;
+  source: BookingSource;
+  created_at: ISODateTime;
+}
+
+/** Тело POST /bookings */
+export interface BookingCreate {
+  service_id: ID;
+  /** "any" — любой свободный мастер, бэкенд сам назначит */
+  master_id: ID | 'any';
+  starts_at: ISODateTime;
+  client_name: string;
+  phone: string;
+  comment?: string;
+  prepay: boolean;
+}
+
+/** Тело PATCH /bookings/{id} */
+export interface BookingUpdate {
+  starts_at?: ISODateTime;
+  status?: BookingStatus;
+}
+
+export interface Slot {
+  master_id: ID;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+}
+
+export interface DaySlots {
+  date: ISODate;
+  /** мастер работает в этот день */
+  is_working: boolean;
+  slots: Slot[];
+}
+
+export interface NearestSlot {
+  master_id: ID;
+  starts_at: ISODateTime;
+}

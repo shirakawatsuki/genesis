@@ -1,0 +1,49 @@
+.btn {
+  --btn-h: 48px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-h); padding: 0 24px;
+  border-radius: var(--r-pill);
+  font-weight: 700; font-size: var(--fs-md); line-height: 1;
+  white-space: nowrap; text-align: center;
+  transition: filter var(--t-fast), transform var(--t-fast), background var(--t-fast),
+    border-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+  border: 1.5px solid transparent;
+  position: relative;
+  user-select: none;
+}
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; pointer-events: none; }
+.sm { --btn-h: 38px; padding: 0 16px; font-size: var(--fs-sm); }
+.lg { --btn-h: 56px; padding: 0 32px; font-size: var(--fs-lg); }
+.block { width: 100%; }
+.iconOnly { padding: 0; width: var(--btn-h); }
+
+.primary { background: var(--gradient); color: #fff; box-shadow: var(--sh-glow); }
+.primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.primary:active { transform: none; }
+
+.dark { background: var(--navy-deep); color: var(--cream); }
+.dark:hover { background: var(--navy-mid); }
+
+.secondary { background: var(--cream); color: var(--navy-deep); border-color: var(--line); }
+.secondary:hover { border-color: var(--navy-soft); }
+
+.outline { background: transparent; color: var(--navy-deep); border-color: var(--navy-deep); }
+.outline:hover { background: var(--navy-deep); color: var(--cream); }
+
+.ghost { background: transparent; color: var(--ink-soft); }
+.ghost:hover { color: var(--ink); background: var(--sand); }
+
+.glass { background: rgba(255, 255, 255, 0.06); color: var(--ink-on-dark); border-color: rgba(255, 255, 255, 0.2); }
+.glass:hover { border-color: var(--glow-a); background: rgba(62, 123, 250, 0.12); }
+
+.danger { background: var(--danger-tint); color: var(--danger); }
+.danger:hover { background: var(--danger); color: #fff; }
+
+.link { background: none; color: var(--accent-dark); padding: 0; min-height: auto; border-radius: 4px; }
+.link:hover { text-decoration: underline; }
+
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}

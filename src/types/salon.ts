@@ -1,0 +1,25 @@
+import type { Category, District, ID, KZT, Photo, WeeklyHours } from './common';
+
+export interface Salon {
+  id: ID;
+  name: string;
+  district: District;
+  address: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  reviews_count: number;
+  photos: Photo[];
+  working_hours: WeeklyHours;
+  categories: Category[];
+  /** 1 — эконом, 2 — средний, 3 — премиум */
+  price_level: 1 | 2 | 3;
+  description: string;
+  phone: string;
+  instagram: string | null;
+  amenities: string[];
+  /** минимальная цена услуги — денормализовано для карточек */
+  min_price: KZT;
+  masters_count: number;
+  created_at: string;
+}

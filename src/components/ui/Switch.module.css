@@ -1,0 +1,15 @@
+.wrap { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-size: var(--fs-sm); font-weight: 600; min-height: var(--tap); }
+.track {
+  width: 44px; height: 26px; border-radius: 20px; flex-shrink: 0;
+  background: var(--line); position: relative; transition: background var(--t-fast);
+  border: 1px solid transparent;
+}
+.track::after {
+  content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; top: 2px; left: 2px; transition: left var(--t-med) var(--ease);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.wrap[aria-checked='true'] .track { background: var(--accent); }
+.wrap[aria-checked='true'] .track::after { left: 20px; }
+.dark .track { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.18); }
+.dark[aria-checked='true'] .track { background: var(--glow-a); }

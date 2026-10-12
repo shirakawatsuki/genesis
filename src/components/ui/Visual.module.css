@@ -1,0 +1,27 @@
+.avatar {
+  border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  color: #fff; font-family: var(--font-serif); font-weight: 500; letter-spacing: 0.02em;
+  position: relative; overflow: hidden;
+}
+.avatar::after, .photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.35), transparent 55%);
+}
+.photo {
+  position: relative; overflow: hidden; display: grid; place-items: center;
+  color: rgba(255,255,255,0.92); font-family: var(--font-serif);
+  isolation: isolate;
+}
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photoInitials { font-size: clamp(28px, 6vw, 48px); font-weight: 400; letter-spacing: 0.04em; text-shadow: 0 2px 20px rgba(0,0,0,0.15); z-index: 1; }
+.photoCaption {
+  position: absolute; left: 12px; bottom: 10px; z-index: 1;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
+  color: rgba(255,255,255,0.85); text-transform: uppercase;
+}
+.pattern::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; opacity: 0.18;
+  background-image: radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(160deg, #000 10%, transparent 70%);
+}
