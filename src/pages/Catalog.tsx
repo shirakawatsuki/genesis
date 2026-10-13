@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCity, useCityPath } from '@/hooks/useCity';
 import { api } from '@/api';
 import { useT } from '@/i18n';
 import { useFilters } from '@/hooks/useFilters';
@@ -14,6 +15,8 @@ import s from './Catalog.module.css';
 export default function Catalog() {
   const { t, plural } = useT();
   const { filters, update, reset } = useFilters();
+  const cp = useCityPath();
+  const { city } = useCity();
   const [q, setQ] = useState(filters.q ?? '');
   const [sheet, setSheet] = useState(false);
 
@@ -25,10 +28,10 @@ export default function Catalog() {
     return () => window.clearTimeout(id);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const res = useAsync(() => api.search.list(filters), [JSON.stringify(filters)]);
+  const res = useAsync(() => api.search.list({ ...filters, city }), [JSON.stringify(filters), city]);
   const items = res.data?.items ?? [];
   const n = activeCount(filters);
-  const mapHref = '/map' + filtersQuery(filters);
+  const mapHref = cp('/map' + filtersQuery(filters));
 
   return (
     <Page sand>

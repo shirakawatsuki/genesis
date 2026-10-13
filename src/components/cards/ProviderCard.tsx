@@ -16,12 +16,12 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
 }
 
-export function providerHref(item: Pick<SearchItem, 'kind' | 'id'>) {
-  return item.kind === 'salon' ? `/salon/${item.id}` : `/master/${item.id}`;
+export function providerHref(item: Pick<SearchItem, 'kind' | 'id' | 'city'>) {
+  return item.kind === 'salon' ? `/${item.city}/salon/${item.id}` : `/${item.city}/master/${item.id}`;
 }
 
 export function providerBookHref(item: SearchItem, withSlot = true) {
-  const base = item.kind === 'salon' ? `/book?salon_id=${item.id}` : `/book?master_id=${item.id}`;
+  const base = item.kind === 'salon' ? `/${item.city}/book?salon_id=${item.id}` : `/${item.city}/book?master_id=${item.id}`;
   if (withSlot && item.nearest_slot && item.kind === 'salon') return `${base}&master_id=${item.nearest_slot.master_id}`;
   return base;
 }

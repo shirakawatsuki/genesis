@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { CityGate, RootRedirect } from '@/components/layout/CityGate';
 import { Spinner } from '@/components/ui';
 import NotFound from '@/pages/NotFound';
 import Home from '@/pages/Home';
@@ -28,12 +29,18 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Home />} />
-        <Route path="catalog" element={wrap(<Catalog />)} />
-        <Route path="map" element={wrap(<MapPage />)} />
-        <Route path="salon/:id" element={wrap(<SalonPage />)} />
-        <Route path="master/:id" element={wrap(<MasterPage />)} />
-        <Route path="book" element={wrap(<BookingPage />)} />
+        <Route index element={<RootRedirect />} />
+        {/* Клиентские страницы — с городом в URL: /almaty/catalog, /astana/salon/:id */}
+        <Route path=":city" element={<CityGate />}>
+          <Route index element={<Home />} />
+          <Route path="catalog" element={wrap(<Catalog />)} />
+          <Route path="map" element={wrap(<MapPage />)} />
+          <Route path="salon/:id" element={wrap(<SalonPage />)} />
+          <Route path="master/:id" element={wrap(<MasterPage />)} />
+          <Route path="book" element={wrap(<BookingPage />)} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        {/* Не зависят от города */}
         <Route path="me" element={wrap(<ClientCabinet />)} />
         <Route path="business" element={wrap(<Business />)} />
         <Route path="dashboard" element={wrap(<DashboardLayout />)}>

@@ -2,9 +2,6 @@ import { useCallback, useState } from 'react';
 import type { LatLng } from '@/components/map/MapView';
 
 export type GeoError = 'denied' | 'unavailable' | 'timeout' | 'unsupported' | 'far';
-/** Радиус, в котором считаем, что пользователь «в Алматы» */
-const ALMATY: LatLng = [43.2389, 76.9286];
-const MAX_KM = 45;
 
 function km(a: LatLng, b: LatLng) {
   const dx = (a[1] - b[1]) * 111 * Math.cos((a[0] * Math.PI) / 180);
@@ -12,12 +9,13 @@ function km(a: LatLng, b: LatLng) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Геолокация с проверкой, что пользователь в выбранном городе (центр + радиус) */
 export function useGeolocation() {
   const [pos, setPos] = useState<LatLng | null>(null);
   const [error, setError] = useState<GeoError | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const request = useCallback((): Promise<LatLng | null> => {
+  const request = useCallback((center: LatLng, radiusKm: number): Promise<LatLng | null> => {
     setError(null);
     if (!('geolocation' in navigator)) {
       setError('unsupported');
@@ -29,7 +27,7 @@ export function useGeolocation() {
         (p) => {
           setLoading(false);
           const ll: LatLng = [p.coords.latitude, p.coords.longitude];
-          if (km(ll, ALMATY) > MAX_KM) {
+          if (km(ll, center) > radiusKm) {
             setError('far');
             setPos(null);
             resolve(null);

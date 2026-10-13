@@ -1,4 +1,4 @@
-import type { Category, Master, Paginated, Salon, SearchFilters, SearchItem } from '@/types';
+import type { Category, City, Master, Paginated, Salon, SearchFilters, SearchItem } from '@/types';
 import { PRIVATE_PRICE_LEVEL } from '@/data';
 import { db } from './db';
 import { delay } from './client';
@@ -13,16 +13,17 @@ function haversineKm(a: [number, number], b: [number, number]) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-function buildItems(category?: Category): SearchItem[] {
-  const masters = db.masters();
+function buildItems(city: City, category?: Category): SearchItem[] {
+  const masters = db.masters().filter((m) => m.city === city);
   const services = db.services().filter((s) => s.is_active);
-  const salonItems: SearchItem[] = db.salons().map((s: Salon) => {
+  const salonItems: SearchItem[] = db.salons().filter((s) => s.city === city).map((s: Salon) => {
     const ms = masters.filter((m) => m.salon_id === s.id);
     return {
       kind: 'salon',
       id: s.id,
       name: s.name,
       subtitle: s.description,
+      city: s.city,
       district: s.district,
       address: s.address,
       lat: s.lat,
@@ -48,6 +49,7 @@ function buildItems(category?: Category): SearchItem[] {
         id: m.id,
         name: m.name,
         subtitle: `${m.role} · ${m.bio}`,
+        city: m.city,
         district: m.district!,
         address: m.address ?? '',
         lat: m.lat!,
@@ -81,7 +83,7 @@ export const search = {
    * Параметры — см. SearchFilters.
    */
   async list(f: SearchFilters = {}): Promise<Paginated<SearchItem>> {
-    let items = buildItems(f.category);
+    let items = buildItems(f.city ?? 'almaty', f.category);
     const today = todayKey();
     if (f.category) items = items.filter((i) => i.categories.includes(f.category!));
     if (f.district) items = items.filter((i) => i.district === f.district);

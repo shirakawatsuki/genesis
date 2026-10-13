@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCity, useCityPath } from '@/hooks/useCity';
 import { Link } from 'react-router-dom';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
@@ -31,6 +32,8 @@ export default function MapPage() {
   const toast = useToast();
   const isMobile = useIsMobile();
   const { filters, update, reset } = useFilters();
+  const cp = useCityPath();
+  const { city } = useCity();
   const geo = useGeolocation();
   const mapRef = useRef<MapHandle>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -43,8 +46,8 @@ export default function MapPage() {
 
   const near = geo.pos;
   const res = useAsync(
-    () => api.search.list({ ...filters, near_lat: near?.[0], near_lng: near?.[1] }),
-    [JSON.stringify(filters), near?.[0], near?.[1]],
+    () => api.search.list({ ...filters, city, near_lat: near?.[0], near_lng: near?.[1] }),
+    [JSON.stringify(filters), city, near?.[0], near?.[1]],
   );
   const items = useMemo(() => res.data?.items ?? [], [res.data]);
   const markers: MapMarker[] = useMemo(
@@ -58,15 +61,24 @@ export default function MapPage() {
   }, [items, selected]);
 
   const onNearMe = useCallback(async () => {
-    const ll = await geo.request();
+    const ll = await geo.request(api.meta.cityCenter(city), api.meta.city(city).radius_km);
     if (ll) {
       mapRef.current?.flyTo(ll, 14);
       setNotice(null);
       toast.show(t('map.geo.ok'), 'success');
     } else {
-      mapRef.current?.flyTo(api.meta.cityCenter(), 12);
+      mapRef.current?.flyTo(api.meta.cityCenter(city), 12);
     }
-  }, [geo, t, toast]);
+  }, [geo, t, toast, city]);
+
+  // при смене города — сброс «рядом со мной» и выбора, карта перелетает в новый центр
+  const { clear: clearGeo } = geo;
+  useEffect(() => {
+    clearGeo();
+    setSelected(null);
+    setNotice(null);
+    mapRef.current?.flyTo(api.meta.cityCenter(city), 12);
+  }, [city, clearGeo]);
 
   useEffect(() => {
     if (geo.error) setNotice(t(`map.geo.${geo.error}` as TKey));
@@ -142,7 +154,7 @@ export default function MapPage() {
           <FilterBar value={filters} onChange={update} onOpen={() => setFiltersOpen(true)} />
           <div className={s.listHeadRow}>
             <p aria-live="polite">{res.loading ? t('common.loading') : t('map.places', { n: plural(count, 'plural.results') })}</p>
-            <Button variant="link" to={'/catalog' + filtersQuery(filters)}>
+            <Button variant="link" to={cp('/catalog' + filtersQuery(filters))}>
               {t('map.list')}
             </Button>
           </div>
@@ -153,7 +165,7 @@ export default function MapPage() {
       <div className={s.mapCol}>
         <MapView
           ref={mapRef}
-          center={api.meta.cityCenter()}
+          center={api.meta.cityCenter(city)}
           zoom={12}
           markers={markers}
           selectedId={selected}

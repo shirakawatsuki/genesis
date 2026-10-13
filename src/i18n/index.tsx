@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { ru, type TKey } from './ru';
 import { kk } from './kk';
 import { storage } from '@/lib/storage';
+import { useCity } from '@/hooks/useCity';
 
 export type Lang = 'ru' | 'kk';
 const dicts: Record<Lang, Record<TKey, string>> = { ru, kk };
@@ -45,16 +46,28 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     storage.set(LANG_KEY, l);
   }, []);
 
+  const { city } = useCity();
+
   const value = useMemo<I18nValue>(() => {
     const dict = dicts[lang];
-    const t = (key: TKey, vars?: Vars) => interpolate(dict[key] ?? ru[key] ?? key, vars);
+    const raw = (key: TKey) => dict[key] ?? ru[key] ?? key;
+    // формы названия выбранного города доступны во всех строках: {city} {cityIn} {cityGen} {cityAdj}
+    const other = city === 'almaty' ? 'astana' : 'almaty';
+    const cityVars: Vars = {
+      city: raw(`city.${city}` as TKey),
+      cityIn: raw(`city.${city}.in` as TKey),
+      cityGen: raw(`city.${city}.gen` as TKey),
+      cityAdj: raw(`city.${city}.adj` as TKey),
+      other: raw(`city.${other}` as TKey),
+    };
+    const t = (key: TKey, vars?: Vars) => interpolate(raw(key), { ...cityVars, ...vars });
     const plural = (n: number, key: TKey, withNumber = true) => {
       const forms = (dict[key] ?? ru[key]).split('|');
       const word = forms.length === 3 ? ruForm(n, forms) : forms[0];
       return withNumber ? `${n} ${word}` : word;
     };
     return { lang, setLang, t, plural };
-  }, [lang, setLang]);
+  }, [lang, setLang, city]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

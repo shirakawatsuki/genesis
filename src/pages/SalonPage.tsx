@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+import { useCityPath } from '@/hooks/useCity';
 import { useParams } from 'react-router-dom';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
+import { useCityMatch } from '@/hooks/useCityMatch';
+import { useEntityTitle } from '@/hooks/useDocumentMeta';
 import { Page } from '@/components/layout/Page';
 import { Badge, Button, Card, EmptyState, ErrorState, Icon, PhotoBox, Rating, Skeleton, Tabs, TabPanel, useToast } from '@/components/ui';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
@@ -47,6 +50,7 @@ export default function SalonPage() {
   const { id = '' } = useParams();
   const { t, plural } = useT();
   const share = useShare();
+  const cp = useCityPath();
   const res = useAsync(() => api.salons.get(id), [id]);
   const slots = useAsync(async () => {
     if (!res.data) return new Map<string, Awaited<ReturnType<typeof api.slots.nearest>>>();
@@ -54,6 +58,8 @@ export default function SalonPage() {
     return new Map(pairs);
   }, [res.data]);
   const [tab, setTab] = useState<'all' | Category>('all');
+  useCityMatch(res.data?.salon.city);
+  useEntityTitle(res.data?.salon.name);
 
   const cats = useMemo(() => Array.from(new Set(res.data?.services.map((x) => x.category) ?? [])), [res.data]);
 
@@ -62,7 +68,7 @@ export default function SalonPage() {
       <Page>
         <div className="wrap">
           {res.error.status === 404 ? (
-            <EmptyState icon="search" title={t('salon.notFound')} text={res.error.detail} actions={<Button to="/catalog" variant="dark">{t('notfound.catalog')}</Button>} />
+            <EmptyState icon="search" title={t('salon.notFound')} text={res.error.detail} actions={<Button to={cp('/catalog')} variant="dark">{t('notfound.catalog')}</Button>} />
           ) : (
             <ErrorState message={res.error.detail} onRetry={res.reload} />
           )}
@@ -76,7 +82,7 @@ export default function SalonPage() {
   const { salon, masters, services } = res.data;
   const shown = tab === 'all' ? services : services.filter((x) => x.category === tab);
   const openUntil = openStatus(salon);
-  const bookHref = `/book?salon_id=${salon.id}`;
+  const bookHref = `/${salon.city}/book?salon_id=${salon.id}`;
 
   return (
     <Page>
@@ -166,7 +172,7 @@ export default function SalonPage() {
               <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
                 <div className={s.infoRow}><Icon name="pin" size={16} /> <span>{salon.address}, {t(`district.${salon.district}` as TKey)} {t('district.suffix')}</span></div>
                 <div className={s.infoRow}><Icon name="phone" size={16} /> <a href={`tel:${salon.phone}`}>{displayPhone(salon.phone)}</a></div>
-                <Button variant="link" to={`/map?district=${salon.district}`}>{t('salon.onMap')} →</Button>
+                <Button variant="link" to={`/${salon.city}/map?district=${salon.district}`}>{t('salon.onMap')} →</Button>
               </div>
             </Card>
             <Card variant="white">

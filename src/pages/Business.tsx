@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useViewMode } from '@/hooks/useViewMode';
+import { useCity } from '@/hooks/useCity';
 import { Section, SectionHead } from '@/components/layout/Page';
 import { Accordion, Button, Card, Chip, Icon, InlineError, Input, PhoneInput, Select, type IconName } from '@/components/ui';
 import { formatPrice } from '@/lib/format';
@@ -167,6 +168,7 @@ function ConnectForm() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const { city } = useCity();
 
   const nameErr = name.trim().length < 2 ? t('biz.connect.errName') : null;
   const pc = validateKzPhone(phone);
@@ -219,7 +221,7 @@ function ConnectForm() {
         </Select>
         <Select label={t('biz.connect.district')} value={district} onChange={(e) => setDistrict(e.target.value)}>
           <option value="">{t('home.search.anyDistrict')}</option>
-          {api.meta.districts().map((d) => <option key={d.id} value={d.id}>{t(`district.${d.id}` as TKey)}</option>)}
+          {api.meta.districts(city).map((d) => <option key={d.id} value={d.id}>{t(`district.${d.id}` as TKey)}</option>)}
         </Select>
         {error && <div className={s.full}><InlineError>{error}</InlineError></div>}
         <Button type="submit" className={s.full} size="lg" loading={sending}>{t('biz.connect.submit')}</Button>

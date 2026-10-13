@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCityPath } from '@/hooks/useCity';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, FREE_CANCEL_HOURS, HttpError, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
+import { useCityMatch } from '@/hooks/useCityMatch';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
@@ -22,6 +24,7 @@ interface Ctx {
 
 export default function BookingPage() {
   const { t } = useT();
+  const cp = useCityPath();
   const [sp] = useSearchParams();
   const salonId = sp.get('salon_id');
   const masterParam = sp.get('master_id');
@@ -44,6 +47,8 @@ export default function BookingPage() {
     return null;
   }, [salonId, masterParam]);
 
+  useCityMatch(ctx.data ? (ctx.data.salon?.city ?? ctx.data.masters[0]?.city) : undefined);
+
   if (ctx.error) return <Page sand><div className="wrap"><ErrorState message={ctx.error.detail} onRetry={ctx.reload} /></div></Page>;
   if (ctx.loading) {
     return (
@@ -59,7 +64,7 @@ export default function BookingPage() {
     return (
       <Page sand>
         <div className="wrap">
-          <EmptyState icon="calendar" title={t('booking.noContext')} text={t('booking.noContextText')} actions={<><Button to="/catalog" variant="dark">{t('nav.catalog')}</Button><Button to="/map" variant="secondary">{t('nav.map')}</Button></>} />
+          <EmptyState icon="calendar" title={t('booking.noContext')} text={t('booking.noContextText')} actions={<><Button to={cp('/catalog')} variant="dark">{t('nav.catalog')}</Button><Button to={cp('/map')} variant="secondary">{t('nav.map')}</Button></>} />
         </div>
       </Page>
     );
@@ -71,7 +76,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   const { t, plural } = useT();
   const isPrivate = !ctx.salon;
   const providerName = ctx.salon?.name ?? ctx.masters[0]?.name ?? '';
-  const providerHref = ctx.salon ? `/salon/${ctx.salon.id}` : `/master/${ctx.masters[0]?.id}`;
+  const providerHref = ctx.salon ? `/${ctx.salon.city}/salon/${ctx.salon.id}` : `/${ctx.masters[0]?.city}/master/${ctx.masters[0]?.id}`;
   const profile = useMemo(() => api.bookings.profile(), []);
 
   // --- initial state from URL ---

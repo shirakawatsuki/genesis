@@ -23,7 +23,7 @@ export function MasterCard({ master, salon, slot = null, showSlot = false, bookH
         <Avatar name={master.name} size={60} gradient={master.avatar.gradient} />
         <div>
           <h3 className={s.mname}>
-            <Link to={`/master/${master.id}`} className={s.stretched}>
+            <Link to={`/${master.city}/master/${master.id}`} className={s.stretched}>
               {master.name}
             </Link>
           </h3>
@@ -38,7 +38,7 @@ export function MasterCard({ master, salon, slot = null, showSlot = false, bookH
         <Badge>{t('common.experience', { n: plural(master.experience_years, 'plural.years') })}</Badge>
         {!master.salon_id && <Badge tone="dark">{t('common.private')}</Badge>}
       </div>
-      {showSlot && <SlotChip slot={slot} bookHref={bookHref ?? `/book?master_id=${master.id}`} />}
+      {showSlot && <SlotChip slot={slot} bookHref={bookHref ?? `/${master.city}/book?master_id=${master.id}`} />}
     </article>
   );
 }

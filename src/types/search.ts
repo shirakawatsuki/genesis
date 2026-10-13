@@ -1,4 +1,4 @@
-import type { Category, District, ID, KZT } from './common';
+import type { Category, City, District, ID, KZT } from './common';
 import type { Salon } from './salon';
 import type { Master } from './master';
 import type { NearestSlot } from './booking';
@@ -8,6 +8,8 @@ export type SortKey = 'rating' | 'price_asc' | 'price_desc' | 'nearest_slot' | '
 
 /** Query-параметры GET /search, /salons, /masters */
 export interface SearchFilters {
+  /** на бэкенде обязательный; по умолчанию almaty */
+  city?: City;
   q?: string;
   category?: Category;
   district?: District;
@@ -34,6 +36,7 @@ export interface SearchItem {
   id: ID;
   name: string;
   subtitle: string;
+  city: City;
   district: District;
   address: string;
   lat: number;

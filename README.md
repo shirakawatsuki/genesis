@@ -1,4 +1,4 @@
-# Genesis — платформа онлайн-записи в салоны красоты Алматы
+# Genesis — платформа онлайн-записи в салоны красоты Алматы и Астаны
 
 Агрегатор для клиентов и сервис для бизнеса: маленькие салоны (1–5 мастеров) и частные мастера, в том числе надомные.
 Это **фронтенд-демо**: бэкенда, авторизации, реальных платежей и ИИ здесь нет. Все салоны, мастера и отзывы вымышленные.
@@ -106,11 +106,13 @@ legacy/salon.html  исходный одностраничный сайт
 
 | Путь | Страница |
 |---|---|
-| `/` | Главная |
-| `/catalog?category=&district=&price_level=&rating_min=&available_today=1&date=&kind=salon\|private&sort=&q=` | Каталог |
-| `/map?…те же параметры…` | Карта |
-| `/salon/:id`, `/master/:id` | Салон, мастер |
-| `/book?salon_id=&master_id=&service_id=&starts_at=` | Флоу записи (любые параметры можно опустить) |
+| `/` | редирект на `/{город}` (сохранённый или Алматы) |
+| `/:city` (`almaty` \| `astana`) | Главная города |
+| `/:city/catalog?category=&district=&price_level=&rating_min=&available_today=1&date=&kind=salon\|private&sort=&q=` | Каталог |
+| `/:city/map?…те же параметры…` | Карта |
+| `/:city/salon/:id`, `/:city/master/:id` | Салон, мастер (если город в ссылке не совпадает — переключаем на город салона) |
+| `/:city/book?salon_id=&master_id=&service_id=&starts_at=` | Флоу записи (любые параметры можно опустить) |
+| `/catalog`, `/map`, `/salon/…` (старые ссылки) | редирект на тот же путь в сохранённом городе |
 | `/me` | Кабинет клиента |
 | `/business` | Для бизнеса |
 | `/dashboard`, `/dashboard/{bookings,clients,services,schedule,stats,ai}` | Кабинет мастера/салона |
@@ -121,9 +123,11 @@ legacy/salon.html  исходный одностраничный сайт
 
 ## Где лежат моки и что сохраняется
 
-- **Статические моки** — `src/data/`:
-  - 11 салонов в 8 районах с реальными координатами;
-  - 37 мастеров, из них 6 частных (`salon_id: null`);
+- **Города** — `src/data/cities.ts` (центр карты, радиус «Рядом со мной»), районы обоих городов — `src/data/districts.ts`.
+- **Статические моки** — `src/data/` (салоны и мастера обоих городов; у салона и частного мастера есть поле `city`):
+  - Алматы: 11 салонов в 8 районах, 37 мастеров, из них 6 частных (`salon_id: null`);
+  - Астана: 9 салонов в 5 районах (Алматы, Байконыр, Есиль, Сарыарка, Нура), 28 мастеров, из них 5 частных;
+  - координаты — реальные точки внутри своих районов;
   - 90 услуг, у каждого исполнителя 3–8;
   - отзывы.
 - **Seed-записи** генерирует `src/data/bookings.seed.ts`, детерминированно относительно «якорной» даты (75 дней назад — 14 дней вперёд). Поэтому у каждого дня своя загрузка, а статистика и клиенты не пустые.
@@ -138,6 +142,7 @@ legacy/salon.html  исходный одностраничный сайт
 | `favorites` | избранные салоны и мастера |
 | `my_phones`, `client_profile` | телефоны «моих записей» и предзаполнение формы |
 | `leads` | заявки на подключение |
+| `city`, `city_confirmed` | выбранный город и то, что плашка «Ваш город — …?» уже отвечена |
 | `lang`, `view_mode`, `seed_anchor` | язык, режим просмотра, якорь генерации seed-записей |
 
 **Подключение бэкенда.** Меняется только содержимое `src/api/*.ts`: тела функций заменяются на `http('GET', '/salons', { query })` из `src/api/client.ts`. После этого `src/api/db.ts` и `src/data/` удаляются. Компоненты трогать не нужно.
@@ -180,6 +185,7 @@ legacy/salon.html  исходный одностраничный сайт
 Фронтенд ожидает от Python-бэкенда (FastAPI) REST с JSON по адресу `VITE_API_URL` (например, `http://localhost:8000/api/v1`).
 
 **Соглашения**
+- Город — `"almaty" | "astana"`. Все клиентские списки (`/search`, `/salons`, `/masters`, `/meta/districts`) фильтруются по `city`; без параметра бэкенд может вернуть 422 — фронтенд всегда его передаёт.
 - Поля — `snake_case`; `id` — строки UUID.
 - Даты — `YYYY-MM-DD`; моменты — ISO 8601 с поясом `+05:00` (`2026-10-12T14:30:00+05:00`); время — `HH:MM`.
 - Цены — целые числа в тенге (`int`).
@@ -205,10 +211,11 @@ class Service(BaseModel):
 
 | Метод | Путь | Параметры / тело | Ответ |
 |---|---|---|---|
-| GET | `/search` | query: `q`, `category`, `district`, `price_level` (1–3), `rating_min`, `available_today` (bool), `date` (YYYY-MM-DD — есть окно в этот день), `kind` (`salon`\|`private`), `sort` (`rating`\|`price_asc`\|`price_desc`\|`nearest_slot`\|`reviews`), `near_lat`, `near_lng`, `offset`, `limit` | `Paginated<SearchItem>` — салоны и частные мастера вместе, с `nearest_slot`, `min_price`, `distance_km` |
-| GET | `/salons` | query: `district`, `category` | `Paginated<Salon>` |
+| GET | `/meta/cities` | — | `[{ id: "almaty" \| "astana", center: [lat, lng], zoom, radius_km }]` |
+| GET | `/search` | query: **`city`** (обязательный), `q`, `category`, `district`, `price_level` (1–3), `rating_min`, `available_today` (bool), `date` (YYYY-MM-DD — есть окно в этот день), `kind` (`salon`\|`private`), `sort` (`rating`\|`price_asc`\|`price_desc`\|`nearest_slot`\|`reviews`), `near_lat`, `near_lng`, `offset`, `limit` | `Paginated<SearchItem>` — салоны и частные мастера вместе, с `nearest_slot`, `min_price`, `distance_km` |
+| GET | `/salons` | query: **`city`**, `district`, `category` | `Paginated<Salon>` (у `Salon` есть поле `city`) |
 | GET | `/salons/{id}` | — | `{ salon: Salon, masters: Master[], services: Service[] }` · 404 |
-| GET | `/masters` | query: `salon_id`, `kind` (`private`\|`salon`), `category`, `sort=rating` | `Paginated<Master>` |
+| GET | `/masters` | query: **`city`** (игнорируется, если передан `salon_id`), `salon_id`, `kind` (`private`\|`salon`), `category`, `sort=rating` | `Paginated<Master>` (у `Master` есть поле `city`) |
 | GET | `/masters/{id}` | — | `{ master: Master, salon: Salon \| null, services: Service[] }` · 404 |
 | GET | `/services` | query: `salon_id`, `master_id`, `category`, `include_inactive` | `Paginated<Service>` |
 | GET | `/services/{id}` | — | `Service` · 404 |
@@ -223,7 +230,7 @@ class Service(BaseModel):
 | POST | `/bookings/{id}/cancel` | — | `{ booking: BookingExpanded, deposit_refunded: bool }` (бесплатно — не позже чем за 3 ч) |
 | GET | `/me/favorites` | — | `{ salons: Salon[], masters: Master[] }` |
 | PUT / DELETE | `/me/favorites/{salon\|master}/{id}` | — | 204 |
-| GET | `/meta/categories`, `/meta/districts` | — | справочники (сейчас зашиты в сборку) |
+| GET | `/meta/categories`, `/meta/districts?city=` | — | справочники (сейчас зашиты в сборку); район принадлежит одному городу |
 
 `BookingExpanded` = `Booking` + вложенные `service`, `master`, `salon | null`.
 

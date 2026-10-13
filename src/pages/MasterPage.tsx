@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useCityPath } from '@/hooks/useCity';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
+import { useCityMatch } from '@/hooks/useCityMatch';
+import { useEntityTitle } from '@/hooks/useDocumentMeta';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, PhotoBox, Rating, Select } from '@/components/ui';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
@@ -19,9 +22,12 @@ export default function MasterPage() {
   const { id = '' } = useParams();
   const { t, plural } = useT();
   const share = useShare();
+  const cp = useCityPath();
   const navigate = useNavigate();
   const res = useAsync(() => api.masters.get(id), [id]);
   const [serviceId, setServiceId] = useState('');
+  useCityMatch(res.data?.master.city);
+  useEntityTitle(res.data?.master.name);
 
   useEffect(() => {
     const list = res.data?.services;
@@ -35,7 +41,7 @@ export default function MasterPage() {
       <Page>
         <div className="wrap">
           {res.error.status === 404 ? (
-            <EmptyState icon="user" title={t('master.notFound')} text={res.error.detail} actions={<Button to="/catalog" variant="dark">{t('notfound.catalog')}</Button>} />
+            <EmptyState icon="user" title={t('master.notFound')} text={res.error.detail} actions={<Button to={cp('/catalog')} variant="dark">{t('notfound.catalog')}</Button>} />
           ) : (
             <ErrorState message={res.error.detail} onRetry={res.reload} />
           )}
@@ -46,7 +52,7 @@ export default function MasterPage() {
   if (res.loading || !res.data) return <DetailSkeleton />;
 
   const { master, salon, services } = res.data;
-  const bookHref = `/book?master_id=${master.id}${salon ? `&salon_id=${salon.id}` : ''}`;
+  const bookHref = `/${master.city}/book?master_id=${master.id}${salon ? `&salon_id=${salon.id}` : ''}`;
   const lat = master.lat ?? salon?.lat;
   const lng = master.lng ?? salon?.lng;
   const address = master.address ?? salon?.address ?? '';
@@ -70,7 +76,7 @@ export default function MasterPage() {
               <Rating value={master.rating} count={master.reviews_count} />
               {salon && (
                 <span>
-                  <Icon name="briefcase" size={15} /> {t('master.inSalon')}&nbsp;<Link to={`/salon/${salon.id}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{salon.name}</Link>
+                  <Icon name="briefcase" size={15} /> {t('master.inSalon')}&nbsp;<Link to={`/${salon.city}/salon/${salon.id}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{salon.name}</Link>
                 </span>
               )}
               {district && <span><Icon name="pin" size={15} /> {t(`district.${district}` as TKey)}</span>}

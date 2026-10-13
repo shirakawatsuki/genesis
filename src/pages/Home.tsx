@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { useCity, useCityPath } from '@/hooks/useCity';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
@@ -16,12 +17,14 @@ import s from './Home.module.css';
 export default function Home() {
   const { t } = useT();
   const navigate = useNavigate();
+  const cp = useCityPath();
+  const { city } = useCity();
   const [q, setQ] = useState('');
   const [district, setDistrict] = useState('');
   const [date, setDate] = useState('');
 
-  const all = useAsync(() => api.search.list({}), []);
-  const masters = useAsync(() => api.masters.list({ sort: 'rating' }), []);
+  const all = useAsync(() => api.search.list({ city }), [city]);
+  const masters = useAsync(() => api.masters.list({ city, sort: 'rating' }), [city]);
   const items = useMemo(() => all.data?.items ?? [], [all.data]);
 
   const today = todayKey();
@@ -39,7 +42,7 @@ export default function Home() {
     e.preventDefault();
     const sp = toSearchParams({ q: q.trim() || undefined, district: (district || undefined) as District | undefined, date: date || undefined, available_today: date === today ? true : undefined });
     if (date === today) sp.delete('date');
-    navigate(`/catalog${sp.toString() ? '?' + sp : ''}`);
+    navigate(cp(`/catalog${sp.toString() ? '?' + sp : ''}`));
   };
 
   const quick = ['Маникюр', 'Мужская стрижка', 'Брови', 'Окрашивание'];
@@ -61,7 +64,7 @@ export default function Home() {
               <Input onDark label={t('home.search.what')} icon="search" placeholder={t('home.search.whatPh')} value={q} onChange={(e) => setQ(e.target.value)} />
               <Select onDark label={t('home.search.where')} value={district} onChange={(e) => setDistrict(e.target.value)}>
                 <option value="">{t('home.search.anyDistrict')}</option>
-                {api.meta.districts().map((d) => (
+                {api.meta.districts(city).map((d) => (
                   <option key={d.id} value={d.id}>{t(`district.${d.id}` as TKey)}</option>
                 ))}
               </Select>
@@ -77,13 +80,13 @@ export default function Home() {
             </form>
             <div className={s.quick}>
               {quick.map((w) => (
-                <Chip key={w} dark onClick={() => navigate(`/catalog?q=${encodeURIComponent(w)}`)}>{w}</Chip>
+                <Chip key={w} dark onClick={() => navigate(cp(`/catalog?q=${encodeURIComponent(w)}`))}>{w}</Chip>
               ))}
             </div>
 
             <div className={s.stats}>
               <div><b>{all.data?.total ?? '—'}</b><span>{t('home.stats.places')}</span></div>
-              <div><b>8</b><span>{t('home.stats.districts')}</span></div>
+              <div><b>{api.meta.districts(city).length}</b><span>{t('home.stats.districts')}</span></div>
               <div><b>{avgRating}</b><span>{t('home.stats.rating')}</span></div>
             </div>
           </div>
@@ -97,7 +100,7 @@ export default function Home() {
             const count = items.filter((i) => i.categories.includes(c.id)).length;
             return (
               <li key={c.id} style={{ display: 'contents' }}>
-                <Link to={`/catalog?category=${c.id}`} className={s.cat} style={{ background: `linear-gradient(140deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
+                <Link to={cp(`/catalog?category=${c.id}`)} className={s.cat} style={{ background: `linear-gradient(140deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
                   <span className={s.catEmoji} aria-hidden="true">{c.emoji}</span>
                   <div>
                     <b>{t(`cat.${c.id}` as TKey)}</b>
@@ -116,7 +119,7 @@ export default function Home() {
           eyebrow={<><Icon name="bolt" size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> live</>}
           title={todayItems.hasToday || all.loading ? t('home.today.title') : t('home.today.nearest')}
           text={todayItems.hasToday || all.loading ? t('home.today.text') : t('home.today.emptyText')}
-          action={<Button variant="outline" size="sm" to="/catalog?available_today=1&sort=nearest_slot">{t('common.showAll')}</Button>}
+          action={<Button variant="outline" size="sm" to={cp('/catalog?available_today=1&sort=nearest_slot')}>{t('common.showAll')}</Button>}
         />
         {all.error ? (
           <ErrorState message={all.error.detail} onRetry={all.reload} />
@@ -132,14 +135,14 @@ export default function Home() {
       </Section>
 
       <Section>
-        <SectionHead title={t('home.salons.title')} text={t('home.salons.text')} action={<Button variant="outline" size="sm" to="/catalog?kind=salon">{t('common.showAll')}</Button>} />
+        <SectionHead title={t('home.salons.title')} text={t('home.salons.text')} action={<Button variant="outline" size="sm" to={cp('/catalog?kind=salon')}>{t('common.showAll')}</Button>} />
         <ul className={s.grid3}>
           {all.loading ? Array.from({ length: 3 }, (_, i) => <li key={i}><ProviderCardSkeleton /></li>) : popular.map((it) => <li key={it.id}><ProviderCard item={it} /></li>)}
         </ul>
       </Section>
 
       <Section sand>
-        <SectionHead title={t('home.masters.title')} text={t('home.masters.text')} action={<Button variant="outline" size="sm" to="/catalog?kind=private">{t('filters.kind.private')}</Button>} />
+        <SectionHead title={t('home.masters.title')} text={t('home.masters.text')} action={<Button variant="outline" size="sm" to={cp('/catalog?kind=private')}>{t('filters.kind.private')}</Button>} />
         {masters.error ? (
           <ErrorState message={masters.error.detail} onRetry={masters.reload} />
         ) : (

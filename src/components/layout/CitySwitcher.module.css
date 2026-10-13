@@ -1,0 +1,21 @@
+.wrap { position: relative; flex-shrink: 0; }
+.btn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 10px;
+  border-radius: var(--r-pill); font-size: 12.5px; font-weight: 700; color: var(--ink-on-dark);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); white-space: nowrap;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.12); }
+.btn svg:first-child { color: #8FB1FF; }
+.menu {
+  position: absolute; top: calc(100% + 8px); left: 0; min-width: 170px; z-index: 10;
+  background: var(--navy-deep); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--r-md);
+  padding: 6px; box-shadow: var(--sh-lg); animation: fadeUp var(--t-fast) var(--ease);
+}
+.menu button {
+  width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  color: var(--ink-on-dark); font-weight: 700; font-size: var(--fs-sm);
+}
+.menu button:hover, .menu button[aria-selected='true'] { background: rgba(255, 255, 255, 0.08); }
+.menu button svg { color: #8FB1FF; }
+@media (max-width: 420px) { .btn { padding: 0 8px; } .short { max-width: 64px; overflow: hidden; text-overflow: ellipsis; } }
+.menu.right { left: auto; right: 0; }

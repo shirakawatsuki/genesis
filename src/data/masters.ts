@@ -1,6 +1,7 @@
 import type { Category, Master, Photo } from '@/types';
 import { uuid } from './ids';
-import { SALON_IDS } from './salons';
+import { SALON_IDS, SALONS_SEED } from './salons';
+import { DISTRICTS } from './districts';
 import { MASTER_SEEDS } from './masters.seed';
 import { SERVICES, masterIdByKey } from './services';
 
@@ -37,6 +38,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
   return {
     id,
     salon_id: m.salon ? SALON_IDS[m.salon] : null,
+    city: m.salon ? SALONS_SEED.find((x) => x.id === SALON_IDS[m.salon!])!.city : DISTRICTS.find((d) => d.id === m.place!.district)!.city,
     name: m.name,
     role: m.role,
     categories: m.categories,

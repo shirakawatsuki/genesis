@@ -1,8 +1,9 @@
 import type { Category, District, ProviderKind, SearchFilters, SortKey } from '@/types';
+import { DISTRICTS } from '@/data/districts';
 
 /** Фильтры каталога и карты ⇄ query-строка URL. Имена параметров совпадают с API (GET /search). */
 const CATS: Category[] = ['hair', 'nails', 'brows', 'makeup', 'face', 'epilation', 'barber'];
-const DISTS: District[] = ['almaly', 'bostandyk', 'medeu', 'auezov', 'zhetysu', 'turksib', 'nauryzbay', 'alatau'];
+const DISTS: District[] = DISTRICTS.map((d) => d.id);
 const SORTS: SortKey[] = ['rating', 'price_asc', 'price_desc', 'nearest_slot', 'reviews'];
 
 export type UiFilters = Pick<SearchFilters, 'q' | 'category' | 'district' | 'price_level' | 'rating_min' | 'available_today' | 'date' | 'kind' | 'sort'>;

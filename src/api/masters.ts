@@ -1,4 +1,4 @@
-import type { Master, Paginated, Salon, Service } from '@/types';
+import type { City, Master, Paginated, Salon, Service } from '@/types';
 import { db } from './db';
 import { delay, fail } from './client';
 
@@ -10,8 +10,9 @@ export interface MasterDetails {
 
 export const masters = {
   /** GET /masters?salon_id=&kind=private&category= */
-  async list(params: { salon_id?: string; kind?: 'private' | 'salon'; category?: string; sort?: 'rating' } = {}): Promise<Paginated<Master>> {
+  async list(params: { city?: City; salon_id?: string; kind?: 'private' | 'salon'; category?: string; sort?: 'rating' } = {}): Promise<Paginated<Master>> {
     let items = db.masters();
+    if (!params.salon_id) items = items.filter((m) => m.city === (params.city ?? 'almaty'));
     if (params.salon_id) items = items.filter((m) => m.salon_id === params.salon_id);
     if (params.kind === 'private') items = items.filter((m) => m.salon_id === null);
     if (params.kind === 'salon') items = items.filter((m) => m.salon_id !== null);

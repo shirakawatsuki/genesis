@@ -1,6 +1,7 @@
 import { BrowserRouter, HashRouter, MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
 import { ViewModeProvider } from '@/hooks/useViewMode';
+import { CityProvider } from '@/hooks/useCity';
 import { ToastProvider } from '@/components/ui';
 import { AppRoutes } from './routes';
 
@@ -10,6 +11,7 @@ const Router = ROUTER === 'hash' ? HashRouter : ROUTER === 'memory' ? MemoryRout
 
 export function App() {
   return (
+    <CityProvider>
     <I18nProvider>
       <ViewModeProvider>
         <ToastProvider>
@@ -19,5 +21,6 @@ export function App() {
         </ToastProvider>
       </ViewModeProvider>
     </I18nProvider>
+    </CityProvider>
   );
 }

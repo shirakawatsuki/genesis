@@ -25,7 +25,11 @@ export interface ApiError {
 
 export type Category = 'hair' | 'nails' | 'brows' | 'makeup' | 'face' | 'epilation' | 'barber';
 
+export type City = 'almaty' | 'astana';
+
+/** Районы обоих городов. Район «Алматы» в Астане — astana_almaty, чтобы не путать с городом. */
 export type District =
+  // Алматы
   | 'almaly'
   | 'bostandyk'
   | 'medeu'
@@ -33,7 +37,13 @@ export type District =
   | 'zhetysu'
   | 'turksib'
   | 'nauryzbay'
-  | 'alatau';
+  | 'alatau'
+  // Астана
+  | 'astana_almaty'
+  | 'baikonyr'
+  | 'esil'
+  | 'saryarka'
+  | 'nura';
 
 /** Заглушка фото: пока url = null, рисуем градиент. */
 export interface Photo {

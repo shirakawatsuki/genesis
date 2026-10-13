@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useCityPath } from '@/hooks/useCity';
 import { Link } from 'react-router-dom';
 import { api, FREE_CANCEL_HOURS, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
@@ -20,6 +21,7 @@ const STATUS_TONE: Record<string, BadgeTone> = { confirmed: 'success', cancelled
 export default function ClientCabinet() {
   const { t } = useT();
   const toast = useToast();
+  const cp = useCityPath();
   const [tab, setTab] = useState<Tab>('upcoming');
   const res = useAsync(() => api.bookings.listMine(), []);
   const favs = useAsync(() => api.favorites.list(), [tab]);
@@ -104,14 +106,14 @@ export default function ClientCabinet() {
 
           {tab === 'upcoming' && res.data && (
             upcoming.length === 0 ? (
-              <EmptyState icon="calendar" title={t('me.emptyUpcoming')} text={t('me.emptyUpcomingText')} actions={<Button to="/catalog?available_today=1">{t('me.findSlot')}</Button>} />
+              <EmptyState icon="calendar" title={t('me.emptyUpcoming')} text={t('me.emptyUpcomingText')} actions={<Button to={cp('/catalog?available_today=1')}>{t('me.findSlot')}</Button>} />
             ) : (
               <ul className={s.list}>
                 {upcoming.map((b) => (
                   <BookingCard key={b.id} b={b}>
                     <Button size="sm" variant="dark" onClick={() => { setMoving(b); setNewSlot(null); setModalErr(null); }} leading={<Icon name="refresh" size={16} />}>{t('me.reschedule')}</Button>
                     <Button size="sm" variant="danger" onClick={() => { setCancelling(b); setModalErr(null); }}>{t('me.cancel')}</Button>
-                    <Button size="sm" variant="secondary" to={b.salon ? `/salon/${b.salon.id}` : `/master/${b.master.id}`} leading={<Icon name="pin" size={16} />}>{t('me.route')}</Button>
+                    <Button size="sm" variant="secondary" to={b.salon ? `/${b.salon.city}/salon/${b.salon.id}` : `/${b.master.city}/master/${b.master.id}`} leading={<Icon name="pin" size={16} />}>{t('me.route')}</Button>
                   </BookingCard>
                 ))}
               </ul>
@@ -125,7 +127,7 @@ export default function ClientCabinet() {
               <ul className={s.list}>
                 {past.map((b) => (
                   <BookingCard key={b.id} b={b} past>
-                    <Button size="sm" variant="dark" to={`/book?${b.salon ? `salon_id=${b.salon.id}&` : ''}master_id=${b.master.id}&service_id=${b.service.id}`}>{t('me.repeat')}</Button>
+                    <Button size="sm" variant="dark" to={`/${b.master.city}/book?${b.salon ? `salon_id=${b.salon.id}&` : ''}master_id=${b.master.id}&service_id=${b.service.id}`}>{t('me.repeat')}</Button>
                   </BookingCard>
                 ))}
               </ul>
@@ -136,7 +138,7 @@ export default function ClientCabinet() {
             favs.error ? <ErrorState message={favs.error.detail} onRetry={favs.reload} /> : favs.loading && !favs.data ? (
               <div className={s.favGrid}>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} h={220} r={18} />)}</div>
             ) : favCount === 0 ? (
-              <EmptyState icon="heart" title={t('me.emptyFav')} text={t('me.emptyFavText')} actions={<Button to="/catalog" variant="dark">{t('nav.catalog')}</Button>} />
+              <EmptyState icon="heart" title={t('me.emptyFav')} text={t('me.emptyFavText')} actions={<Button to={cp('/catalog')} variant="dark">{t('nav.catalog')}</Button>} />
             ) : (
               <>
                 {favs.data!.salons.length > 0 && (
@@ -151,7 +153,7 @@ export default function ClientCabinet() {
                               <FavoriteButton kind="salon" id={sl.id} name={sl.name} />
                             </div>
                             <div className={s.info}>
-                              <h3><Link to={`/salon/${sl.id}`}>{sl.name}</Link></h3>
+                              <h3><Link to={`/${sl.city}/salon/${sl.id}`}>{sl.name}</Link></h3>
                               <Rating value={sl.rating} count={sl.reviews_count} />
                               <p>{t(`district.${sl.district}` as TKey)} · {sl.address}</p>
                             </div>
@@ -237,7 +239,7 @@ function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean
         <div className={s.meta}>
           <span><Icon name="user" size={14} /> {b.master.name}</span>
           <span><Icon name="clock" size={14} /> {formatDuration(b.service.duration_min, t)}</span>
-          {b.salon ? <Link to={`/salon/${b.salon.id}`}><Icon name="pin" size={14} /> {b.salon.name}, {b.salon.address}</Link> : <span><Icon name="pin" size={14} /> {b.master.address}</span>}
+          {b.salon ? <Link to={`/${b.salon.city}/salon/${b.salon.id}`}><Icon name="pin" size={14} /> {b.salon.name}, {b.salon.address}</Link> : <span><Icon name="pin" size={14} /> {b.master.address}</span>}
         </div>
         <div className={s.row} style={{ alignItems: 'center' }}>
           <span className={s.price}>{formatPrice(b.price)}</span>

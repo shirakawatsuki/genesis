@@ -1,9 +1,11 @@
-import type { Category, District, ID, Photo, TimeRange } from './common';
+import type { Category, City, District, ID, Photo, TimeRange } from './common';
 
 export interface Master {
   id: ID;
   /** null — частный мастер без салона */
   salon_id: ID | null;
+  /** город — у мастера салона совпадает с городом салона */
+  city: City;
   name: string;
   role: string;
   categories: Category[];

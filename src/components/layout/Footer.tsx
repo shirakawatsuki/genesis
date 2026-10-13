@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom';
 import s from './Footer.module.css';
 import { useT } from '@/i18n';
+import { useCityPath } from '@/hooks/useCity';
 
 export function Footer() {
   const { t } = useT();
+  const cp = useCityPath();
   return (
     <footer className={`${s.footer} on-dark`}>
       <div className="wrap">
         <div className={s.grid}>
           <div>
-            <Link to="/" className={s.logo}>
+            <Link to={cp('/')} className={s.logo}>
               Genesis<span>.</span>
             </Link>
             <p className={s.about}>{t('footer.about')}</p>
@@ -17,8 +19,8 @@ export function Footer() {
           <div>
             <h2>{t('footer.clients')}</h2>
             <ul>
-              <li><Link to="/catalog">{t('nav.catalog')}</Link></li>
-              <li><Link to="/map">{t('nav.map')}</Link></li>
+              <li><Link to={cp('/catalog')}>{t('nav.catalog')}</Link></li>
+              <li><Link to={cp('/map')}>{t('nav.map')}</Link></li>
               <li><Link to="/me">{t('nav.bookings')}</Link></li>
             </ul>
           </div>

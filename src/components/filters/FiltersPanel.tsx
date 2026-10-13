@@ -3,6 +3,7 @@ import type { UiFilters } from '@/lib/filters';
 import { useT, type TKey } from '@/i18n';
 import { Chip, Select, Switch } from '@/components/ui';
 import { api } from '@/api';
+import { useCity } from '@/hooks/useCity';
 import { nextDays } from '@/lib/dates';
 import { formatDayLabel } from '@/lib/format';
 import s from './filters.module.css';
@@ -20,7 +21,8 @@ export const SORT_KEYS: SortKey[] = ['rating', 'nearest_slot', 'price_asc', 'pri
 export function FiltersPanel({ value: f, onChange, showSort, showDate = true, idPrefix = 'f' }: Props) {
   const { t } = useT();
   const cats = api.meta.categories();
-  const districts = api.meta.districts();
+  const { city } = useCity();
+  const districts = api.meta.districts(city);
 
   return (
     <div className={s.panel}>

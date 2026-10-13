@@ -3,10 +3,12 @@ import s from './BottomNav.module.css';
 import { useT } from '@/i18n';
 import { Icon, type IconName } from '@/components/ui';
 import { useViewMode } from '@/hooks/useViewMode';
+import { useCityPath } from '@/hooks/useCity';
 
 export function BottomNav() {
   const { t } = useT();
   const { mode } = useViewMode();
+  const cp = useCityPath();
   const items: Array<{ to: string; icon: IconName; label: string; end?: boolean }> =
     mode === 'master'
       ? [
@@ -16,9 +18,9 @@ export function BottomNav() {
           { to: '/dashboard/stats', icon: 'chart', label: t('dash.nav.stats') },
         ]
       : [
-          { to: '/', icon: 'home', label: t('nav.home'), end: true },
-          { to: '/catalog', icon: 'grid', label: t('nav.catalog') },
-          { to: '/map', icon: 'map', label: t('nav.map') },
+          { to: cp('/'), icon: 'home', label: t('nav.home'), end: true },
+          { to: cp('/catalog'), icon: 'grid', label: t('nav.catalog') },
+          { to: cp('/map'), icon: 'map', label: t('nav.map') },
           { to: '/me', icon: 'calendar', label: t('nav.bookings') },
         ];
   return (

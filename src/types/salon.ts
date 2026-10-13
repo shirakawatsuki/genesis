@@ -1,8 +1,9 @@
-import type { Category, District, ID, KZT, Photo, WeeklyHours } from './common';
+import type { Category, City, District, ID, KZT, Photo, WeeklyHours } from './common';
 
 export interface Salon {
   id: ID;
   name: string;
+  city: City;
   district: District;
   address: string;
   lat: number;
