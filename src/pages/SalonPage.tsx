@@ -14,6 +14,7 @@ import { MasterCard } from '@/components/cards/MasterCard';
 import { Reviews } from '@/components/cards/Reviews';
 import { WorkingHours } from '@/components/cards/WorkingHours';
 import { MiniMap } from '@/components/map/MiniMap';
+import { CategoryIcon } from '@/components/icons';
 import { nowAlmaty, weekdayOf, hhmmToMin } from '@/lib/dates';
 import { displayPhone } from '@/lib/phone';
 import { formatPrice, priceLevelSymbol } from '@/lib/format';
@@ -96,7 +97,7 @@ export default function SalonPage() {
         <div className={s.head}>
           <div>
             <div className={s.badges}>
-              {salon.categories.map((c) => <Badge key={c} tone="accent">{t(`cat.${c}` as TKey)}</Badge>)}
+              {salon.categories.map((c) => <Badge key={c} tone="accent"><CategoryIcon category={c} size={13} strokeWidth={2} />{t(`cat.${c}` as TKey)}</Badge>)}
               <Badge tone="dark" aria-label={`${t('salon.priceLevel')}: ${t(`filters.price.${salon.price_level}` as TKey)}`}>{priceLevelSymbol(salon.price_level)}</Badge>
             </div>
             <h1>{salon.name}</h1>
@@ -132,7 +133,7 @@ export default function SalonPage() {
                     withPanels
                     value={tab}
                     onChange={setTab}
-                    items={[{ value: 'all' as const, label: t('common.all') }, ...cats.map((c) => ({ value: c, label: t(`cat.${c}` as TKey) }))]}
+                    items={[{ value: 'all' as const, label: t('common.all') }, ...cats.map((c) => ({ value: c, label: <><CategoryIcon category={c} size={16} />{t(`cat.${c}` as TKey)}</> }))]}
                   />
                 </div>
               )}

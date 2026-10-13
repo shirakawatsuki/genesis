@@ -6,6 +6,8 @@ import {
   Rating, Select, Skeleton, Stars, Stepper, Switch, Tabs, useToast,
 } from '@/components/ui';
 import { validateKzPhone } from '@/lib/phone';
+import { CategoryIcon } from '@/components/icons';
+import { api } from '@/api';
 
 const SWATCHES = [
   ['--bg-black', '#070B16'], ['--navy-deep', '#1E2A47'], ['--navy-mid', '#33456C'], ['--navy-soft', '#4A5D89'],
@@ -63,6 +65,21 @@ export default function UiKit() {
               <span>--gradient</span>
               <small>3E7BFA → 7C5CFF</small>
             </div>
+          </div>
+        </section>
+
+        <section className={s.block}>
+          <h2>Иконки категорий</h2>
+          <p className="muted" style={{ marginBottom: 16 }}>24×24, линия 1.75, скруглённые концы — src/components/icons</p>
+          <div className={s.row}>
+            {api.meta.categories().map((c) => (
+              <span key={c.id} style={{ width: 64, height: 64, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: `linear-gradient(150deg, ${c.gradient[0]}, ${c.gradient[1]})` }} title={c.id}>
+                <CategoryIcon category={c.id} size={36} strokeWidth={1.6} />
+              </span>
+            ))}
+          </div>
+          <div className={s.row} style={{ marginTop: 14, color: 'var(--navy-deep)' }}>
+            {api.meta.categories().map((c) => <CategoryIcon key={c.id} category={c.id} size={22} />)}
           </div>
         </section>
 

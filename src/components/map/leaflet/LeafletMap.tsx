@@ -5,15 +5,17 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import '../map.css';
 import type { MapHandle, MapMarker, MapProviderProps } from '../types';
+import { categoryIconSvg } from '@/components/icons/categoryIcons';
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 function pinIcon(m: MapMarker, hl: boolean, sel: boolean) {
   const cls = ['gx-pin', m.variant === 'private' ? 'private' : '', hl ? 'hl' : '', sel ? 'sel' : ''].join(' ');
-  const div = document.createElement('div');
-  div.textContent = m.label;
-  return L.divIcon({ className: cls, html: div.outerHTML, iconSize: [0, 0] });
+  const label = document.createElement('span');
+  label.textContent = m.label;
+  const html = `<div>${m.category ? categoryIconSvg(m.category, 14) : ''}${label.outerHTML}</div>`;
+  return L.divIcon({ className: cls + (m.category ? ' withIcon' : ''), html, iconSize: [0, 0] });
 }
 
 /** Реализация карты на Leaflet + OpenStreetMap. Не используйте напрямую — только через <MapView>. */

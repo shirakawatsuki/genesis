@@ -4,6 +4,7 @@ import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Badge, Button, Chip, ErrorState, Icon, InlineError, Input, Modal, Select, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
 import { formatDuration, formatPrice } from '@/lib/format';
+import { CategoryIcon } from '@/components/icons';
 import type { Category, Service } from '@/types';
 import { useDash } from './context';
 import s from './dash.module.css';
@@ -78,7 +79,7 @@ export default function Services() {
               <div>
                 <h3>{svc.name} {!svc.is_active && <Badge>{t('dash.svc.hidden')}</Badge>}</h3>
                 <div className={s.svcMeta}>
-                  <span>{t(`cat.${svc.category}` as TKey)}</span>
+                  <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><CategoryIcon category={svc.category} size={15} />{t(`cat.${svc.category}` as TKey)}</span>
                   <span><Icon name="clock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {formatDuration(svc.duration_min, t)}</span>
                   {svc.prepay_amount > 0 && <Badge tone="accent">{t('salon.prepay', { amount: formatPrice(svc.prepay_amount) })}</Badge>}
                   <span>{svc.master_ids.map((id) => masters.find((m) => m.id === id)?.name.split(' ')[0]).filter(Boolean).join(', ')}</span>

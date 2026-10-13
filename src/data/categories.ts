@@ -1,13 +1,17 @@
 import type { Category } from '@/types';
 
-export const CATEGORIES: Array<{ id: Category; emoji: string; gradient: [string, string] }> = [
-  { id: 'hair', emoji: '✂️', gradient: ['#3E7BFA', '#7C5CFF'] },
-  { id: 'nails', emoji: '💅', gradient: ['#D98BA6', '#9A6BFF'] },
-  { id: 'brows', emoji: '👁️', gradient: ['#E6A06C', '#C2577A'] },
-  { id: 'makeup', emoji: '💄', gradient: ['#C2577A', '#7C5CFF'] },
-  { id: 'face', emoji: '🧖‍♀️', gradient: ['#2BA6A0', '#3E7BFA'] },
-  { id: 'epilation', emoji: '🌿', gradient: ['#6CBF8A', '#2B7A9A'] },
-  { id: 'barber', emoji: '🪒', gradient: ['#4A5D89', '#1E2A47'] },
-  { id: 'tattoo', emoji: '🖋️', gradient: ['#1E2A47', '#7C5CFF'] },
-  { id: 'piercing', emoji: '💎', gradient: ['#6C7FD8', '#33456C'] },
+/**
+ * Категории в порядке показа. Градиенты — одна сине-фиолетовая гамма Genesis с мягкими сдвигами
+ * оттенка, чтобы ряд карточек смотрелся единым. Иконки — src/components/icons.
+ */
+export const CATEGORIES: Array<{ id: Category; gradient: [string, string] }> = [
+  { id: 'hair', gradient: ['#3E7BFA', '#6A5CFF'] },
+  { id: 'nails', gradient: ['#5A63F6', '#8E5CFF'] },
+  { id: 'brows', gradient: ['#4C6FF2', '#7C6BFF'] },
+  { id: 'makeup', gradient: ['#6A5CFF', '#9B63F2'] },
+  { id: 'face', gradient: ['#3A86EE', '#5E6BFF'] },
+  { id: 'epilation', gradient: ['#3F74E0', '#6C86F5'] },
+  { id: 'barber', gradient: ['#33456C', '#4F5FA6'] },
+  { id: 'tattoo', gradient: ['#25335A', '#5B4BD6'] },
+  { id: 'piercing', gradient: ['#5560E6', '#8873FF'] },
 ];

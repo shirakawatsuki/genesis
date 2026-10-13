@@ -3,6 +3,7 @@ import { activeCount, type UiFilters } from '@/lib/filters';
 import { useT, type TKey } from '@/i18n';
 import { Chip, Icon } from '@/components/ui';
 import { api } from '@/api';
+import { CategoryIcon } from '@/components/icons';
 import s from './filters.module.css';
 
 /** Горизонтальная полоса быстрых фильтров (мобилка и карта) */
@@ -22,7 +23,7 @@ export function FilterBar({ value: f, onChange, onOpen, dark }: { value: UiFilte
         {t('filters.kind.private')}
       </Chip>
       {api.meta.categories().map((c) => (
-        <Chip dark={dark} key={c.id} selected={f.category === c.id} onClick={() => onChange({ category: f.category === c.id ? undefined : (c.id as Category) })}>
+        <Chip dark={dark} key={c.id} selected={f.category === c.id} onClick={() => onChange({ category: f.category === c.id ? undefined : (c.id as Category) })} icon={<CategoryIcon category={c.id} size={16} />}>
           {t(`cat.${c.id}` as TKey)}
         </Chip>
       ))}

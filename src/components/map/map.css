@@ -22,6 +22,10 @@
   transform: translateX(-50%) rotate(45deg); border-radius: 0 0 3px 0;
 }
 .gx-pin > div::before { content: '★'; color: #F2C14E; font-size: 11px; }
+.gx-pin.withIcon > div::before { display: none; }
+.gx-pin > div svg { color: #fff; flex-shrink: 0; margin-left: -2px; }
+.gx-pin > div span::before { content: '★ '; color: #F2C14E; font-size: 10px; }
+.gx-pin:not(.withIcon) > div span::before { content: none; }
 .gx-pin.private > div { background: linear-gradient(135deg, #3E7BFA, #7C5CFF); }
 .gx-pin.private > div::after { background: #7C5CFF; }
 .gx-pin.hl > div, .gx-pin:hover > div { transform: translate(-50%, -100%) scale(1.14); box-shadow: 0 0 0 4px rgba(62,123,250,0.35), 0 10px 24px -6px rgba(7,11,22,0.5); }

@@ -4,6 +4,7 @@ import { useT, type TKey } from '@/i18n';
 import { Badge, Icon, PhotoBox, Rating, Skeleton } from '@/components/ui';
 import { formatPrice } from '@/lib/format';
 import { FavoriteButton } from './FavoriteButton';
+import { CategoryIcon } from '@/components/icons';
 import { SlotChip } from './SlotChip';
 import s from './cards.module.css';
 import { cx } from '@/lib/cx';
@@ -65,7 +66,7 @@ export function ProviderCard({ item, compact, highlight, onHover, headingLevel: 
         {!compact && (
           <div className={s.cats}>
             {item.categories.slice(0, 3).map((c) => (
-              <Badge key={c}>{t(`cat.${c}` as TKey)}</Badge>
+              <Badge key={c}><CategoryIcon category={c} size={13} strokeWidth={2} />{t(`cat.${c}` as TKey)}</Badge>
             ))}
           </div>
         )}

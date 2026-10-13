@@ -8,6 +8,7 @@ import { useCityMatch } from '@/hooks/useCityMatch';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
+import { CategoryIcon } from '@/components/icons';
 import { formatDuration, formatPrice, formatServicePrice, formatSlot, formatSlotInline } from '@/lib/format';
 import { compressImage } from '@/lib/image';
 import { validateKzPhone, formatPhoneInput, displayPhone } from '@/lib/phone';
@@ -312,7 +313,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               <div role="radiogroup" aria-label={t('booking.chooseService')}>
                 {Object.entries(byCat).map(([cat, list]) => (
                   <div key={cat}>
-                    <p className={s.catTitle}>{t(`cat.${cat as Category}` as TKey)}</p>
+                    <p className={s.catTitle}><CategoryIcon category={cat as Category} size={16} /> {t(`cat.${cat as Category}` as TKey)}</p>
                     <div className={s.opts}>
                       {list.map((x) => (
                         <button key={x.id} type="button" role="radio" aria-checked={x.id === serviceId} className={s.opt} onClick={() => chooseService(x.id)}>

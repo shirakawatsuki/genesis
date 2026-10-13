@@ -5,6 +5,7 @@ import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Section, SectionHead } from '@/components/layout/Page';
+import { CategoryIcon } from '@/components/icons';
 import { Button, Card, Chip, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
 import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
@@ -99,14 +100,15 @@ export default function Home() {
           {api.meta.categories().map((c) => {
             const count = items.filter((i) => i.categories.includes(c.id)).length;
             return (
-              <li key={c.id} style={{ display: 'contents' }}>
-                <Link to={cp(`/catalog?category=${c.id}`)} className={s.cat} style={{ background: `linear-gradient(140deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
-                  <span className={s.catEmoji} aria-hidden="true">{c.emoji}</span>
-                  <div>
+              <li key={c.id}>
+                <Link to={cp(`/catalog?category=${c.id}`)} className={s.cat} style={{ background: `linear-gradient(150deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
+                  <span className={s.catIcon}>
+                    <CategoryIcon category={c.id} size={40} strokeWidth={1.6} />
+                  </span>
+                  <span className={s.catText}>
                     <b>{t(`cat.${c.id}` as TKey)}</b>
-                    <br />
                     <span>{all.loading ? '…' : `${count} ${t('home.cats.places')}`}</span>
-                  </div>
+                  </span>
                 </Link>
               </li>
             );

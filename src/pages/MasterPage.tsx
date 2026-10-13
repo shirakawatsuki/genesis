@@ -13,6 +13,7 @@ import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { ServiceRow } from '@/components/cards/ServiceRow';
 import { Reviews } from '@/components/cards/Reviews';
 import { MiniMap } from '@/components/map/MiniMap';
+import { CategoryIcon } from '@/components/icons';
 import { SlotPicker } from '@/components/booking/SlotPicker';
 import { DetailSkeleton, useShare } from './SalonPage';
 import { formatDuration, formatPrice, formatServicePrice } from '@/lib/format';
@@ -70,7 +71,7 @@ export default function MasterPage() {
             <div className={s.badges}>
               {master.salon_id ? <Badge tone="accent">{t('common.salon')}</Badge> : <Badge tone="dark">{t('common.private')}</Badge>}
               {master.home_visit && <Badge tone="gradient">{t('common.homeVisit')}</Badge>}
-              {master.categories.map((c) => <Badge key={c}>{t(`cat.${c}` as TKey)}</Badge>)}
+              {master.categories.map((c) => <Badge key={c}><CategoryIcon category={c} size={13} strokeWidth={2} />{t(`cat.${c}` as TKey)}</Badge>)}
               {master.styles.map((st) => <Badge key={st} tone="accent">{t(`style.${st}` as TKey)}</Badge>)}
             </div>
             <h1>{master.name}</h1>

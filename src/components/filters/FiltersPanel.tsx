@@ -4,6 +4,7 @@ import { useT, type TKey } from '@/i18n';
 import { Chip, Select, Switch } from '@/components/ui';
 import { api } from '@/api';
 import { useCity } from '@/hooks/useCity';
+import { CategoryIcon } from '@/components/icons';
 import { nextDays } from '@/lib/dates';
 import { formatDayLabel } from '@/lib/format';
 import s from './filters.module.css';
@@ -43,7 +44,7 @@ export function FiltersPanel({ value: f, onChange, showSort, showDate = true, id
         <legend>{t('filters.category')}</legend>
         <div className={s.chips}>
           {cats.map((c) => (
-            <Chip key={c.id} selected={f.category === c.id} onClick={() => onChange({ category: f.category === c.id ? undefined : (c.id as Category) })}>
+            <Chip key={c.id} selected={f.category === c.id} onClick={() => onChange({ category: f.category === c.id ? undefined : (c.id as Category) })} icon={<CategoryIcon category={c.id} size={16} />}>
               {t(`cat.${c.id}` as TKey)}
             </Chip>
           ))}

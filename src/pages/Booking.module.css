@@ -21,7 +21,7 @@
 .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; display: grid; place-items: center; }
 .opt[aria-checked='true'] .radio { border-color: var(--accent-dark); }
 .opt[aria-checked='true'] .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-dark); }
-.catTitle { font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin: 18px 0 8px; }
+.catTitle { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin: 18px 0 8px; }
 .catTitle:first-child { margin-top: 0; }
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form > :nth-child(3) { grid-column: 1 / -1; }

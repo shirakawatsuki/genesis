@@ -13,6 +13,8 @@ export interface MapMarker {
   /** полное название — для title/aria */
   title: string;
   variant: 'salon' | 'private';
+  /** основная категория — иконка на метке */
+  category?: import('@/types').Category;
 }
 
 export interface MapProviderProps {

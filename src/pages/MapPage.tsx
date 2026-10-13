@@ -51,8 +51,8 @@ export default function MapPage() {
   );
   const items = useMemo(() => res.data?.items ?? [], [res.data]);
   const markers: MapMarker[] = useMemo(
-    () => items.map((i) => ({ id: i.id, lat: i.lat, lng: i.lng, label: i.rating.toFixed(1), title: i.name, variant: i.kind })),
-    [items],
+    () => items.map((i) => ({ id: i.id, lat: i.lat, lng: i.lng, label: i.rating.toFixed(1), title: i.name, variant: i.kind, category: (filters.category && i.categories.includes(filters.category) ? filters.category : i.categories[0]) })),
+    [items, filters.category],
   );
   const sel = items.find((i) => i.id === selected) ?? null;
 
