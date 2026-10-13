@@ -125,8 +125,9 @@ legacy/salon.html  исходный одностраничный сайт
 
 - **Города** — `src/data/cities.ts` (центр карты, радиус «Рядом со мной»), районы обоих городов — `src/data/districts.ts`.
 - **Статические моки** — `src/data/` (салоны и мастера обоих городов; у салона и частного мастера есть поле `city`):
-  - Алматы: 11 салонов в 8 районах, 37 мастеров, из них 6 частных (`salon_id: null`);
-  - Астана: 9 салонов в 5 районах (Алматы, Байконыр, Есиль, Сарыарка, Нура), 28 мастеров, из них 5 частных;
+  - Алматы: 11 салонов + 4 тату-студии в 8 районах, 47 мастеров, из них 8 частных (`salon_id: null`), в том числе 2 пирсинг-мастера;
+  - Астана: 9 салонов + 3 тату-студии в 5 районах (Алматы, Байконыр, Есиль, Сарыарка, Нура), 36 мастеров, из них 7 частных, в том числе 2 пирсинг-мастера;
+  - 9 категорий: волосы, ногти, брови и ресницы, макияж, уход за лицом, эпиляция, барбер, **тату**, **пирсинг**;
   - координаты — реальные точки внутри своих районов;
   - 90 услуг, у каждого исполнителя 3–8;
   - отзывы.
@@ -197,12 +198,18 @@ legacy/salon.html  исходный одностраничный сайт
 class Service(BaseModel):
     id: UUID
     salon_id: UUID | None          # None — услуга частного мастера
-    category: Literal["hair", "nails", "brows", "makeup", "face", "epilation", "barber"]
+    category: Literal["hair", "nails", "brows", "makeup", "face", "epilation", "barber", "tattoo", "piercing"]
     name: str
     description: str
     duration_min: int
     price: int                     # тенге
-    prepay_amount: int             # 0 — без депозита
+    prepay_amount: int             # 0 — без депозита (у тату и пирсинга всегда > 0)
+    price_unit: Literal["service", "hour"]   # hour — тату-сеанс, цена за час
+    requires_consultation: bool    # крупная работа: сначала консультация
+    consultation_service_id: UUID | None
+    min_age: int | None            # 18 для тату и пирсинга
+    minor_with_parent: bool        # пирсинг: несовершеннолетним — с родителем
+    needs_reference: bool          # шаг «Референс» в записи
     master_ids: list[UUID]
     is_active: bool
 ```
@@ -223,7 +230,8 @@ class Service(BaseModel):
 | GET | `/slots` | query: `service_id`, `master_id` (UUID или `any`), `date`, `exclude_booking_id` (для переноса) | `DaySlots { date, is_working, slots: Slot[] }` · 404, 422 (мастер не делает услугу) |
 | GET | `/slots/days` | query: `service_id`, `master_id`\|`any`, `from`, `days` (по умолчанию 14), `exclude_booking_id` | `[{ date, is_working, count }]` — для ленты дат |
 | GET | `/slots/nearest` | query: `master_id` или `salon_id`, `category` | `NearestSlot { master_id, starts_at } \| null` |
-| POST | `/bookings` | `BookingCreate { service_id, master_id (UUID\|"any"), starts_at, client_name, phone, comment?, prepay }` | 201 `BookingExpanded` · 404 · 409 «время заняли» · 422 (телефон, имя, прошедшее время, мастер без услуги) |
+| POST | `/uploads` | `multipart/form-data`, поле `file` (JPEG/PNG, до 5 МБ) | `{ id, url }` — будущая загрузка фото-референсов (сейчас фото сжимаются в браузере и хранятся как data:URL) |
+| POST | `/bookings` | `BookingCreate { service_id, master_id (UUID\|"any"), starts_at, client_name, phone, comment?, prepay, reference_text?, reference_photos? (до 3 URL из `/uploads`), age_confirmed? }` | 201 `BookingExpanded` · 404 · 409 «время заняли» · 422 (телефон, имя, прошедшее время, мастер без услуги, нет `age_confirmed` при `min_age`, нет депозита у тату/пирсинга, больше 3 фото) |
 | GET | `/bookings/{id}` | — | `BookingExpanded` |
 | GET | `/bookings` | query: `phone`, `expand=true` | `Paginated<BookingExpanded>` — «Мои записи» |
 | PATCH | `/bookings/{id}` | `{ starts_at }` — перенос | `BookingExpanded` · 409 |
@@ -251,6 +259,8 @@ class Service(BaseModel):
 | GET | `/business/ai-feed` | — | будущий эндпоинт ИИ-администратора (сейчас статичный макет) |
 
 ### Что важно реализовать на бэкенде
+
+- **Тату и пирсинг**: если у услуги `requires_consultation`, фронтенд записывает на `consultation_service_id` — бэкенду стоит отклонять прямую запись на сеанс без консультации. У `Master` есть `styles: TattooStyle[]`, у фото портфолио — `style` (`minimal`, `fineline`, `graphic`, `blackwork`, `realism`, `lettering`, `oldschool`, `dotwork`, `watercolor`).
 
 - **Генерация слотов** — `src/lib/slots.ts` можно перенести почти один в один. Окно — это пересечение часов мастера и салона, минус перерыв и пересечения с записями (кроме `cancelled`); шаг 30 минут; сегодня — не раньше «сейчас + 30 мин». В режиме `any` слоты объединяются, на каждое время назначается наименее загруженный мастер.
 - **Атомарная проверка слота в `POST /bookings`** (транзакция или уникальный индекс) — иначе две записи на одно время.

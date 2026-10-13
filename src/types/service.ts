@@ -11,6 +11,17 @@ export interface Service {
   price: KZT;
   /** депозит при записи, 0 — без предоплаты */
   prepay_amount: KZT;
+  /** service — цена за услугу, hour — цена за час работы (тату-сеанс) */
+  price_unit: 'service' | 'hour';
+  /** крупная работа: сначала запись на консультацию (consultation_service_id) */
+  requires_consultation: boolean;
+  consultation_service_id: ID | null;
+  /** минимальный возраст клиента; null — без ограничений */
+  min_age: number | null;
+  /** несовершеннолетним можно в присутствии родителя (пирсинг) */
+  minor_with_parent: boolean;
+  /** в записи есть шаг «Референс» (описание идеи и фото) */
+  needs_reference: boolean;
   master_ids: ID[];
   is_active: boolean;
 }

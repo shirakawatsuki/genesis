@@ -69,6 +69,17 @@ export function BookingModal({ b, onClose, onChange }: { b: BookingExpanded | nu
           <p><a href={`tel:${b.phone}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{displayPhone(b.phone)}</a></p>
           <p>{formatPrice(b.price)}{b.prepaid ? ` · ${t('dash.prepaid', { amount: formatPrice(b.prepaid_amount) })}` : ''} · {t(`dash.source.${b.source}` as TKey)}</p>
           {b.comment && <p className="muted">«{b.comment}»</p>}
+          {(b.reference_text || b.reference_photos.length > 0) && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <b>{t('booking.reference')}</b>
+              {b.reference_text && <p className="muted">«{b.reference_text}»</p>}
+              {b.reference_photos.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {b.reference_photos.map((src, i) => <img key={i} src={src} alt={`${t('booking.reference')} ${i + 1}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10 }} />)}
+                </div>
+              )}
+            </div>
+          )}
           {uiStatus(b) === 'awaiting' && <InlineError>{t('dash.status.awaiting')}</InlineError>}
         </div>
       )}

@@ -23,7 +23,10 @@ export interface ApiError {
   status?: number;
 }
 
-export type Category = 'hair' | 'nails' | 'brows' | 'makeup' | 'face' | 'epilation' | 'barber';
+export type Category = 'hair' | 'nails' | 'brows' | 'makeup' | 'face' | 'epilation' | 'barber' | 'tattoo' | 'piercing';
+
+/** Стили тату — фильтр портфолио на странице мастера */
+export type TattooStyle = 'minimal' | 'fineline' | 'graphic' | 'blackwork' | 'realism' | 'lettering' | 'oldschool' | 'dotwork' | 'watercolor';
 
 export type City = 'almaty' | 'astana';
 
@@ -51,6 +54,8 @@ export interface Photo {
   url: string | null;
   gradient: [string, string];
   caption: string;
+  /** стиль работы в портфолио тату-мастера */
+  style?: TattooStyle | null;
 }
 
 export interface TimeRange {

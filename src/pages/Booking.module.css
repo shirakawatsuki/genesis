@@ -62,3 +62,25 @@
 .done p { color: var(--ink-soft); max-width: 460px; }
 .doneCard { width: 100%; max-width: 440px; text-align: left; margin-top: 8px; }
 .doneActions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+/* тату и пирсинг */
+.optBadges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.refStep { display: flex; flex-direction: column; gap: 16px; }
+.refLabel { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: 8px; }
+.refGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-width: 460px; }
+.refThumb { position: relative; aspect-ratio: 1; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); background: var(--sand); }
+.refThumb img { width: 100%; height: 100%; object-fit: cover; }
+.refThumb button { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(7, 11, 22, 0.7); color: #fff; }
+.refAdd { aspect-ratio: 1; border-radius: var(--r-md); border: 1.5px dashed var(--navy-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 8px; cursor: pointer; color: var(--accent-dark); font-weight: 700; font-size: var(--fs-xs); background: #fff; transition: background var(--t-fast); }
+.refAdd:hover { background: var(--accent-tint); }
+.refAdd:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.age { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-md); border: 1.5px solid var(--line); margin-bottom: 16px; background: #fff; }
+.ageRow { display: flex; gap: 12px; align-items: center; font-weight: 800; cursor: pointer; min-height: var(--tap); }
+.ageRow input { width: 22px; height: 22px; accent-color: var(--accent-dark); flex-shrink: 0; }
+.ageNote { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.5; }
+.sumRef { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: var(--fs-sm); border-bottom: 1px dashed var(--line); }
+.sumRef span { color: var(--ink-soft); }
+.sumRef div { display: flex; gap: 4px; }
+.sumRef img { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; }
+.payHead > div { min-width: 0; }
+.payHead [class*='badge'] { white-space: normal; }

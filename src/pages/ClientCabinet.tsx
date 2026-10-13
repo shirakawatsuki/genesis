@@ -245,6 +245,13 @@ function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean
           <span className={s.price}>{formatPrice(b.price)}</span>
           {b.prepaid && <Badge tone="accent">{t('me.deposit', { amount: formatPrice(b.prepaid_amount) })}</Badge>}
         </div>
+        {(b.reference_text || b.reference_photos.length > 0) && (
+          <div className={s.ref}>
+            <span>{t('me.reference')}:</span>
+            {b.reference_text && <q>{b.reference_text}</q>}
+            {b.reference_photos.map((src, i) => <img key={i} src={src} alt={`${t('booking.reference')} ${i + 1}`} />)}
+          </div>
+        )}
         <div className={s.actions}>{children}</div>
       </div>
     </li>

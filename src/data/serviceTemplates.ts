@@ -8,6 +8,11 @@ export interface ServiceTemplate {
   description: string;
   duration_min: number;
   price: number;
+  price_unit?: 'service' | 'hour';
+  /** код услуги-консультации, если сначала нужна консультация */
+  consultation?: string;
+  min_age?: number;
+  minor_with_parent?: boolean;
 }
 
 export const SERVICE_TEMPLATES: ServiceTemplate[] = [
@@ -47,6 +52,18 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
   { code: 'epil_legs_full', category: 'epilation', name: 'Шугаринг ног полностью', description: 'Сахарная депиляция ног полностью.', duration_min: 60, price: 9000 },
   { code: 'epil_arm', category: 'epilation', name: 'Восковая эпиляция подмышек', description: 'Тёплый воск, успокаивающий лосьон.', duration_min: 20, price: 3000 },
   { code: 'epil_bikini', category: 'epilation', name: 'Шугаринг бикини', description: 'Классическое или глубокое бикини.', duration_min: 45, price: 8000 },
+
+  { code: 'tattoo_consult', category: 'tattoo', name: 'Консультация и эскиз', description: 'Обсуждаем идею, размер и место, мастер готовит эскиз и оценивает число сеансов. Стоимость засчитывается в первый сеанс.', duration_min: 45, price: 5000, min_age: 18 },
+  { code: 'tattoo_mini', category: 'tattoo', name: 'Мини-тату (до 5 см)', description: 'Небольшая работа за один визит: надпись, символ, тонкая линия.', duration_min: 60, price: 25000, min_age: 18 },
+  { code: 'tattoo_session', category: 'tattoo', name: 'Тату-сеанс', description: 'Крупная работа по готовому эскизу. Цена за час, сеанс от 3 часов. Сначала — консультация.', duration_min: 180, price: 22000, price_unit: 'hour', consultation: 'tattoo_consult', min_age: 18 },
+  { code: 'tattoo_coverup', category: 'tattoo', name: 'Перекрытие старой тату', description: 'Новая работа поверх старой. Цена за час. Возможность перекрытия мастер оценивает на консультации.', duration_min: 240, price: 25000, price_unit: 'hour', consultation: 'tattoo_consult', min_age: 18 },
+  { code: 'tattoo_fix', category: 'tattoo', name: 'Коррекция тату', description: 'Обновление цвета и линий после заживления или старой работы.', duration_min: 60, price: 15000, min_age: 18 },
+
+  { code: 'pierce_lobe', category: 'piercing', name: 'Прокол мочки уха', description: 'Стерильная игла, титановое украшение входит в стоимость.', duration_min: 20, price: 6000, min_age: 18, minor_with_parent: true },
+  { code: 'pierce_cartilage', category: 'piercing', name: 'Прокол хряща (хеликс, трагус)', description: 'Прокол иглой, имплант-титан, памятка по уходу.', duration_min: 30, price: 9000, min_age: 18, minor_with_parent: true },
+  { code: 'pierce_nose', category: 'piercing', name: 'Прокол носа', description: 'Крыло носа или септум, украшение из титана.', duration_min: 30, price: 9000, min_age: 18, minor_with_parent: true },
+  { code: 'pierce_navel', category: 'piercing', name: 'Прокол пупка', description: 'Анатомическая оценка, прокол и украшение-банан из титана.', duration_min: 30, price: 11000, min_age: 18, minor_with_parent: true },
+  { code: 'pierce_swap', category: 'piercing', name: 'Замена украшения', description: 'Подбор и замена украшения после заживления.', duration_min: 15, price: 3000, min_age: 18, minor_with_parent: true },
 ];
 
 export const TEMPLATE_BY_CODE = Object.fromEntries(SERVICE_TEMPLATES.map((t) => [t.code, t])) as Record<string, ServiceTemplate>;

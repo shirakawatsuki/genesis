@@ -15,6 +15,10 @@ export interface Booking {
   phone: string;
   comment: string;
   status: BookingStatus;
+  /** идея клиента и фото-референсы (тату, пирсинг). Сейчас data:URL, после бэкенда — URL из POST /uploads */
+  reference_text: string;
+  reference_photos: string[];
+  age_confirmed: boolean;
   prepaid: boolean;
   prepaid_amount: KZT;
   price: KZT;
@@ -32,6 +36,10 @@ export interface BookingCreate {
   phone: string;
   comment?: string;
   prepay: boolean;
+  reference_text?: string;
+  reference_photos?: string[];
+  /** клиент подтвердил возраст (обязательно, если у услуги min_age) */
+  age_confirmed?: boolean;
 }
 
 /** Тело PATCH /bookings/{id} */

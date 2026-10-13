@@ -52,3 +52,9 @@ export function formatSlotInline(iso: ISODateTime, t: T): string {
   const s = formatSlot(iso, t);
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
+
+/** Цена услуги с учётом единицы: «25 000 ₸» или «22 000 ₸ / час» */
+export function formatServicePrice(svc: { price: number; price_unit: 'service' | 'hour' }, t: T, from = false): string {
+  if (svc.price_unit === 'hour') return t(from ? 'price.fromPerHour' : 'price.perHour', { price: formatPrice(svc.price) });
+  return formatPrice(svc.price);
+}

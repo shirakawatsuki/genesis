@@ -37,6 +37,14 @@ export const SALON_IDS = {
   mint: uuid('a', 107),
   northfade: uuid('a', 108),
   aru: uuid('a', 109),
+  // Тату-студии
+  inksteppe: uuid('a', 201),
+  blacktulip: uuid('a', 202),
+  fineline: uuid('a', 203),
+  oldbay: uuid('a', 204),
+  nomadink: uuid('a', 211),
+  linedot: uuid('a', 212),
+  steelcrow: uuid('a', 213),
 } as const;
 
 type SalonSeed = Omit<Salon, 'min_price' | 'masters_count'>;
@@ -383,5 +391,63 @@ export const SALONS_SEED: SalonSeed[] = [
     phone: '+77172001109', instagram: null,
     amenities: ['Парковка', 'Оплата Kaspi'],
     created_at: '2024-11-03T12:00:00+05:00',
+  },
+
+  // ---------------- Тату-студии ----------------
+  {
+    id: SALON_IDS.inksteppe, name: 'Ink Steppe Tattoo', city: 'almaty', district: 'almaly',
+    address: 'ул. Панфилова, 98', lat: 43.2564, lng: 76.9446, rating: 4.9, reviews_count: 187,
+    photos: photos(201, [['#1E2A47', '#7C5CFF'], ['#0D1428', '#4A5D89'], ['#33456C', '#9A6BFF']], ['Студия', 'Рабочее место', 'Стена эскизов']),
+    working_hours: daily('12:00', '22:00'), categories: ['tattoo', 'piercing'], price_level: 2,
+    description: 'Тату и пирсинг в центре: графика, тонкие линии и леттеринг. Одноразовые иглы и картриджи, стерилизация в автоклаве, консультация перед любой крупной работой.',
+    phone: '+77272001201', instagram: 'ink.steppe.demo', amenities: ['Автоклав', 'Wi‑Fi', 'Кофе', 'Оплата Kaspi'], created_at: '2023-09-12T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.blacktulip, name: 'Black Tulip Tattoo', city: 'almaty', district: 'medeu',
+    address: 'ул. Кунаева, 77', lat: 43.2441, lng: 76.9524, rating: 5.0, reviews_count: 142,
+    photos: photos(202, [['#0D1428', '#1E2A47'], ['#1E2A47', '#C2577A']], ['Студия', 'Кресло']),
+    working_hours: weekdaysPlusSat('12:00', '21:00', '19:00'), categories: ['tattoo'], price_level: 3,
+    description: 'Студия реализма и блэкворка. Работаем только по записи, крупные проекты — после консультации и эскиза.',
+    phone: '+77272001202', instagram: 'black.tulip.demo', amenities: ['Автоклав', 'Парковка', 'Оплата Kaspi'], created_at: '2022-11-01T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.fineline, name: 'Fineline Room', city: 'almaty', district: 'bostandyk',
+    address: 'пр. Абая, 150', lat: 43.2386, lng: 76.8976, rating: 4.8, reviews_count: 96,
+    photos: photos(203, [['#6C7FD8', '#33456C'], ['#9A6BFF', '#3E7BFA']], ['Студия', 'Эскизы']),
+    working_hours: daily('11:00', '21:00'), categories: ['tattoo'], price_level: 2,
+    description: 'Тонкие линии, минимализм и микротату. Идеально для первой татуировки.',
+    phone: '+77272001203', instagram: 'fineline.room.demo', amenities: ['Автоклав', 'Wi‑Fi', 'Оплата Kaspi'], created_at: '2024-05-20T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.oldbay, name: 'Old Bay Tattoo', city: 'almaty', district: 'zhetysu',
+    address: 'пр. Сейфуллина, 290', lat: 43.2765, lng: 76.9334, rating: 4.7, reviews_count: 58,
+    photos: photos(204, [['#33456C', '#E6A06C'], ['#1E2A47', '#33456C']], ['Студия', 'Флеш-стена']),
+    working_hours: weekdaysPlusSat('12:00', '21:00', '20:00'), categories: ['tattoo'], price_level: 1,
+    description: 'Олдскул и флеш-тату по готовым эскизам. Флеш-дни со скидкой каждую субботу.',
+    phone: '+77272001204', instagram: 'old.bay.demo', amenities: ['Автоклав', 'Оплата Kaspi'], created_at: '2025-02-02T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.nomadink, name: 'Nomad Ink', city: 'astana', district: 'baikonyr',
+    address: 'пр. Республики, 20', lat: 51.1631, lng: 71.4359, rating: 4.9, reviews_count: 121,
+    photos: photos(211, [['#0D1428', '#7C5CFF'], ['#1E2A47', '#4A5D89']], ['Студия', 'Рабочее место']),
+    working_hours: daily('12:00', '22:00'), categories: ['tattoo', 'piercing'], price_level: 2,
+    description: 'Тату и пирсинг в старом центре Астаны: этника, графика и дотворк. Стерильно, консультация бесплатно засчитывается в сеанс.',
+    phone: '+77172001211', instagram: 'nomad.ink.demo', amenities: ['Автоклав', 'Wi‑Fi', 'Оплата Kaspi'], created_at: '2023-06-14T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.linedot, name: 'Line & Dot Studio', city: 'astana', district: 'esil',
+    address: 'ул. Орынбор, 10', lat: 51.1164, lng: 71.4249, rating: 4.8, reviews_count: 77,
+    photos: photos(212, [['#6C7FD8', '#9A6BFF'], ['#33456C', '#6C7FD8']], ['Студия', 'Эскизы']),
+    working_hours: daily('11:00', '21:00'), categories: ['tattoo'], price_level: 3,
+    description: 'Минимализм, тонкие линии и акварель на левом берегу. Работы по индивидуальным эскизам.',
+    phone: '+77172001212', instagram: 'line.dot.demo', amenities: ['Автоклав', 'Паркинг', 'Оплата Kaspi'], created_at: '2024-03-03T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.steelcrow, name: 'Steel Crow Tattoo', city: 'astana', district: 'astana_almaty',
+    address: 'пр. Тауелсиздик, 23', lat: 51.1452, lng: 71.4698, rating: 4.7, reviews_count: 64,
+    photos: photos(213, [['#1E2A47', '#0D1428'], ['#33456C', '#1E2A47']], ['Студия', 'Кресло']),
+    working_hours: weekdaysPlusSat('12:00', '21:00', '20:00'), categories: ['tattoo'], price_level: 1,
+    description: 'Олдскул, блэкворк и перекрытия старых тату. Демократичные цены, флеш-эскизы в наличии.',
+    phone: '+77172001213', instagram: 'steel.crow.demo', amenities: ['Автоклав', 'Оплата Kaspi'], created_at: '2025-04-09T12:00:00+05:00',
   },
 ];

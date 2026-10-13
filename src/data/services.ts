@@ -27,7 +27,18 @@ export const SALON_MENU: Record<keyof typeof SALON_IDS, string[]> = {
   mint: ['nails_gel', 'nails_design', 'nails_basic', 'lash_ext', 'lash_lami', 'brows_shape'],
   northfade: ['barber_cut', 'barber_combo', 'barber_kids', 'barber_beard'],
   aru: ['hair_cut', 'hair_color', 'hair_style', 'nails_gel', 'nails_pedi', 'nails_basic', 'epil_legs_low', 'epil_bikini'],
+  // Тату-студии
+  inksteppe: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix', 'pierce_lobe', 'pierce_cartilage', 'pierce_nose'],
+  blacktulip: ['tattoo_consult', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix'],
+  fineline: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_fix'],
+  oldbay: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_fix'],
+  nomadink: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix', 'pierce_lobe', 'pierce_cartilage', 'pierce_navel'],
+  linedot: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix'],
+  steelcrow: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix'],
 };
+
+/** Тату и пирсинг: запись только с депозитом, есть шаг «Референс» */
+const REFERENCE_CATEGORIES = new Set(['tattoo', 'piercing']);
 
 const PRICE_FACTOR = { 1: 0.8, 2: 1, 3: 1.35 } as const;
 const round500 = (n: number) => Math.round(n / 500) * 500;
@@ -37,7 +48,8 @@ export function masterIdByKey(key: string): string {
   return uuid('b', i + 1);
 }
 
-function prepayFor(price: number, level: 1 | 2 | 3): number {
+function prepayFor(price: number, level: 1 | 2 | 3, category?: string): number {
+  if (category && REFERENCE_CATEGORIES.has(category)) return Math.min(price, Math.max(2000, round500(price * 0.2)));
   const threshold = level === 3 ? 10000 : 8000;
   if (price < threshold) return 0;
   return Math.max(2000, round500(price * 0.2));
@@ -54,18 +66,7 @@ function build(): Service[] {
       const tpl = TEMPLATE_BY_CODE[code];
       const price = round500(tpl.price * PRICE_FACTOR[level]);
       const masters = MASTER_SEEDS.filter((m) => m.salon === salonKey && m.services.includes(code)).map((m) => masterIdByKey(m.key));
-      out.push({
-        id: uuid('c', ++n),
-        salon_id: SALON_IDS[salonKey],
-        category: tpl.category,
-        name: tpl.name,
-        description: tpl.description,
-        duration_min: tpl.duration_min,
-        price,
-        prepay_amount: prepayFor(price, level),
-        master_ids: masters,
-        is_active: true,
-      });
+      out.push(make(++n, SALON_IDS[salonKey], tpl, price, level, masters));
     }
   }
 
@@ -74,21 +75,48 @@ function build(): Service[] {
     for (const code of m.services) {
       const tpl = TEMPLATE_BY_CODE[code];
       const price = round500(tpl.price * PRICE_FACTOR[level]);
-      out.push({
-        id: uuid('c', ++n),
-        salon_id: null,
-        category: tpl.category,
-        name: tpl.name,
-        description: tpl.description,
-        duration_min: tpl.duration_min,
-        price,
-        prepay_amount: prepayFor(price, level),
-        master_ids: [masterIdByKey(m.key)],
-        is_active: true,
-      });
+      out.push(make(++n, null, tpl, price, level, [masterIdByKey(m.key)]));
     }
+  }
+  // консультация — услуга того же исполнителя с нужным кодом
+  for (const svc of out) {
+    const code = CODE_BY_ID.get(svc.id)!;
+    const consult = TEMPLATE_BY_CODE[code].consultation;
+    if (!consult) continue;
+    const target = out.find((x) => x.salon_id === svc.salon_id && CODE_BY_ID.get(x.id) === consult && x.master_ids.some((m) => svc.master_ids.includes(m)));
+    svc.consultation_service_id = target?.id ?? null;
+    svc.requires_consultation = !!target;
   }
   return out;
 }
+
+const CODE_BY_ID = new Map<string, string>();
+
+function make(n: number, salonId: string | null, tpl: (typeof TEMPLATE_BY_CODE)[string], price: number, level: 1 | 2 | 3, masterIds: string[]): Service {
+  const id = uuid('c', n);
+  CODE_BY_ID.set(id, tpl.code);
+  const total = tpl.price_unit === 'hour' ? price * Math.round(tpl.duration_min / 60) : price;
+  return {
+    id,
+    salon_id: salonId,
+    category: tpl.category,
+    name: tpl.name,
+    description: tpl.description,
+    duration_min: tpl.duration_min,
+    price,
+    prepay_amount: prepayFor(total, level, tpl.category),
+    price_unit: tpl.price_unit ?? 'service',
+    requires_consultation: false,
+    consultation_service_id: null,
+    min_age: tpl.min_age ?? null,
+    minor_with_parent: !!tpl.minor_with_parent,
+    needs_reference: REFERENCE_CATEGORIES.has(tpl.category),
+    master_ids: masterIds,
+    is_active: true,
+  };
+}
+
+/** Код шаблона услуги по её id (для моков) */
+export const serviceCode = (id: string) => CODE_BY_ID.get(id);
 
 export const SERVICES: Service[] = build();

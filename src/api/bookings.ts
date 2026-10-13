@@ -29,6 +29,11 @@ function newId(): string {
   }
 }
 
+/** Итоговая цена записи: для услуг «за час» — цена × часы */
+export function servicePriceTotal(svc: { price: number; price_unit: 'service' | 'hour'; duration_min: number }): number {
+  return svc.price_unit === 'hour' ? svc.price * Math.round(svc.duration_min / 60) : svc.price;
+}
+
 export const bookings = {
   /** POST /bookings */
   async create(body: BookingCreate): Promise<BookingExpanded> {
@@ -38,6 +43,9 @@ export const bookings = {
     if (body.client_name.trim().length < 2) return fail(422, 'Укажите имя — минимум 2 буквы');
     if (validateKzPhone(body.phone)) return fail(422, 'Укажите телефон в формате +7 7XX XXX XX XX');
     if (isoToMs(body.starts_at) < Date.now()) return fail(422, 'Нельзя записаться на прошедшее время');
+    if (svc.min_age && !body.age_confirmed) return fail(422, `Подтвердите, что вам есть ${svc.min_age} лет`);
+    if (svc.needs_reference && svc.prepay_amount > 0 && !body.prepay) return fail(422, 'Для этой услуги нужен депозит');
+    if ((body.reference_photos?.length ?? 0) > 3) return fail(422, 'Можно прикрепить до 3 фото');
 
     const { date } = parseIso(body.starts_at);
     const day = db.computeSlots(svc, body.master_id, date);
@@ -57,9 +65,12 @@ export const bookings = {
       phone,
       comment: body.comment?.trim() ?? '',
       status: 'confirmed',
+      reference_text: body.reference_text?.trim() ?? '',
+      reference_photos: body.reference_photos ?? [],
+      age_confirmed: !!body.age_confirmed,
       prepaid,
       prepaid_amount: prepaid ? svc.prepay_amount : 0,
-      price: svc.price,
+      price: servicePriceTotal(svc),
       source: 'genesis',
       created_at: nowIso(),
     };

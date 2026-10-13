@@ -18,7 +18,13 @@ const PORTFOLIO_CAPTIONS: Record<Category, string[]> = {
   makeup: ['Свадебный', 'Вечерний', 'Нюд', 'Smoky', 'Съёмка', 'Дневной'],
   face: ['До/после', 'Сияние', 'Чистка', 'Массаж', 'Пилинг', 'Уход'],
   epilation: ['Гладкость', 'Шугаринг', 'Воск', 'Уход', 'Результат', 'Кабинет'],
+  tattoo: ['', '', '', '', '', ''],
+  piercing: ['Хеликс', 'Мочка', 'Нос', 'Трагус', 'Пупок', 'Украшения'],
 };
+
+const INK_GRADIENTS: Array<[string, string]> = [
+  ['#0D1428', '#4A5D89'], ['#1E2A47', '#7C5CFF'], ['#33456C', '#0D1428'], ['#1E2A47', '#C2577A'], ['#4A5D89', '#1E2A47'], ['#0D1428', '#6C7FD8'],
+];
 
 const PORTFOLIO_GRADIENTS: Array<[string, string]> = [
   ['#3E7BFA', '#7C5CFF'], ['#D98BA6', '#E6A06C'], ['#7C5CFF', '#C2577A'], ['#2BA6A0', '#6C7FD8'],
@@ -28,12 +34,16 @@ const PORTFOLIO_GRADIENTS: Array<[string, string]> = [
 export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
   const id = masterIdByKey(m.key);
   const caps = PORTFOLIO_CAPTIONS[m.categories[0]];
-  const count = 4 + (i % 3);
+  const styles = m.styles ?? [];
+  const isInk = m.categories[0] === 'tattoo';
+  // у тату-мастера — 2 работы на каждый стиль, подпись берётся из названия стиля
+  const count = isInk ? Math.max(6, styles.length * 2) : 4 + (i % 3);
   const portfolio: Photo[] = Array.from({ length: count }, (_, k) => ({
     id: uuid('f2', i * 10 + k),
     url: null,
-    gradient: PORTFOLIO_GRADIENTS[(i + k) % PORTFOLIO_GRADIENTS.length],
+    gradient: (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS)[(i + k) % (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS).length],
     caption: caps[k % caps.length],
+    style: isInk ? styles[k % styles.length] : null,
   }));
   return {
     id,
@@ -46,6 +56,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     rating: m.rating,
     reviews_count: m.reviews_count,
     bio: m.bio,
+    styles,
     avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: '' },
     portfolio,
     service_ids: SERVICES.filter((s) => s.master_ids.includes(id)).map((s) => s.id),

@@ -1,4 +1,4 @@
-import type { Category, City, District, ID, Photo, TimeRange } from './common';
+import type { Category, City, District, ID, Photo, TattooStyle, TimeRange } from './common';
 
 export interface Master {
   id: ID;
@@ -13,6 +13,8 @@ export interface Master {
   rating: number;
   reviews_count: number;
   bio: string;
+  /** стили тату-мастера; для остальных — [] */
+  styles: TattooStyle[];
   avatar: Photo;
   portfolio: Photo[];
   service_ids: ID[];

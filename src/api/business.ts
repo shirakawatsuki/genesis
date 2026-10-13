@@ -125,8 +125,20 @@ export const business = {
   },
 
   /** POST /business/services */
-  async createService(data: Omit<Service, 'id' | 'salon_id' | 'is_active'>): Promise<Service> {
-    const svc: Service = { ...data, id: crypto.randomUUID?.() ?? String(Date.now()), salon_id: DEMO_SALON_ID, is_active: true };
+  async createService(data: Pick<Service, 'name' | 'category' | 'description' | 'price' | 'duration_min' | 'prepay_amount' | 'master_ids'>): Promise<Service> {
+    const ink = data.category === 'tattoo' || data.category === 'piercing';
+    const svc: Service = {
+      price_unit: 'service',
+      requires_consultation: false,
+      consultation_service_id: null,
+      min_age: ink ? 18 : null,
+      minor_with_parent: data.category === 'piercing',
+      needs_reference: ink,
+      ...data,
+      id: crypto.randomUUID?.() ?? String(Date.now()),
+      salon_id: DEMO_SALON_ID,
+      is_active: true,
+    };
     const err = validateService(svc);
     if (err) return fail(422, err);
     db.addService(svc);

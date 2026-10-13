@@ -7,14 +7,15 @@ import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
 import { useEntityTitle } from '@/hooks/useDocumentMeta';
 import { Page } from '@/components/layout/Page';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, PhotoBox, Rating, Select } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Chip, EmptyState, ErrorState, Icon, PhotoBox, Rating, Select } from '@/components/ui';
+import type { TattooStyle } from '@/types';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { ServiceRow } from '@/components/cards/ServiceRow';
 import { Reviews } from '@/components/cards/Reviews';
 import { MiniMap } from '@/components/map/MiniMap';
 import { SlotPicker } from '@/components/booking/SlotPicker';
 import { DetailSkeleton, useShare } from './SalonPage';
-import { formatDuration, formatPrice } from '@/lib/format';
+import { formatDuration, formatPrice, formatServicePrice } from '@/lib/format';
 import { displayPhone } from '@/lib/phone';
 import s from './Detail.module.css';
 
@@ -26,6 +27,7 @@ export default function MasterPage() {
   const navigate = useNavigate();
   const res = useAsync(() => api.masters.get(id), [id]);
   const [serviceId, setServiceId] = useState('');
+  const [style, setStyle] = useState<TattooStyle | 'all'>('all');
   useCityMatch(res.data?.master.city);
   useEntityTitle(res.data?.master.name);
 
@@ -69,6 +71,7 @@ export default function MasterPage() {
               {master.salon_id ? <Badge tone="accent">{t('common.salon')}</Badge> : <Badge tone="dark">{t('common.private')}</Badge>}
               {master.home_visit && <Badge tone="gradient">{t('common.homeVisit')}</Badge>}
               {master.categories.map((c) => <Badge key={c}>{t(`cat.${c}` as TKey)}</Badge>)}
+              {master.styles.map((st) => <Badge key={st} tone="accent">{t(`style.${st}` as TKey)}</Badge>)}
             </div>
             <h1>{master.name}</h1>
             <div className={s.role}>{master.role} · {t('common.experience', { n: plural(master.experience_years, 'plural.years') })}</div>
@@ -97,7 +100,7 @@ export default function MasterPage() {
                 <div className={s.slotTools}>
                   <Select label={t('master.slotsFor')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                     {services.map((x) => (
-                      <option key={x.id} value={x.id}>{x.name} · {formatDuration(x.duration_min, t)} · {formatPrice(x.price)}</option>
+                      <option key={x.id} value={x.id}>{x.name} · {formatDuration(x.duration_min, t)} · {formatServicePrice(x, t)}</option>
                     ))}
                   </Select>
                 </div>
@@ -115,8 +118,22 @@ export default function MasterPage() {
 
             <section aria-labelledby="h-portfolio">
               <h2 id="h-portfolio">{t('master.portfolio')}</h2>
-              <div className={s.portfolio}>
-                {master.portfolio.map((p) => <PhotoBox key={p.id} photo={p} name={master.name} ratio="1 / 1" showInitials={false} />)}
+              {master.styles.length > 0 && (
+                <div className={s.styleChips} role="group" aria-label={t('style.label')}>
+                  <Chip selected={style === 'all'} onClick={() => setStyle('all')}>{t('style.all')}</Chip>
+                  {master.styles.map((st) => (
+                    <Chip key={st} selected={style === st} onClick={() => setStyle(st)} count={master.portfolio.filter((p) => p.style === st).length}>
+                      {t(`style.${st}` as TKey)}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+              <div className={s.portfolio} aria-live="polite">
+                {master.portfolio
+                  .filter((p) => style === 'all' || p.style === style)
+                  .map((p) => (
+                    <PhotoBox key={p.id} photo={p.style ? { ...p, caption: t(`style.${p.style}` as TKey) } : p} name={master.name} ratio="1 / 1" showInitials={false} />
+                  ))}
               </div>
             </section>
 

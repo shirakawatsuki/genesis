@@ -8,14 +8,18 @@ import { useCityMatch } from '@/hooks/useCityMatch';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
-import { formatDuration, formatPrice, formatSlot, formatSlotInline } from '@/lib/format';
+import { formatDuration, formatPrice, formatServicePrice, formatSlot, formatSlotInline } from '@/lib/format';
+import { compressImage } from '@/lib/image';
 import { validateKzPhone, formatPhoneInput, displayPhone } from '@/lib/phone';
 import { parseIso, toIso } from '@/lib/dates';
 import { downloadIcs } from '@/lib/ics';
 import type { BookingExpanded, Category, Master, Salon, Service, Slot } from '@/types';
 import s from './Booking.module.css';
 
-type Step = 0 | 1 | 2 | 3 | 4;
+type StepKey = 'service' | 'master' | 'reference' | 'time' | 'contacts' | 'pay';
+const BASE_STEPS: StepKey[] = ['service', 'master', 'time', 'contacts', 'pay'];
+const REF_STEPS: StepKey[] = ['service', 'master', 'reference', 'time', 'contacts', 'pay'];
+const MAX_PHOTOS = 3;
 interface Ctx {
   salon: Salon | null;
   masters: Master[];
@@ -81,23 +85,34 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
 
   // --- initial state from URL ---
   const init = useMemo(() => {
-    const svc = ctx.services.find((x) => x.id === initial.service) ?? null;
+    let svc = ctx.services.find((x) => x.id === initial.service) ?? null;
+    let consultFor0: string | null = null;
+    let notice0: string | null = null;
+    if (svc?.requires_consultation && svc.consultation_service_id) {
+      const consult = ctx.services.find((x) => x.id === svc!.consultation_service_id);
+      if (consult) {
+        notice0 = t('booking.consultSwitched', { name: svc.name, consult: consult.name });
+        consultFor0 = svc.name;
+        svc = consult;
+      }
+    }
     let master: string | 'any' | null = isPrivate ? ctx.masters[0]?.id ?? null : ctx.masters.some((m) => m.id === initial.master) ? initial.master : null;
-    let notice: string | null = null;
+    let notice: string | null = notice0;
     if (svc && master && master !== 'any' && !svc.master_ids.includes(master)) {
       notice = t('booking.masterReset', { name: ctx.masters.find((m) => m.id === master)?.name ?? '' });
       master = null;
     }
     let slot: Slot | null = null;
-    if (svc && master && master !== 'any' && initial.starts && /T\d{2}:\d{2}/.test(initial.starts)) {
+    if (!consultFor0 && svc && master && master !== 'any' && initial.starts && /T\d{2}:\d{2}/.test(initial.starts)) {
       const { date, minutes } = parseIso(initial.starts);
       slot = { master_id: master, starts_at: toIso(date, minutes), ends_at: toIso(date, minutes + svc.duration_min) };
     }
-    const step: Step = !svc ? 0 : !master ? 1 : !slot ? 2 : 3;
-    return { svc, master, slot, step, notice };
+    const key: StepKey = !svc ? 'service' : !master ? 'master' : svc.needs_reference ? 'reference' : !slot ? 'time' : 'contacts';
+    const step = (svc?.needs_reference ? REF_STEPS : BASE_STEPS).indexOf(key);
+    return { svc, master, slot, step, notice, consultFor: consultFor0 };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [step, setStep] = useState<Step>(init.step);
+  const [step, setStep] = useState<number>(init.step);
   const [serviceId, setServiceId] = useState<string | null>(init.svc?.id ?? null);
   const [masterId, setMasterId] = useState<string | 'any' | null>(init.master);
   const [slot, setSlot] = useState<Slot | null>(init.slot);
@@ -105,6 +120,13 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   const [name, setName] = useState(profile?.name ?? '');
   const [phone, setPhone] = useState(profile ? formatPhoneInput(profile.phone) : '');
   const [comment, setComment] = useState('');
+  const [consultFor, setConsultFor] = useState<string | null>(init.consultFor);
+  const [refText, setRefText] = useState('');
+  const [refPhotos, setRefPhotos] = useState<string[]>([]);
+  const [refBusy, setRefBusy] = useState(false);
+  const [refErr, setRefErr] = useState<string | null>(null);
+  const [ageOk, setAgeOk] = useState(false);
+  const [ageTouched, setAgeTouched] = useState(false);
   const [touched, setTouched] = useState({ name: false, phone: false });
   const [paying, setPaying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -123,19 +145,33 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   }, [step, result]);
 
   const service = ctx.services.find((x) => x.id === serviceId) ?? null;
+  const stepKeys = service?.needs_reference ? REF_STEPS : BASE_STEPS;
+  const key = stepKeys[Math.min(step, stepKeys.length - 1)];
+  const goTo = (k: StepKey) => setStep(stepKeys.indexOf(k));
   const eligible = service ? ctx.masters.filter((m) => service.master_ids.includes(m.id)) : [];
   const master = masterId && masterId !== 'any' ? ctx.masters.find((m) => m.id === masterId) ?? null : null;
   const slotMaster = slot ? ctx.masters.find((m) => m.id === slot.master_id) ?? null : null;
 
-  const chooseService = (id: string) => {
-    const svc = ctx.services.find((x) => x.id === id)!;
+  const chooseService = (picked: string) => {
+    let svc = ctx.services.find((x) => x.id === picked)!;
+    setNotice(null);
+    setConsultFor(null);
+    // крупная работа (тату-сеанс, перекрытие) — сначала консультация
+    if (svc.requires_consultation && svc.consultation_service_id) {
+      const consult = ctx.services.find((x) => x.id === svc.consultation_service_id);
+      if (consult) {
+        setConsultFor(svc.name);
+        setNotice(t('booking.consultSwitched', { name: svc.name, consult: consult.name }));
+        svc = consult;
+      }
+    }
+    const id = svc.id;
     setServiceId(id);
     setSlot(null);
-    setNotice(null);
     // мастер, который не делает новую услугу, сбрасывается — нельзя попасть к мастеру без нужной услуги
     if (masterId && masterId !== 'any' && !svc.master_ids.includes(masterId)) {
       if (isPrivate) return;
-      setNotice(t('booking.masterReset', { name: ctx.masters.find((m) => m.id === masterId)?.name ?? '' }));
+      setNotice((n) => (n ? n + ' ' : '') + t('booking.masterReset', { name: ctx.masters.find((m) => m.id === masterId)?.name ?? '' }));
       setMasterId(null);
     }
     if (masterId === 'any' && svc.master_ids.length < 2) setMasterId(null);
@@ -145,23 +181,46 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   const phoneCode = validateKzPhone(phone);
   const phoneErr = phoneCode === 'required' ? t('booking.err.phoneRequired') : phoneCode === 'incomplete' ? t('booking.err.phoneIncomplete') : phoneCode === 'operator' ? t('booking.err.phoneOperator') : null;
 
-  const canNext = [!!service, !!masterId, !!slot, true, true][step];
+  const canNext = key === 'service' ? !!service : key === 'master' ? !!masterId : key === 'time' ? !!slot : key === 'reference' ? !refBusy : true;
+
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setRefErr(null);
+    const free = MAX_PHOTOS - refPhotos.length;
+    if (files.length > free) setRefErr(t('booking.referenceTooMany', { n: MAX_PHOTOS }));
+    setRefBusy(true);
+    const out: string[] = [];
+    for (const f of Array.from(files).slice(0, Math.max(0, free))) {
+      try {
+        out.push(await compressImage(f));
+      } catch {
+        setRefErr(t('booking.referenceBadFile'));
+      }
+    }
+    setRefPhotos((p) => [...p, ...out].slice(0, MAX_PHOTOS));
+    setRefBusy(false);
+  };
 
   const next = () => {
-    if (step === 3) {
+    if (key === 'contacts') {
       setTouched({ name: true, phone: true });
       if (nameErr || phoneErr) {
         document.getElementById(nameErr ? 'bk-name' : 'bk-phone')?.focus();
         return;
       }
     }
-    if (step === 0 && isPrivate && !masterId) setMasterId(ctx.masters[0].id);
-    setStep((x) => Math.min(4, x + 1) as Step);
+    if (key === 'service' && isPrivate && !masterId) setMasterId(ctx.masters[0].id);
+    setStep((x) => Math.min(stepKeys.length - 1, x + 1));
   };
-  const back = () => setStep((x) => Math.max(0, x - 1) as Step);
+  const back = () => setStep((x) => Math.max(0, x - 1));
 
   const submit = async (prepay: boolean) => {
     if (!service || !slot) return;
+    if (service.min_age && !ageOk) {
+      setAgeTouched(true);
+      document.getElementById('bk-age')?.focus();
+      return;
+    }
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -175,8 +234,11 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
         starts_at: slot.starts_at,
         client_name: name,
         phone,
-        comment,
+        comment: consultFor ? `${t('booking.consultBadge', { name: consultFor })}. ${comment}`.trim() : comment,
         prepay,
+        reference_text: refText,
+        reference_photos: refPhotos,
+        age_confirmed: ageOk,
       });
       setResult(b);
     } catch (e) {
@@ -188,8 +250,9 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
     }
   };
 
-  const steps = [t('booking.step.service'), t('booking.step.master'), t('booking.step.time'), t('booking.step.contacts'), t('booking.step.pay')];
-  const titles: TKey[] = ['booking.chooseService', 'booking.chooseMaster', 'booking.chooseTime', 'booking.yourContacts', 'booking.payTitle'];
+  const STEP_LABEL: Record<StepKey, TKey> = { service: 'booking.step.service', master: 'booking.step.master', reference: 'booking.step.reference', time: 'booking.step.time', contacts: 'booking.step.contacts', pay: 'booking.step.pay' };
+  const STEP_TITLE: Record<StepKey, TKey> = { service: 'booking.chooseService', master: 'booking.chooseMaster', reference: 'booking.referenceTitle', time: 'booking.chooseTime', contacts: 'booking.yourContacts', pay: 'booking.payTitle' };
+  const steps = stepKeys.map((k) => t(STEP_LABEL[k]));
   const address = ctx.salon?.address ?? ctx.masters[0]?.address ?? '';
 
   if (result) {
@@ -241,11 +304,11 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
         <div className={s.layout}>
           <div className={s.panel}>
             <Stepper steps={steps} current={step} label={t('booking.steps')} />
-            <h2 ref={headingRef} tabIndex={-1}>{t(titles[step])}</h2>
+            <h2 ref={headingRef} tabIndex={-1}>{t(STEP_TITLE[key])}</h2>
 
-            {notice && step <= 1 && <div className={s.notice} role="status"><Icon name="info" size={16} /> {notice}</div>}
+            {notice && (key === 'service' || key === 'master') && <div className={s.notice} role="status"><Icon name="info" size={16} /> {notice}</div>}
 
-            {step === 0 && (
+            {key === 'service' && (
               <div role="radiogroup" aria-label={t('booking.chooseService')}>
                 {Object.entries(byCat).map(([cat, list]) => (
                   <div key={cat}>
@@ -256,7 +319,13 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                           <span className={s.radio} aria-hidden="true" />
                           <div>
                             <p>{x.name}</p>
-                            <span className={s.sub}>{formatDuration(x.duration_min, t)} · <b>{formatPrice(x.price)}</b>{x.prepay_amount > 0 ? ` · ${t('salon.prepay', { amount: formatPrice(x.prepay_amount) })}` : ''}</span>
+                            <span className={s.sub}>{formatDuration(x.duration_min, t)} · <b>{formatServicePrice(x, t)}</b>{x.prepay_amount > 0 ? ` · ${t('salon.prepay', { amount: formatPrice(x.prepay_amount) })}` : ''}</span>
+                            {(x.requires_consultation || x.min_age) && (
+                              <span className={s.optBadges}>
+                                {x.requires_consultation && <Badge tone="accent">{t('svc.consultFirst')}</Badge>}
+                                {x.min_age && <Badge>{t('svc.age18')}</Badge>}
+                              </span>
+                            )}
                           </div>
                         </button>
                       ))}
@@ -266,9 +335,9 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               </div>
             )}
 
-            {step === 1 && service && (
+            {key === 'master' && service && (
               eligible.length === 0 ? (
-                <EmptyState icon="user" title={t('booking.noMasters')} text={t('booking.noMastersText')} actions={<Button variant="dark" onClick={() => setStep(0)}>{t('booking.chooseService')}</Button>} />
+                <EmptyState icon="user" title={t('booking.noMasters')} text={t('booking.noMastersText')} actions={<Button variant="dark" onClick={() => goTo('service')}>{t('booking.chooseService')}</Button>} />
               ) : (
                 <>
                   <p className={s.hint}><Icon name="filter" size={14} /> {t('booking.onlyFor', { name: service.name })}</p>
@@ -293,11 +362,42 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               )
             )}
 
-            {step === 2 && service && masterId && (
+            {key === 'reference' && (
+              <div className={s.refStep}>
+                <p className={s.hint}><Icon name="info" size={14} /> {t('booking.referenceHint')}</p>
+                <Textarea id="bk-ref" label={t('booking.referenceText')} placeholder={t('booking.referencePh')} value={refText} onChange={(e) => setRefText(e.target.value)} maxLength={600} rows={4} />
+                <div>
+                  <span className={s.refLabel} id="bk-photos-label">{t('booking.referencePhotos')}</span>
+                  <ul className={s.refGrid} aria-labelledby="bk-photos-label">
+                    {refPhotos.map((src, i) => (
+                      <li key={i} className={s.refThumb}>
+                        <img src={src} alt={`${t('booking.reference')} ${i + 1}`} />
+                        <button type="button" onClick={() => setRefPhotos((p) => p.filter((_, j) => j !== i))} aria-label={t('booking.referenceRemove', { n: i + 1 })}>
+                          <Icon name="x" size={14} />
+                        </button>
+                      </li>
+                    ))}
+                    {refPhotos.length < MAX_PHOTOS && (
+                      <li>
+                        <label className={s.refAdd}>
+                          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} disabled={refBusy} />
+                          <Icon name={refBusy ? 'refresh' : 'plus'} size={22} />
+                          <span>{refBusy ? t('booking.referenceProcessing') : t('booking.referenceAdd')}</span>
+                        </label>
+                      </li>
+                    )}
+                  </ul>
+                  <p className={s.consent}>{t('booking.referenceLimit', { n: MAX_PHOTOS })}</p>
+                  {refErr && <div style={{ marginTop: 8 }}><InlineError>{refErr}</InlineError></div>}
+                </div>
+              </div>
+            )}
+
+            {key === 'time' && service && masterId && (
               <SlotPicker serviceId={service.id} masterId={masterId} value={slot} onChange={setSlot} idPrefix="bk" />
             )}
 
-            {step === 3 && (
+            {key === 'contacts' && (
               <form onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
                 <div className={s.form}>
                   <Input id="bk-name" label={t('booking.name')} placeholder={t('booking.namePh')} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched((x) => ({ ...x, name: true }))} error={touched.name ? nameErr : null} required />
@@ -309,11 +409,21 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               </form>
             )}
 
-            {step === 4 && service && slot && (
+            {key === 'pay' && service && slot && (
               <div>
+                {service.min_age && (
+                  <div className={s.age}>
+                    <label className={s.ageRow}>
+                      <input id="bk-age" type="checkbox" checked={ageOk} onChange={(e) => { setAgeOk(e.target.checked); setAgeTouched(true); }} aria-invalid={ageTouched && !ageOk ? true : undefined} aria-describedby="bk-age-note" />
+                      <span>{service.minor_with_parent ? t('booking.age18OrParent') : t('booking.age18')}</span>
+                    </label>
+                    <p id="bk-age-note" className={s.ageNote}>{service.minor_with_parent ? t('booking.parentNote') : t('booking.tattooAgeNote')}</p>
+                    {ageTouched && !ageOk && <InlineError>{t('booking.ageRequired')}</InlineError>}
+                  </div>
+                )}
                 {service.prepay_amount > 0 ? (
                   <>
-                    <div className={s.why}><Icon name="shield" size={18} /> <span><b>{t('booking.prepayRequired')}.</b> {t('booking.prepayWhy', { h: FREE_CANCEL_HOURS })}</span></div>
+                    <div className={s.why}><Icon name="shield" size={18} /> <span><b>{service.needs_reference ? t('booking.depositRequired') : t('booking.prepayRequired')}.</b> {t('booking.prepayWhy', { h: FREE_CANCEL_HOURS })}</span></div>
                     <div className={s.pay}>
                       <div className={s.payHead}>
                         <span className={s.kaspiMark}><Icon name="wallet" size={22} /></span>
@@ -343,7 +453,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                   <div style={{ marginTop: 16, display: 'grid', gap: 10 }}>
                     <InlineError>{submitError.detail}</InlineError>
                     {submitError.conflict && (
-                      <Button variant="dark" onClick={() => { setSlot(null); setSubmitError(null); setStep(2); }}>{t('booking.slotTaken')}</Button>
+                      <Button variant="dark" onClick={() => { setSlot(null); setSubmitError(null); goTo('time'); }}>{t('booking.slotTaken')}</Button>
                     )}
                   </div>
                 )}
@@ -354,7 +464,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               {step > 0 ? (
                 <Button variant="ghost" onClick={back} leading={<Icon name="chevronLeft" size={18} />} disabled={submitting}>{t('common.back')}</Button>
               ) : <span />}
-              {step < 4 && (
+              {key !== 'pay' && (
                 <Button variant="dark" onClick={next} disabled={!canNext} trailing={<Icon name="chevronRight" size={18} />}>{t('common.next')}</Button>
               )}
             </div>
@@ -370,9 +480,15 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                 when={slot ? formatSlot(slot.starts_at, t) : null}
                 where={`${providerName}${address ? ', ' + address : ''}`}
               />
+              {refPhotos.length > 0 && (
+                <div className={s.sumRef}>
+                  <span>{t('booking.reference')}</span>
+                  <div>{refPhotos.map((src, i) => <img key={i} src={src} alt="" />)}</div>
+                </div>
+              )}
               {service && (
                 <>
-                  <div className={s.sumTotal}><span>{t('booking.price')}</span><b>{formatPrice(service.price)}</b></div>
+                  <div className={s.sumTotal}><span>{t('booking.price')}</span><b>{formatServicePrice(service, t)}</b></div>
                   {service.prepay_amount > 0 && (
                     <div className={s.sumRow}><span>{t('booking.deposit')}</span><b>{formatPrice(service.prepay_amount)}</b></div>
                   )}

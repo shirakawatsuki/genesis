@@ -1,7 +1,7 @@
 import type { Service } from '@/types';
 import { useT } from '@/i18n';
 import { Badge, Button, Icon } from '@/components/ui';
-import { formatDuration, formatPrice } from '@/lib/format';
+import { formatDuration, formatPrice, formatServicePrice } from '@/lib/format';
 import s from './detail.module.css';
 
 export function ServiceRow({ service, bookHref, showDescription = true }: { service: Service; bookHref: string; showDescription?: boolean }) {
@@ -17,11 +17,13 @@ export function ServiceRow({ service, bookHref, showDescription = true }: { serv
           ) : (
             <Badge>{t('salon.noPrepay')}</Badge>
           )}
+          {service.requires_consultation && <Badge tone="dark">{t('svc.consultFirst')}</Badge>}
+          {service.min_age && <Badge>{t('svc.age18')}</Badge>}
         </div>
         {showDescription && service.description && <p className={s.svcDesc}>{service.description}</p>}
       </div>
       <div className={s.svcSide}>
-        <span className={s.svcPrice}>{formatPrice(service.price)}</span>
+        <span className={s.svcPrice}>{formatServicePrice(service, t)}</span>
         <Button size="sm" variant="dark" to={bookHref} aria-label={t('salon.bookService', { name: service.name })}>
           {t('card.book')}
         </Button>

@@ -36,3 +36,7 @@
 .salonCard p { font-size: var(--fs-sm); color: var(--ink-soft); }
 .modalSummary { font-size: var(--fs-sm); color: var(--ink-soft); margin-bottom: 14px; }
 .modalSummary b { color: var(--ink); }
+
+.ref { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: var(--fs-sm); color: var(--ink-soft); }
+.ref q { color: var(--ink); font-style: italic; }
+.ref img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); }
