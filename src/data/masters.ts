@@ -2,6 +2,7 @@ import type { Category, Master, Photo } from '@/types';
 import { uuid } from './ids';
 import { SALON_IDS, SALONS_SEED } from './salons';
 import { DISTRICTS } from './districts';
+import { CAPTIONS, ROLES, tr } from './l10n';
 import { MASTER_SEEDS } from './masters.seed';
 import { SERVICES, masterIdByKey } from './services';
 
@@ -42,7 +43,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     id: uuid('f2', i * 10 + k),
     url: null,
     gradient: (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS)[(i + k) % (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS).length],
-    caption: caps[k % caps.length],
+    caption: tr(CAPTIONS, caps[k % caps.length], 'портфолио'),
     style: isInk ? styles[k % styles.length] : null,
   }));
   return {
@@ -50,14 +51,14 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     salon_id: m.salon ? SALON_IDS[m.salon] : null,
     city: m.salon ? SALONS_SEED.find((x) => x.id === SALON_IDS[m.salon!])!.city : DISTRICTS.find((d) => d.id === m.place!.district)!.city,
     name: m.name,
-    role: m.role,
+    role: tr(ROLES, m.role, 'роли мастера'),
     categories: m.categories,
     experience_years: m.experience_years,
     rating: m.rating,
     reviews_count: m.reviews_count,
     bio: m.bio,
     styles,
-    avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: '' },
+    avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: { ru: '', kk: '', en: '' } },
     portfolio,
     service_ids: SERVICES.filter((s) => s.master_ids.includes(id)).map((s) => s.id),
     working_days: m.working_days,

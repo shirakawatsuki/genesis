@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { useParams } from 'react-router-dom';
 import { api } from '@/api';
@@ -183,7 +184,7 @@ export default function SalonPage() {
             {salon.amenities.length > 0 && (
               <Card variant="white">
                 <h3>{t('salon.amenities')}</h3>
-                <div className={s.amen}>{salon.amenities.map((a) => <Badge key={a}>{a}</Badge>)}</div>
+                <div className={s.amen}>{salon.amenities.map((a) => <Badge key={a.ru}>{l(a)}</Badge>)}</div>
               </Card>
             )}
           </aside>

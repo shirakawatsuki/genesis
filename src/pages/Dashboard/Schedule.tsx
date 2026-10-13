@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { Link } from 'react-router-dom';
 import { api, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
@@ -57,7 +58,7 @@ function MasterSchedule({ master }: { master: Master }) {
     <Card variant="white">
       <div className={s.schHead}>
         <Avatar name={master.name} size={44} gradient={master.avatar.gradient} />
-        <div><b>{master.name}</b><small>{master.role}</small></div>
+        <div><b>{master.name}</b><small>{l(master.role)}</small></div>
       </div>
       <span className={s.legendLbl} id={`days-${master.id}`}>{t('dash.sch.days')}</span>
       <div className={s.dayChips} role="group" aria-labelledby={`days-${master.id}`}>

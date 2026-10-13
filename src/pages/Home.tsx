@@ -16,7 +16,7 @@ import type { District, SearchItem } from '@/types';
 import s from './Home.module.css';
 
 export default function Home() {
-  const { t } = useT();
+  const { t, plural } = useT();
   const navigate = useNavigate();
   const cp = useCityPath();
   const { city } = useCity();
@@ -46,7 +46,7 @@ export default function Home() {
     navigate(cp(`/catalog${sp.toString() ? '?' + sp : ''}`));
   };
 
-  const quick = ['Маникюр', 'Мужская стрижка', 'Брови', 'Окрашивание'];
+  const quick = ([1, 2, 3, 4, 5] as const).map((n) => t(`home.quick.${n}`));
 
   return (
     <>
@@ -107,7 +107,7 @@ export default function Home() {
                   </span>
                   <span className={s.catText}>
                     <b>{t(`cat.${c.id}` as TKey)}</b>
-                    <span>{all.loading ? '…' : `${count} ${t('home.cats.places')}`}</span>
+                    <span>{all.loading ? '…' : plural(count, 'plural.places')}</span>
                   </span>
                 </Link>
               </li>

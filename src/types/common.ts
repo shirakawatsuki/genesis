@@ -1,5 +1,11 @@
 /** Общие типы. Названия полей — snake_case, как в Pydantic-моделях бэкенда. */
 
+/** Языки интерфейса и переводимых данных */
+export type Lang = 'ru' | 'kk' | 'en';
+
+/** Переводимый текст в данных (названия услуг, роли мастеров, подписи фото) */
+export type LocalizedText = Record<Lang, string>;
+
 /** UUID в виде строки */
 export type ID = string;
 /** ISO 8601 с часовым поясом Алматы, напр. "2026-10-12T14:30:00+05:00" */
@@ -53,7 +59,7 @@ export interface Photo {
   id: ID;
   url: string | null;
   gradient: [string, string];
-  caption: string;
+  caption: LocalizedText;
   /** стиль работы в портфолио тату-мастера */
   style?: TattooStyle | null;
 }

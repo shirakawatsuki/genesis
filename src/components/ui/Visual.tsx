@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import s from './Visual.module.css';
 import { cx } from '@/lib/cx';
 import type { Photo } from '@/types';
+import { localize } from '@/lib/locale';
 
 export function initials(name: string): string {
   return name
@@ -55,16 +56,17 @@ interface PhotoProps {
 /** Градиентная заглушка фото. Если у фото появится url (после бэкенда) — покажет картинку. */
 export function PhotoBox({ photo, name, ratio = '4 / 3', height, showInitials = true, className, style, rounded }: PhotoProps) {
   const g = photo?.gradient ?? gradientFor(name);
+  const caption = localize(photo?.caption);
   return (
     <div
       className={cx(s.photo, s.pattern, className)}
       style={{ background: gradientCss(g, 145), aspectRatio: height ? undefined : ratio, height, borderRadius: rounded, ...style }}
       role="img"
-      aria-label={photo?.caption ? `${name}: ${photo.caption}` : name}
+      aria-label={caption ? `${name}: ${caption}` : name}
     >
       {photo?.url && <img src={photo.url} alt="" loading="lazy" />}
       {showInitials && !photo?.url && <span className={s.photoInitials}>{initials(name)}</span>}
-      {photo?.caption && <span className={s.photoCaption}>{photo.caption}</span>}
+      {caption && <span className={s.photoCaption}>{caption}</span>}
     </div>
   );
 }

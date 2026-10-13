@@ -1,12 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Lang, LocalizedText } from '@/types';
 import { ru, type TKey } from './ru';
 import { kk } from './kk';
+import { en } from './en';
 import { storage } from '@/lib/storage';
 import { useCity } from '@/hooks/useCity';
+import { LOCALES, detectBrowserLang, localize, setCurrentLang } from '@/lib/locale';
 
-export type Lang = 'ru' | 'kk';
-const dicts: Record<Lang, Record<TKey, string>> = { ru, kk };
+export type { Lang };
+const dicts: Record<Lang, Record<TKey, string>> = { ru, kk, en };
 const LANG_KEY = 'lang';
+const isLang = (v: unknown): v is Lang => v === 'ru' || v === 'kk' || v === 'en';
 
 type Vars = Record<string, string | number>;
 
@@ -14,8 +18,10 @@ interface I18nValue {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (key: TKey, vars?: Vars) => string;
-  /** "5 отзывов" — склонение для ru, одна форма для kk */
+  /** «5 отзывов» / «5 reviews» — формы выбираются через Intl.PluralRules */
   plural: (n: number, key: TKey, withNumber?: boolean) => string;
+  /** переводимый текст из данных ({ ru, kk, en }) на текущем языке */
+  l: (text: LocalizedText | string | null | undefined) => string;
 }
 
 function interpolate(s: string, vars?: Vars) {
@@ -23,25 +29,35 @@ function interpolate(s: string, vars?: Vars) {
   return s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
 }
 
-function ruForm(n: number, forms: string[]) {
-  const a = Math.abs(n) % 100;
-  const b = a % 10;
-  if (a > 10 && a < 20) return forms[2];
-  if (b > 1 && b < 5) return forms[1];
-  if (b === 1) return forms[0];
-  return forms[2];
+/** Порядок категорий CLDR: формы в словаре перечисляются через «|» в этом порядке (лишние категории берут последнюю форму) */
+const ORDER: Intl.LDMLPluralRule[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
+const rulesCache = new Map<Lang, { rules: Intl.PluralRules; cats: Intl.LDMLPluralRule[] }>();
+function pluralIndex(lang: Lang, n: number, forms: number): number {
+  let r = rulesCache.get(lang);
+  if (!r) {
+    const rules = new Intl.PluralRules(LOCALES[lang]);
+    const cats = ORDER.filter((c) => rules.resolvedOptions().pluralCategories.includes(c));
+    r = { rules, cats };
+    rulesCache.set(lang, r);
+  }
+  return Math.min(Math.max(0, r.cats.indexOf(r.rules.select(n))), forms - 1);
 }
 
 const Ctx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (storage.get<Lang>(LANG_KEY) === 'kk' ? 'kk' : 'ru'));
+  const [lang, setLangState] = useState<Lang>(() => {
+    const saved = storage.get<string>(LANG_KEY);
+    return isLang(saved) ? saved : detectBrowserLang();
+  });
+  setCurrentLang(lang);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'kk' ? 'kk' : 'ru';
+    document.documentElement.lang = lang;
   }, [lang]);
 
   const setLang = useCallback((l: Lang) => {
+    setCurrentLang(l);
     setLangState(l);
     storage.set(LANG_KEY, l);
   }, []);
@@ -51,7 +67,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value = useMemo<I18nValue>(() => {
     const dict = dicts[lang];
     const raw = (key: TKey) => dict[key] ?? ru[key] ?? key;
-    // формы названия выбранного города доступны во всех строках: {city} {cityIn} {cityGen} {cityAdj}
+    // формы названия выбранного города доступны во всех строках: {city} {cityIn} {cityGen} {cityAdj} {other}
     const other = city === 'almaty' ? 'astana' : 'almaty';
     const cityVars: Vars = {
       city: raw(`city.${city}` as TKey),
@@ -62,11 +78,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
     const t = (key: TKey, vars?: Vars) => interpolate(raw(key), { ...cityVars, ...vars });
     const plural = (n: number, key: TKey, withNumber = true) => {
-      const forms = (dict[key] ?? ru[key]).split('|');
-      const word = forms.length === 3 ? ruForm(n, forms) : forms[0];
+      const forms = raw(key).split('|');
+      const word = forms[pluralIndex(lang, n, forms.length)];
       return withNumber ? `${n} ${word}` : word;
     };
-    return { lang, setLang, t, plural };
+    const l = (text: LocalizedText | string | null | undefined) => localize(text, lang);
+    return { lang, setLang, t, plural, l };
   }, [lang, setLang, city]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

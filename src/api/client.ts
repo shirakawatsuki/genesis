@@ -4,6 +4,8 @@
  * При подключении FastAPI достаточно заменить реализации в src/api/*.ts на вызовы http().
  */
 import type { ApiError } from '@/types';
+import { apiMessage } from './messages';
+import { currentLang } from '@/lib/locale';
 
 export const API_URL: string = import.meta.env?.VITE_API_URL ?? 'http://localhost:8000/api/v1';
 export const USE_MOCKS: boolean = (import.meta.env?.VITE_USE_MOCKS ?? 'true') !== 'false';
@@ -23,7 +25,7 @@ export function toApiError(e: unknown): ApiError {
   if (e instanceof HttpError) return { detail: e.detail, status: e.status };
   if (e && typeof e === 'object' && 'detail' in e && typeof (e as ApiError).detail === 'string') return { detail: (e as ApiError).detail };
   if (e instanceof Error) return { detail: e.message };
-  return { detail: 'Неизвестная ошибка' };
+  return { detail: apiMessage('Неизвестная ошибка') };
 }
 
 /** Искусственная задержка, чтобы были видны скелетоны */
@@ -32,7 +34,7 @@ export function delay<T>(value: T, ms = 220 + Math.random() * 280): Promise<T> {
 }
 
 export function fail(status: number, detail: string): Promise<never> {
-  return new Promise((_, reject) => setTimeout(() => reject(new HttpError(status, detail)), 250));
+  return new Promise((_, reject) => setTimeout(() => reject(new HttpError(status, apiMessage(detail))), 250));
 }
 
 type Query = Record<string, string | number | boolean | undefined | null>;
@@ -45,11 +47,11 @@ export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE
   try {
     res = await fetch(url, {
       method,
-      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { 'Accept-Language': currentLang(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new HttpError(0, 'Нет соединения с сервером');
+    throw new HttpError(0, apiMessage('Нет соединения с сервером'));
   }
   if (!res.ok) {
     let detail = `Ошибка ${res.status}`;

@@ -14,7 +14,7 @@ export function CityPrompt() {
   if (confirmed || loc.pathname.startsWith('/dashboard')) return null;
   const other = city === 'almaty' ? 'astana' : 'almaty';
   return (
-    <div className={s.prompt} role="dialog" aria-live="polite" aria-label={t('city.label')}>
+    <section className={s.prompt} aria-live="polite" aria-label={t("city.label")}>
       <Icon name="pin" size={18} />
       <span>{t('city.prompt')}</span>
       <div className={s.actions}>
@@ -31,6 +31,6 @@ export function CityPrompt() {
           {t('city.prompt.change')}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

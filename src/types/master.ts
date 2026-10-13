@@ -1,4 +1,4 @@
-import type { Category, City, District, ID, Photo, TattooStyle, TimeRange } from './common';
+import type { Category, City, District, ID, LocalizedText, Photo, TattooStyle, TimeRange } from './common';
 
 export interface Master {
   id: ID;
@@ -7,7 +7,7 @@ export interface Master {
   /** город — у мастера салона совпадает с городом салона */
   city: City;
   name: string;
-  role: string;
+  role: LocalizedText;
   categories: Category[];
   experience_years: number;
   rating: number;

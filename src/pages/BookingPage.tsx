@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, FREE_CANCEL_HOURS, HttpError, toApiError } from '@/api';
@@ -92,8 +93,8 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
     if (svc?.requires_consultation && svc.consultation_service_id) {
       const consult = ctx.services.find((x) => x.id === svc!.consultation_service_id);
       if (consult) {
-        notice0 = t('booking.consultSwitched', { name: svc.name, consult: consult.name });
-        consultFor0 = svc.name;
+        notice0 = t('booking.consultSwitched', { name: l(svc.name), consult: l(consult.name) });
+        consultFor0 = l(svc.name);
         svc = consult;
       }
     }
@@ -161,8 +162,8 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
     if (svc.requires_consultation && svc.consultation_service_id) {
       const consult = ctx.services.find((x) => x.id === svc.consultation_service_id);
       if (consult) {
-        setConsultFor(svc.name);
-        setNotice(t('booking.consultSwitched', { name: svc.name, consult: consult.name }));
+        setConsultFor(l(svc.name));
+        setNotice(t('booking.consultSwitched', { name: l(svc.name), consult: l(consult.name) }));
         svc = consult;
       }
     }
@@ -276,7 +277,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                 <Button
                   variant="secondary"
                   leading={<Icon name="calendar" size={18} />}
-                  onClick={() => downloadIcs({ id: result.id, title: `${result.service.name} — ${result.salon?.name ?? result.master.name}`, starts_at: result.starts_at, ends_at: result.ends_at, location: result.salon?.address ?? result.master.address ?? '', description: `${t('booking.step.master')}: ${result.master.name}` })}
+                  onClick={() => downloadIcs({ id: result.id, title: `${l(result.service.name)} — ${result.salon?.name ?? result.master.name}`, starts_at: result.starts_at, ends_at: result.ends_at, location: result.salon?.address ?? result.master.address ?? '', description: `${t('booking.step.master')}: ${result.master.name}` })}
                 >
                   {t('booking.addCalendar')}
                 </Button>
@@ -319,7 +320,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                         <button key={x.id} type="button" role="radio" aria-checked={x.id === serviceId} className={s.opt} onClick={() => chooseService(x.id)}>
                           <span className={s.radio} aria-hidden="true" />
                           <div>
-                            <p>{x.name}</p>
+                            <p>{l(x.name)}</p>
                             <span className={s.sub}>{formatDuration(x.duration_min, t)} · <b>{formatServicePrice(x, t)}</b>{x.prepay_amount > 0 ? ` · ${t('salon.prepay', { amount: formatPrice(x.prepay_amount) })}` : ''}</span>
                             {(x.requires_consultation || x.min_age) && (
                               <span className={s.optBadges}>
@@ -341,7 +342,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                 <EmptyState icon="user" title={t('booking.noMasters')} text={t('booking.noMastersText')} actions={<Button variant="dark" onClick={() => goTo('service')}>{t('booking.chooseService')}</Button>} />
               ) : (
                 <>
-                  <p className={s.hint}><Icon name="filter" size={14} /> {t('booking.onlyFor', { name: service.name })}</p>
+                  <p className={s.hint}><Icon name="filter" size={14} /> {t('booking.onlyFor', { name: l(service.name) })}</p>
                   <div className={s.opts} role="radiogroup" aria-label={t('booking.chooseMaster')}>
                     {eligible.length > 1 && (
                       <button type="button" role="radio" aria-checked={masterId === 'any'} className={s.opt} onClick={() => { setMasterId('any'); setSlot(null); }}>
@@ -354,7 +355,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                         <Avatar name={m.name} size={44} gradient={m.avatar.gradient} />
                         <div>
                           <p>{m.name}</p>
-                          <span className={s.sub}>{m.role} · ★ {m.rating.toFixed(1)} · {plural(m.experience_years, 'plural.years')}</span>
+                          <span className={s.sub}>{l(m.role)} · ★ {m.rating.toFixed(1)} · {plural(m.experience_years, 'plural.years')}</span>
                         </div>
                       </button>
                     ))}
@@ -508,7 +509,7 @@ function SummaryRows({ service, master, anyMaster, when, where }: { service: Ser
   const { t } = useT();
   return (
     <>
-      <div className={s.sumRow}><span>{t('booking.step.service')}</span><b>{service ? `${service.name}, ${formatDuration(service.duration_min, t)}` : '—'}</b></div>
+      <div className={s.sumRow}><span>{t('booking.step.service')}</span><b>{service ? `${l(service.name)}, ${formatDuration(service.duration_min, t)}` : '—'}</b></div>
       <div className={s.sumRow}><span>{t('booking.step.master')}</span><b>{master ? master.name : anyMaster ? t('booking.anyMaster') : '—'}</b></div>
       <div className={s.sumRow}><span>{t('booking.when')}</span><b>{when ?? '—'}</b></div>
       <div className={s.sumRow}><span>{t('booking.where')}</span><b>{where}</b></div>

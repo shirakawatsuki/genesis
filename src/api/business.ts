@@ -1,4 +1,4 @@
-import type { BookingExpanded, BookingStatus, BusinessStats, Client, Master, Salon, Schedule, Service } from '@/types';
+import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, Salon, Schedule, Service } from '@/types';
 import { SALON_IDS } from '@/data';
 import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
 import { db } from './db';
@@ -60,7 +60,7 @@ export const business = {
       const list = all.filter((b) => b.starts_at.startsWith(date) && b.status !== 'cancelled');
       return { date, bookings: list.length, revenue: list.filter((b) => b.status === 'completed').reduce((a, b) => a + b.price, 0) };
     });
-    const top = new Map<string, { service_id: string; name: string; count: number; revenue: number }>();
+    const top = new Map<string, { service_id: string; name: LocalizedText; count: number; revenue: number }>();
     for (const b of completed) {
       const cur = top.get(b.service_id) ?? { service_id: b.service_id, name: b.service.name, count: 0, revenue: 0 };
       cur.count++;
@@ -179,7 +179,7 @@ export const business = {
 };
 
 function validateService(s: Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_amount' | 'master_ids'>): string | null {
-  if (!s.name.trim()) return 'Укажите название услуги';
+  if (!Object.values(s.name).some((v) => v.trim())) return 'Укажите название услуги';
   if (!Number.isInteger(s.price) || s.price <= 0) return 'Цена — целое число тенге больше нуля';
   if (!Number.isInteger(s.duration_min) || s.duration_min < 15 || s.duration_min % 15 !== 0) return 'Длительность — от 15 минут, шаг 15 минут';
   if (s.prepay_amount < 0 || s.prepay_amount > s.price) return 'Депозит не может быть больше цены услуги';

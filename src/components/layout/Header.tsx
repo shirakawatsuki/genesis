@@ -13,6 +13,7 @@ import { Button, Icon } from '@/components/ui';
 const LANGS: Array<{ value: Lang; short: string; label: string }> = [
   { value: 'ru', short: 'RU', label: 'Русский' },
   { value: 'kk', short: 'ҚАЗ', label: 'Қазақша' },
+  { value: 'en', short: 'EN', label: 'English' },
 ];
 
 export function Header() {

@@ -1,4 +1,5 @@
 import { api } from '@/api';
+import { localize as l } from '@/lib/locale';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Badge, Button, ErrorState, Icon, Skeleton, useToast } from '@/components/ui';
@@ -32,7 +33,7 @@ export default function AiAdmin() {
                 </div>
                 {d.messages.map((m, i) => (
                   <p key={i} className={cx(s.msg, s[m.from])} data-who={m.from === 'assistant' ? t('dash.ai.assistant') : undefined}>
-                    {m.text}
+                    {l(m.text)}
                     <time>{m.time}</time>
                   </p>
                 ))}
@@ -46,8 +47,8 @@ export default function AiAdmin() {
                 {res.data.reminders.map((r, i) => (
                   <li key={i} className={s.miniRow}>
                     <div><b>{r.client}</b><Badge tone={r.status === 'confirmed' ? 'success' : r.status === 'no_reply' ? 'warning' : 'accent'} dot>{t(`dash.ai.rem.${r.status}` as TKey)}</Badge></div>
-                    <span>{r.service} · {r.when}</span>
-                    <small>{t('dash.ai.sent', { when: r.sent })}</small>
+                    <span>{l(r.service)} · {l(r.when)}</span>
+                    <small>{t('dash.ai.sent', { when: l(r.sent) })}</small>
                   </li>
                 ))}
               </ul>
@@ -57,8 +58,8 @@ export default function AiAdmin() {
               <ul className={s.mini}>
                 {res.data.waitlist.map((w, i) => (
                   <li key={i} className={s.miniRow}>
-                    <div><b>{w.slot}</b><b style={{ color: 'var(--success)' }}>+{formatPrice(w.revenue)}</b></div>
-                    <span>{w.from} → {w.filled_by}</span>
+                    <div><b>{l(w.slot)}</b><b style={{ color: 'var(--success)' }}>+{formatPrice(w.revenue)}</b></div>
+                    <span>{l(w.from)} → {w.filled_by}</span>
                     <small>{t('dash.ai.filled', { n: w.minutes })}</small>
                   </li>
                 ))}

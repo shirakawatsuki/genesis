@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link } from 'react-router-dom';
 import { api, FREE_CANCEL_HOURS, toApiError } from '@/api';
@@ -10,7 +11,7 @@ import { MasterCard } from '@/components/cards/MasterCard';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { SlotPicker } from '@/components/booking/SlotPicker';
 import { dayOfMonth, isoToMs, parseIso, minToHHMM, todayKey } from '@/lib/dates';
-import { formatDate, formatDayLabel, formatPrice, formatSlot, formatSlotInline, formatDuration, weekdayShort } from '@/lib/format';
+import { formatDayLabel, formatMonth, formatPrice, formatSlot, formatSlotInline, formatDuration, weekdayShort } from '@/lib/format';
 import type { BookingExpanded, Slot } from '@/types';
 import s from './ClientCabinet.module.css';
 import { cx } from '@/lib/cx';
@@ -185,7 +186,7 @@ export default function ClientCabinet() {
       >
         {cancelling && (
           <>
-            <p className={s.modalSummary}><b>{cancelling.service.name}</b> · {formatSlot(cancelling.starts_at, t)} · {cancelling.master.name}</p>
+            <p className={s.modalSummary}><b>{l(cancelling.service.name)}</b> · {formatSlot(cancelling.starts_at, t)} · {cancelling.master.name}</p>
             <p>
               {!cancelling.prepaid
                 ? t('me.cancelFree', { h: FREE_CANCEL_HOURS })
@@ -207,7 +208,7 @@ export default function ClientCabinet() {
       >
         {moving && (
           <>
-            <p className={s.modalSummary}><b>{moving.service.name}</b> · {moving.master.name} · {formatSlot(moving.starts_at, t)}</p>
+            <p className={s.modalSummary}><b>{l(moving.service.name)}</b> · {moving.master.name} · {formatSlot(moving.starts_at, t)}</p>
             <SlotPicker serviceId={moving.service.id} masterId={moving.master.id} value={newSlot} onChange={setNewSlot} excludeBookingId={moving.id} idPrefix="mv" />
             {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
           </>
@@ -227,12 +228,12 @@ function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean
       <div className={s.date} aria-hidden="true">
         <span>{isToday ? t('common.today') : weekdayShort(date, t)}</span>
         <b>{dayOfMonth(date)}</b>
-        <span>{formatDate(date, t).split(' ')[1]}</span>
+        <span>{formatMonth(date)}</span>
         <strong>{minToHHMM(minutes)}</strong>
       </div>
       <div className={s.body}>
         <div className={s.row}>
-          <h3>{b.service.name}</h3>
+          <h3>{l(b.service.name)}</h3>
           <Badge tone={status === 'past' ? 'neutral' : STATUS_TONE[b.status]} dot>{t(`me.status.${status}` as TKey)}</Badge>
         </div>
         <p className="sr-only">{formatDayLabel(date, t)}, {minToHHMM(minutes)}</p>

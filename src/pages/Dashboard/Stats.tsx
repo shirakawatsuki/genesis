@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { api } from '@/api';
 import { useT } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
@@ -76,7 +77,7 @@ function StatsBody({ st, plural }: { st: BusinessStats; plural: ReturnType<typeo
           <ul className={s.top}>
             {st.top_services.map((x) => (
               <li key={x.service_id} className={s.topRow}>
-                <span>{x.name} · <span className="muted">{x.count}×</span></span>
+                <span>{l(x.name)} · <span className="muted">{x.count}×</span></span>
                 <b>{formatPrice(x.revenue)}</b>
                 <span className={s.topBar} aria-hidden="true"><i style={{ width: `${(x.revenue / topMax) * 100}%` }} /></span>
               </li>

@@ -3,6 +3,7 @@ import { PRIVATE_PRICE_LEVEL } from '@/data';
 import { db } from './db';
 import { delay } from './client';
 import { todayKey } from '@/lib/dates';
+import { allLangs } from '@/lib/locale';
 
 function haversineKm(a: [number, number], b: [number, number]) {
   const R = 6371;
@@ -48,7 +49,7 @@ function buildItems(city: City, category?: Category): SearchItem[] {
         kind: 'private',
         id: m.id,
         name: m.name,
-        subtitle: `${m.role} · ${m.bio}`,
+        subtitle: m.bio,
         city: m.city,
         district: m.district!,
         address: m.address ?? '',
@@ -73,8 +74,10 @@ export function matchesQuery(item: SearchItem, q: string): boolean {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
   const services = db.services().filter((s) => s.is_active && (item.kind === 'salon' ? s.salon_id === item.id : s.master_ids.includes(item.id)));
-  const hay = [item.name, item.address, item.subtitle, ...services.map((s) => s.name)].join(' ').toLowerCase();
-  return needle.split(/\s+/).every((w) => hay.includes(w));
+  const hay = [item.name, item.address, item.subtitle, ...services.map((s) => allLangs(s.name)), ...(item.master ? [allLangs(item.master.role)] : [])].join(' ').toLowerCase();
+  // грубая «основа» слова: брови → бров (бровей), brows → brow (brow shaping), окрашивание → окрашиван
+  const stem = (w: string) => (w.length > 4 ? w.slice(0, Math.max(4, w.length - 2)) : w);
+  return needle.split(/\s+/).every((w) => hay.includes(stem(w)));
 }
 
 export const search = {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { api } from '@/api';
 import { useT } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
@@ -111,10 +112,10 @@ export default function Calendar() {
                         className={cx(s.ev, s[status])}
                         style={{ top: st - top0 + 1, height: Math.max(26, en - st - 2), ['--c' as string]: colorOf(m.id) }}
                         onClick={() => setOpen(b)}
-                        aria-label={`${formatTime(b.starts_at)}–${formatTime(b.ends_at)}, ${b.client_name}, ${b.service.name}, ${t(`dash.status.${status}`)}`}
+                        aria-label={`${formatTime(b.starts_at)}–${formatTime(b.ends_at)}, ${b.client_name}, ${l(b.service.name)}, ${t(`dash.status.${status}`)}`}
                       >
                         <b>{formatTime(b.starts_at)} {b.client_name}</b>
-                        {en - st >= 45 && <span>{b.service.name}</span>}
+                        {en - st >= 45 && <span>{l(b.service.name)}</span>}
                       </button>
                     );
                   })}
@@ -140,7 +141,7 @@ export default function Calendar() {
                   return (
                     <button key={b.id} type="button" className={cx(s.ev, s.wev, s[status])} style={{ ['--c' as string]: colorOf(b.master_id) }} onClick={() => setOpen(b)}>
                       <b>{formatTime(b.starts_at)} · {b.client_name.split(' ')[0]}</b>
-                      <span>{b.service.name}</span>
+                      <span>{l(b.service.name)}</span>
                     </button>
                   );
                 })}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { currentLang, localize as l } from '@/lib/locale';
 import { api, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Badge, Button, Chip, ErrorState, Icon, InlineError, Input, Modal, Select, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
 import { formatDuration, formatPrice } from '@/lib/format';
 import { CategoryIcon } from '@/components/icons';
-import type { Category, Service } from '@/types';
+import type { Category, LocalizedText, Service } from '@/types';
 import { useDash } from './context';
 import s from './dash.module.css';
 import { cx } from '@/lib/cx';
@@ -28,7 +29,7 @@ export default function Services() {
     setDraft(
       svc === 'new'
         ? { name: '', category: 'nails', description: '', price: '', duration_min: '60', prepay_amount: '0', master_ids: [masters[0]?.id].filter(Boolean) as string[] }
-        : { name: svc.name, category: svc.category, description: svc.description, price: String(svc.price), duration_min: String(svc.duration_min), prepay_amount: String(svc.prepay_amount), master_ids: svc.master_ids },
+        : { name: l(svc.name), category: svc.category, description: l(svc.description), price: String(svc.price), duration_min: String(svc.duration_min), prepay_amount: String(svc.prepay_amount), master_ids: svc.master_ids },
     );
   };
 
@@ -36,7 +37,11 @@ export default function Services() {
     if (!draft || !editing) return;
     setSaving(true);
     setErr(null);
-    const payload = { name: draft.name.trim(), category: draft.category, description: draft.description.trim(), price: Number(draft.price), duration_min: Number(draft.duration_min), prepay_amount: Number(draft.prepay_amount || 0), master_ids: draft.master_ids };
+    const lang = currentLang();
+    // редактируется текст на текущем языке; для новой услуги он копируется во все языки
+    const text = (v: string, prev?: LocalizedText): LocalizedText => (prev ? { ...prev, [lang]: v.trim() } : { ru: v.trim(), kk: v.trim(), en: v.trim() });
+    const prev = editing === 'new' ? undefined : editing;
+    const payload = { name: text(draft.name, prev?.name), category: draft.category, description: text(draft.description, prev?.description), price: Number(draft.price), duration_min: Number(draft.duration_min), prepay_amount: Number(draft.prepay_amount || 0), master_ids: draft.master_ids };
     try {
       if (editing === 'new') {
         const svc = await api.business.createService(payload);
@@ -77,7 +82,7 @@ export default function Services() {
           {res.data!.items.map((svc) => (
             <li key={svc.id} className={cx(s.svcRow, !svc.is_active && s.inactive)}>
               <div>
-                <h3>{svc.name} {!svc.is_active && <Badge>{t('dash.svc.hidden')}</Badge>}</h3>
+                <h3>{l(svc.name)} {!svc.is_active && <Badge>{t('dash.svc.hidden')}</Badge>}</h3>
                 <div className={s.svcMeta}>
                   <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><CategoryIcon category={svc.category} size={15} />{t(`cat.${svc.category}` as TKey)}</span>
                   <span><Icon name="clock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {formatDuration(svc.duration_min, t)}</span>
@@ -87,7 +92,7 @@ export default function Services() {
               </div>
               <div className={s.svcSide}>
                 <b>{formatPrice(svc.price)}</b>
-                <Switch checked={svc.is_active} onChange={() => toggleActive(svc)} aria-label={`${t('dash.svc.active')}: ${svc.name}`} />
+                <Switch checked={svc.is_active} onChange={() => toggleActive(svc)} aria-label={`${t('dash.svc.active')}: ${l(svc.name)}`} />
                 <Button size="sm" variant="secondary" onClick={() => open(svc)} leading={<Icon name="edit" size={15} />}>{t('common.edit')}</Button>
               </div>
             </li>

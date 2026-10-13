@@ -1,4 +1,4 @@
-import type { ID, ISODate, ISODateTime, KZT, TimeRange } from './common';
+import type { ID, ISODate, ISODateTime, KZT, LocalizedText, TimeRange } from './common';
 
 export interface BusinessStats {
   period_from: ISODate;
@@ -13,7 +13,7 @@ export interface BusinessStats {
   prepay_saved: KZT;
   avg_check: KZT;
   by_day: Array<{ date: ISODate; bookings: number; revenue: KZT }>;
-  top_services: Array<{ service_id: ID; name: string; count: number; revenue: KZT }>;
+  top_services: Array<{ service_id: ID; name: LocalizedText; count: number; revenue: KZT }>;
 }
 
 export interface Client {

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { localize as l } from '@/lib/locale';
 import type { Master, NearestSlot, Salon } from '@/types';
 import { useT } from '@/i18n';
 import { Avatar, Badge, Rating, Skeleton } from '@/components/ui';
@@ -27,7 +28,7 @@ export function MasterCard({ master, salon, slot = null, showSlot = false, bookH
               {master.name}
             </Link>
           </h3>
-          <div className={s.mrole}>{master.role}</div>
+          <div className={s.mrole}>{l(master.role)}</div>
           {where && <div className={s.mwhere}>{where}</div>}
         </div>
         <FavoriteButton kind="master" id={master.id} name={master.name} onPhoto={false} />

@@ -43,7 +43,7 @@ export const bookings = {
     if (body.client_name.trim().length < 2) return fail(422, 'Укажите имя — минимум 2 буквы');
     if (validateKzPhone(body.phone)) return fail(422, 'Укажите телефон в формате +7 7XX XXX XX XX');
     if (isoToMs(body.starts_at) < Date.now()) return fail(422, 'Нельзя записаться на прошедшее время');
-    if (svc.min_age && !body.age_confirmed) return fail(422, `Подтвердите, что вам есть ${svc.min_age} лет`);
+    if (svc.min_age && !body.age_confirmed) return fail(422, 'Подтвердите, что вам есть 18 лет');
     if (svc.needs_reference && svc.prepay_amount > 0 && !body.prepay) return fail(422, 'Для этой услуги нужен депозит');
     if ((body.reference_photos?.length ?? 0) > 3) return fail(422, 'Можно прикрепить до 3 фото');
 
@@ -77,7 +77,7 @@ export const bookings = {
     try {
       db.addBooking(booking);
     } catch (e) {
-      return fail(507, (e as Error).message);
+      return fail(507, 'Не удалось сохранить запись на устройстве');
     }
     storage.set(MY_PHONES, Array.from(new Set([...(storage.get<string[]>(MY_PHONES, []) ?? []), phone])));
     storage.set('client_profile', { name: booking.client_name, phone });

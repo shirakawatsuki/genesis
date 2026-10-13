@@ -181,8 +181,8 @@ export default function UiKit() {
         <section className={s.block}>
           <h2>Фото-заглушки и скелетоны</h2>
           <div className={s.cards}>
-            <PhotoBox name="Studio Aurora" photo={{ id: '1', url: null, gradient: ['#3E7BFA', '#7C5CFF'], caption: 'Зал' }} rounded={16} />
-            <PhotoBox name="Асель Нурлановна" photo={{ id: '2', url: null, gradient: ['#D98BA6', '#7C5CFF'], caption: 'Портфолио' }} rounded={16} />
+            <PhotoBox name="Studio Aurora" photo={{ id: '1', url: null, gradient: ['#3E7BFA', '#7C5CFF'], caption: { ru: 'Зал', kk: 'Зал', en: 'Main hall' } }} rounded={16} />
+            <PhotoBox name="Асель Нурлановна" photo={{ id: '2', url: null, gradient: ['#D98BA6', '#7C5CFF'], caption: { ru: 'Портфолио', kk: 'Портфолио', en: 'Portfolio' } }} rounded={16} />
             <Card padded>
               <div className={s.row}><Avatar name="Мадина Р." size={48} /><Avatar name="Диас Т." size={48} /><Avatar name="Жанна" size={48} /></div>
             </Card>

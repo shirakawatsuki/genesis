@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/check-i18n.mjs && tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "build:demo": "tsc -b && vite build --mode demo"
+    "build:demo": "tsc -b && vite build --mode demo",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "leaflet": "1.9.4",

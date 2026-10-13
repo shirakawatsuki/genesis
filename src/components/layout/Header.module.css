@@ -17,7 +17,7 @@
 .logoBadge { font-family: var(--font-sans); font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: var(--gradient); color: #fff; }
 .links { display: flex; gap: 2px; margin-left: 12px; }
 .links a {
-  color: var(--muted-on-dark); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--muted-on-dark); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
   padding: 0 12px; min-height: 40px; display: inline-flex; align-items: center; border-radius: var(--r-pill);
   transition: color var(--t-fast), background var(--t-fast);
 }
@@ -38,8 +38,10 @@
 .cta { flex-shrink: 0; }
 .modeShort { display: none; }
 
+@media (max-width: 1160px) { .cta { display: none; } }
 @media (max-width: 1060px) {
-  .links a { padding: 0 9px; }
+  .links a { padding: 0 8px; font-size: 13px; }
+  .links { margin-left: 4px; }
   .modeLong { display: none; }
   .modeShort { display: inline; }
 }

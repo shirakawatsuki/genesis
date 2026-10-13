@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/api';
@@ -75,7 +76,7 @@ export default function MasterPage() {
               {master.styles.map((st) => <Badge key={st} tone="accent">{t(`style.${st}` as TKey)}</Badge>)}
             </div>
             <h1>{master.name}</h1>
-            <div className={s.role}>{master.role} · {t('common.experience', { n: plural(master.experience_years, 'plural.years') })}</div>
+            <div className={s.role}>{l(master.role)} · {t('common.experience', { n: plural(master.experience_years, 'plural.years') })}</div>
             <div className={s.metaRow} style={{ marginTop: 10 }}>
               <Rating value={master.rating} count={master.reviews_count} />
               {salon && (
@@ -101,7 +102,7 @@ export default function MasterPage() {
                 <div className={s.slotTools}>
                   <Select label={t('master.slotsFor')} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                     {services.map((x) => (
-                      <option key={x.id} value={x.id}>{x.name} · {formatDuration(x.duration_min, t)} · {formatServicePrice(x, t)}</option>
+                      <option key={x.id} value={x.id}>{l(x.name)} · {formatDuration(x.duration_min, t)} · {formatServicePrice(x, t)}</option>
                     ))}
                   </Select>
                 </div>
@@ -133,7 +134,7 @@ export default function MasterPage() {
                 {master.portfolio
                   .filter((p) => style === 'all' || p.style === style)
                   .map((p) => (
-                    <PhotoBox key={p.id} photo={p.style ? { ...p, caption: t(`style.${p.style}` as TKey) } : p} name={master.name} ratio="1 / 1" showInitials={false} />
+                    <PhotoBox key={p.id} photo={p.style ? { ...p, caption: { ru: t(`style.${p.style}` as TKey), kk: t(`style.${p.style}` as TKey), en: t(`style.${p.style}` as TKey) } } : p} name={master.name} ratio="1 / 1" showInitials={false} />
                   ))}
               </div>
             </section>

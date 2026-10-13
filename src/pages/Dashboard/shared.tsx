@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { api, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { Badge, Button, Modal, InlineError, useToast, type BadgeTone } from '@/components/ui';
@@ -64,7 +65,7 @@ export function BookingModal({ b, onClose, onChange }: { b: BookingExpanded | nu
       {b && (
         <div style={{ display: 'grid', gap: 10, fontSize: 14.5 }}>
           <div><StatusBadge b={b} /></div>
-          <p><b>{b.service.name}</b> · {formatDuration(b.service.duration_min, t)}</p>
+          <p><b>{l(b.service.name)}</b> · {formatDuration(b.service.duration_min, t)}</p>
           <p className="muted">{formatSlot(b.starts_at, t)} — {formatTime(b.ends_at)} · {b.master.name}</p>
           <p><a href={`tel:${b.phone}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{displayPhone(b.phone)}</a></p>
           <p>{formatPrice(b.price)}{b.prepaid ? ` · ${t('dash.prepaid', { amount: formatPrice(b.prepaid_amount) })}` : ''} · {t(`dash.source.${b.source}` as TKey)}</p>

@@ -1,5 +1,6 @@
 import type { Photo, Salon, WeeklyHours } from '@/types';
 import { uuid } from './ids';
+import { AMENITIES, CAPTIONS, tr } from './l10n';
 
 /** Все салоны вымышленные. Адреса — реальные улицы, номера домов условные. */
 
@@ -13,7 +14,7 @@ const weekdaysPlusSat = (start: string, end: string, sat: string): WeeklyHours =
 });
 
 const photos = (id: number, g: Array<[string, string]>, captions: string[]): Photo[] =>
-  g.map((gradient, i) => ({ id: uuid('f1', id * 10 + i), url: null, gradient, caption: captions[i] ?? '' }));
+  g.map((gradient, i) => ({ id: uuid('f1', id * 10 + i), url: null, gradient, caption: tr(CAPTIONS, captions[i] ?? '', 'подписи фото') }));
 
 export const SALON_IDS = {
   lumiere: uuid('a', 1),
@@ -47,9 +48,9 @@ export const SALON_IDS = {
   steelcrow: uuid('a', 213),
 } as const;
 
-type SalonSeed = Omit<Salon, 'min_price' | 'masters_count'>;
+type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities'> & { amenities: string[] };
 
-export const SALONS_SEED: SalonSeed[] = [
+const SALONS_RAW: SalonSeed[] = [
   {
     id: SALON_IDS.lumiere,
     name: 'Lumière Studio',
@@ -451,3 +452,9 @@ export const SALONS_SEED: SalonSeed[] = [
     phone: '+77172001213', instagram: 'steel.crow.demo', amenities: ['Автоклав', 'Оплата Kaspi'], created_at: '2025-04-09T12:00:00+05:00',
   },
 ];
+
+/** Салоны с переведёнными удобствами */
+export const SALONS_SEED: Array<Omit<Salon, 'min_price' | 'masters_count'>> = SALONS_RAW.map((x) => ({
+  ...x,
+  amenities: x.amenities.map((a) => tr(AMENITIES, a, 'удобства')),
+}));

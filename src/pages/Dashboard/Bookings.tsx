@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { localize as l } from '@/lib/locale';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
@@ -71,7 +72,7 @@ export default function Bookings() {
               </div>
               <div className={s.binfo}>
                 <b>{b.client_name} <StatusBadge b={b} /></b>
-                <span>{b.service.name} · {b.master.name}</span>
+                <span>{l(b.service.name)} · {b.master.name}</span>
                 <span>
                   <a href={`tel:${b.phone}`}>{displayPhone(b.phone)}</a> · {formatPrice(b.price)}
                   {b.prepaid && <> · <Badge tone="accent">{t('dash.prepaid', { amount: formatPrice(b.prepaid_amount) })}</Badge></>}

@@ -1,4 +1,4 @@
-import type { Category, City, District, ID, KZT, Photo, WeeklyHours } from './common';
+import type { Category, City, District, ID, KZT, LocalizedText, Photo, WeeklyHours } from './common';
 
 export interface Salon {
   id: ID;
@@ -18,7 +18,7 @@ export interface Salon {
   description: string;
   phone: string;
   instagram: string | null;
-  amenities: string[];
+  amenities: LocalizedText[];
   /** минимальная цена услуги — денормализовано для карточек */
   min_price: KZT;
   masters_count: number;

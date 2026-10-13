@@ -1,0 +1,48 @@
+import type { Lang } from '@/types';
+import { currentLang } from '@/lib/locale';
+
+/**
+ * Тексты ошибок api-слоя ({ detail }) на трёх языках. Ключ — русский текст.
+ * Бэкенд будет выбирать язык по заголовку Accept-Language, который фронтенд отправляет в http().
+ */
+const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
+  'Визит уже прошёл': { kk: 'Келу уақыты өтіп кетті', en: 'This visit is already in the past' },
+  'Выберите хотя бы один рабочий день': { kk: 'Кемінде бір жұмыс күнін таңдаңыз', en: 'Choose at least one working day' },
+  'Для этой услуги нужен депозит': { kk: 'Бұл қызметке депозит қажет', en: 'This service requires a deposit' },
+  'Запись не найдена': { kk: 'Жазылу табылмады', en: 'Booking not found' },
+  'Запись уже не активна': { kk: 'Жазылу енді белсенді емес', en: 'This booking is no longer active' },
+  'Мастер не найден': { kk: 'Шебер табылмады', en: 'Specialist not found' },
+  'Можно прикрепить до 3 фото': { kk: '3 фотоға дейін тіркеуге болады', en: 'You can attach up to 3 photos' },
+  'Начало рабочего дня должно быть раньше конца': { kk: 'Жұмыс күнінің басы аяқталуынан ерте болуы керек', en: 'The working day must start before it ends' },
+  'Нельзя записаться на прошедшее время': { kk: 'Өткен уақытқа жазылуға болмайды', en: 'You cannot book a time in the past' },
+  'Отметить визит можно только после его начала': { kk: 'Келуді тек басталғаннан кейін белгілеуге болады', en: 'A visit can be marked only after it starts' },
+  'Перенести можно только активную запись': { kk: 'Тек белсенді жазылуды ауыстыруға болады', en: 'Only an active booking can be rescheduled' },
+  'Перерыв указан неверно': { kk: 'Үзіліс дұрыс көрсетілмеген', en: 'The break time is invalid' },
+  'Салон не найден': { kk: 'Салон табылмады', en: 'Salon not found' },
+  'Укажите имя — минимум 2 буквы': { kk: 'Атыңызды енгізіңіз — кемінде 2 әріп', en: 'Enter a name — at least 2 letters' },
+  'Укажите название салона или имя': { kk: 'Салон атауын немесе атыңызды көрсетіңіз', en: 'Enter the salon name or your name' },
+  'Укажите телефон в формате +7 7XX XXX XX XX': { kk: 'Телефонды +7 7XX XXX XX XX форматында көрсетіңіз', en: 'Enter a phone number as +7 7XX XXX XX XX' },
+  'Услуга не найдена или больше не оказывается': { kk: 'Қызмет табылмады немесе енді көрсетілмейді', en: 'Service not found or no longer offered' },
+  'Услуга не найдена': { kk: 'Қызмет табылмады', en: 'Service not found' },
+  'Это время только что заняли. Выберите другое окно.': { kk: 'Бұл уақытты жаңа ғана біреу алды. Басқа уақыт таңдаңыз.', en: 'Someone just took this time. Please pick another slot.' },
+  'Это время уже занято. Выберите другое окно.': { kk: 'Бұл уақыт бос емес. Басқа уақыт таңдаңыз.', en: 'This time is already taken. Please pick another slot.' },
+  'Этот мастер не выполняет выбранную услугу': { kk: 'Бұл шебер таңдалған қызметті орындамайды', en: 'This specialist does not offer the selected service' },
+  'Подтвердите, что вам есть 18 лет': { kk: 'Жасыңыз 18-ден асқанын растаңыз', en: 'Please confirm you are 18 or older' },
+  'Не удалось сохранить запись на устройстве': { kk: 'Жазылуды құрылғыда сақтау мүмкін болмады', en: 'Could not save the booking on this device' },
+  'Нет соединения с сервером': { kk: 'Сервермен байланыс жоқ', en: 'No connection to the server' },
+  'Неизвестная ошибка': { kk: 'Белгісіз қате', en: 'Unknown error' },
+  'Укажите название услуги': { kk: 'Қызмет атауын көрсетіңіз', en: 'Enter the service name' },
+  'Цена — целое число тенге больше нуля': { kk: 'Баға — нөлден үлкен бүтін теңге', en: 'Price must be a whole number of tenge above zero' },
+  'Длительность — от 15 минут, шаг 15 минут': { kk: 'Ұзақтығы — 15 минуттан, қадамы 15 минут', en: 'Duration: at least 15 minutes, in 15-minute steps' },
+  'Депозит не может быть больше цены услуги': { kk: 'Депозит қызмет бағасынан аспауы керек', en: 'The deposit cannot exceed the service price' },
+  'Назначьте хотя бы одного мастера': { kk: 'Кемінде бір шеберді тағайындаңыз', en: 'Assign at least one specialist' },
+};
+
+/** Перевод текста ошибки на текущий язык (если перевода нет — исходный текст) */
+export function apiMessage(ru: string): string {
+  const lang = currentLang();
+  if (lang === 'ru') return ru;
+  return M[ru]?.[lang] ?? ru;
+}
+
+export const API_MESSAGE_KEYS = Object.keys(M);
