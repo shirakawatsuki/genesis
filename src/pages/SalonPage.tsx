@@ -18,7 +18,7 @@ import { MiniMap } from '@/components/map/MiniMap';
 import { CategoryIcon } from '@/components/icons';
 import { nowAlmaty, weekdayOf, hhmmToMin } from '@/lib/dates';
 import { displayPhone } from '@/lib/phone';
-import { formatPrice, priceLevelSymbol } from '@/lib/format';
+import { formatPrice } from '@/lib/format';
 import type { Category, Salon } from '@/types';
 import s from './Detail.module.css';
 
@@ -99,7 +99,7 @@ export default function SalonPage() {
           <div>
             <div className={s.badges}>
               {salon.categories.map((c) => <Badge key={c} tone="accent"><CategoryIcon category={c} size={13} strokeWidth={2} />{t(`cat.${c}` as TKey)}</Badge>)}
-              <Badge tone="dark" aria-label={`${t('salon.priceLevel')}: ${t(`filters.price.${salon.price_level}` as TKey)}`}>{priceLevelSymbol(salon.price_level)}</Badge>
+              <Badge tone="dark">{t('card.priceFrom', { price: formatPrice(salon.min_price) })}</Badge>
             </div>
             <h1>{salon.name}</h1>
             <div className={s.metaRow}>

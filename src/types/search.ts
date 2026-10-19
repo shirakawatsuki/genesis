@@ -15,6 +15,9 @@ export interface SearchFilters {
   district?: District;
   /** 1–3 */
   price_level?: number;
+  /** цена «от» (min_price, ₸) не ниже / не выше; при category — по услугам этой категории */
+  price_min?: number;
+  price_max?: number;
   /** минимальный рейтинг */
   rating_min?: number;
   /** есть свободное окно сегодня */

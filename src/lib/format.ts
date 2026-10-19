@@ -35,7 +35,6 @@ const KK_INTL = (() => {
     return false;
   }
 })();
-const numberLocale = () => (currentLang() === 'kk' && !KK_INTL ? 'ru-RU' : currentLocale());
 const kkManualDates = () => currentLang() === 'kk' && !KK_INTL;
 const kkMonth = (key: ISODate) => kkDict[`month.gen.${monthOf(key)}` as keyof typeof kkDict];
 const kkWeekday = (key: ISODate) => kkDict[`weekday.short.${weekdayOf(key)}` as keyof typeof kkDict];
@@ -45,13 +44,13 @@ const keyToDate = (key: ISODate) => {
   return new Date(Date.UTC(y, m - 1, d));
 };
 
-/** 15 000 ₸ (ru, kk) / 15,000 ₸ (en) */
+/** «15 000 ₸» на всех языках: тысячи через неразрывный пробел, знак ₸ после числа */
 export function formatPrice(n: number): string {
-  return `${nf(numberLocale()).format(n)} ₸`;
+  return `${formatNumber(n)} ₸`;
 }
 
 export function formatNumber(n: number): string {
-  return nf(numberLocale()).format(n);
+  return nf('ru-RU').format(n).replace(/\s/g, ' ');
 }
 
 export function formatDuration(min: number, t: T): string {
@@ -98,10 +97,6 @@ export function formatTime(iso: ISODateTime): string {
 export function formatSlot(iso: ISODateTime, t: T): string {
   const { date, minutes } = parseIso(iso);
   return `${formatDayLabel(date, t)}, ${minToHHMM(minutes)}`;
-}
-
-export function priceLevelSymbol(level: number): string {
-  return '₸'.repeat(level);
 }
 
 /** То же, но для середины фразы: «перенесена на завтра, 12:30» (в английском — без изменений) */

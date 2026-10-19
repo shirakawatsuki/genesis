@@ -109,7 +109,7 @@ legacy/salon.html  исходный одностраничный сайт
 |---|---|
 | `/` | редирект на `/{город}` (сохранённый или Алматы) |
 | `/:city` (`almaty` \| `astana`) | Главная города |
-| `/:city/catalog?category=&district=&price_level=&rating_min=&available_today=1&date=&kind=salon\|private&sort=&q=` | Каталог |
+| `/:city/catalog?category=&district=&price_min=&price_max=&rating_min=&available_today=1&date=&kind=salon\|private&sort=&q=` | Каталог |
 | `/:city/map?…те же параметры…` | Карта |
 | `/:city/salon/:id`, `/:city/master/:id` | Салон, мастер (если город в ссылке не совпадает — переключаем на город салона) |
 | `/:city/book?salon_id=&master_id=&service_id=&starts_at=` | Флоу записи (любые параметры можно опустить) |
@@ -231,7 +231,7 @@ class Service(BaseModel):
 | Метод | Путь | Параметры / тело | Ответ |
 |---|---|---|---|
 | GET | `/meta/cities` | — | `[{ id: "almaty" \| "astana", center: [lat, lng], zoom, radius_km }]` |
-| GET | `/search` | query: **`city`** (обязательный), `q`, `category`, `district`, `price_level` (1–3), `rating_min`, `available_today` (bool), `date` (YYYY-MM-DD — есть окно в этот день), `kind` (`salon`\|`private`), `sort` (`rating`\|`price_asc`\|`price_desc`\|`nearest_slot`\|`reviews`), `near_lat`, `near_lng`, `offset`, `limit` | `Paginated<SearchItem>` — салоны и частные мастера вместе, с `nearest_slot`, `min_price`, `distance_km` |
+| GET | `/search` | query: **`city`** (обязательный), `q`, `category`, `district`, `price_level` (1–3), `price_min` / `price_max` (₸, по цене «от»; при `category` — по услугам категории), `rating_min`, `available_today` (bool), `date` (YYYY-MM-DD — есть окно в этот день), `kind` (`salon`\|`private`), `sort` (`rating`\|`price_asc`\|`price_desc`\|`nearest_slot`\|`reviews`), `near_lat`, `near_lng`, `offset`, `limit` | `Paginated<SearchItem>` — салоны и частные мастера вместе, с `nearest_slot`, `min_price`, `distance_km` |
 | GET | `/salons` | query: **`city`**, `district`, `category` | `Paginated<Salon>` (у `Salon` есть поле `city`) |
 | GET | `/salons/{id}` | — | `{ salon: Salon, masters: Master[], services: Service[] }` · 404 |
 | GET | `/masters` | query: **`city`** (игнорируется, если передан `salon_id`), `salon_id`, `kind` (`private`\|`salon`), `category`, `sort=rating` | `Paginated<Master>` (у `Master` есть поле `city`) |

@@ -39,7 +39,7 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
     description: L('Собранная причёска для торжества с фиксацией на весь вечер.', 'Мерекеге арналған, кешке дейін сақталатын жиналған шаш үлгісі.', 'An updo for a special occasion that holds all evening.') },
 
   // ---------- Барбер ----------
-  { code: 'barber_cut', category: 'barber', duration_min: 45, price: 5000,
+  { code: 'barber_cut', category: 'barber', duration_min: 45, price: 5500,
     name: L('Мужская стрижка', 'Ерлер шаш қиюы', "Men's haircut"),
     description: L('Стрижка машинкой и ножницами, мытьё головы, укладка.', 'Машинкамен және қайшымен қию, бас жуу, сәндеу.', 'Clipper and scissor cut, wash and styling.') },
   { code: 'barber_combo', category: 'barber', duration_min: 75, price: 8000,
@@ -56,16 +56,16 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
     description: L('Бритьё опасной бритвой с распариванием и уходом.', 'Буландырып, күтіммен ұстарамен қырыну.', 'Straight-razor shave with hot towels and aftercare.') },
 
   // ---------- Ногти ----------
-  { code: 'nails_gel', category: 'nails', duration_min: 90, price: 8000,
+  { code: 'nails_gel', category: 'nails', duration_min: 90, price: 9000,
     name: L('Маникюр с покрытием гель-лак', 'Гель-лак жабынымен маникюр', 'Gel polish manicure'),
     description: L('Комбинированный маникюр, выравнивание, покрытие в один тон.', 'Аралас маникюр, тегістеу, бір реңкті жабын.', 'Combined manicure, levelling, single-colour gel.') },
-  { code: 'nails_basic', category: 'nails', duration_min: 45, price: 4500,
+  { code: 'nails_basic', category: 'nails', duration_min: 45, price: 6000,
     name: L('Маникюр без покрытия', 'Жабынсыз маникюр', 'Manicure, no polish'),
     description: L('Аппаратная или комбинированная обработка, масло для кутикулы.', 'Аппараттық немесе аралас өңдеу, кутикула майы.', 'E-file or combined treatment, cuticle oil.') },
   { code: 'nails_pedi', category: 'nails', duration_min: 90, price: 10000,
     name: L('Педикюр аппаратный', 'Аппараттық педикюр', 'E-file pedicure'),
     description: L('Обработка стоп и пальцев, покрытие по желанию.', 'Табан мен саусақтарды өңдеу, қалауыңызша жабын.', 'Feet and toes treatment, polish on request.') },
-  { code: 'nails_ext', category: 'nails', duration_min: 150, price: 15000,
+  { code: 'nails_ext', category: 'nails', duration_min: 150, price: 16000,
     name: L('Наращивание ногтей', 'Тырнақ ұзарту', 'Nail extensions'),
     description: L('Наращивание на формы, любая длина и форма.', 'Формаларға ұзарту, кез келген ұзындық пен пішін.', 'Extensions on forms, any length and shape.') },
   { code: 'nails_design', category: 'nails', duration_min: 120, price: 11000,
@@ -73,10 +73,10 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
     description: L('Гель-лак и дизайн на все ногти: френч, втирка, рисунок.', 'Гель-лак және барлық тырнаққа дизайн: френч, втирка, сурет.', 'Gel polish with art on all nails: French, chrome, hand-painted.') },
 
   // ---------- Брови и ресницы ----------
-  { code: 'brows_shape', category: 'brows', duration_min: 45, price: 5000,
+  { code: 'brows_shape', category: 'brows', duration_min: 45, price: 6000,
     name: L('Коррекция и окрашивание бровей', 'Қасты түзету және бояу', 'Brow shaping and tint'),
     description: L('Архитектура формы, окрашивание краской или хной.', 'Пішін архитектурасы, бояумен немесе хнамен бояу.', 'Brow mapping, tint or henna.') },
-  { code: 'brows_lami', category: 'brows', duration_min: 60, price: 8000,
+  { code: 'brows_lami', category: 'brows', duration_min: 60, price: 7000,
     name: L('Ламинирование бровей', 'Қасты ламинациялау', 'Brow lamination'),
     description: L('Долговременная укладка с окрашиванием и уходом.', 'Бояу мен күтімі бар ұзақ сәндеу.', 'Long-lasting brow styling with tint and care.') },
   { code: 'lash_lami', category: 'brows', duration_min: 60, price: 9000,

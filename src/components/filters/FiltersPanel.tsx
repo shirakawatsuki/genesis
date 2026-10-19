@@ -1,12 +1,13 @@
 import type { Category, District, SortKey } from '@/types';
-import type { UiFilters } from '@/lib/filters';
+
 import { useT, type TKey } from '@/i18n';
 import { Chip, Select, Switch } from '@/components/ui';
 import { api } from '@/api';
 import { useCity } from '@/hooks/useCity';
 import { CategoryIcon } from '@/components/icons';
 import { nextDays } from '@/lib/dates';
-import { formatDayLabel } from '@/lib/format';
+import { formatDayLabel, formatNumber, formatPrice } from '@/lib/format';
+import { PRICE_RANGES, type UiFilters } from '@/lib/filters';
 import s from './filters.module.css';
 
 interface Props {
@@ -74,11 +75,17 @@ export function FiltersPanel({ value: f, onChange, showSort, showDate = true, id
       <fieldset className={s.group}>
         <legend>{t('filters.price')}</legend>
         <div className={s.chips}>
-          {[1, 2, 3].map((p) => (
-            <Chip key={p} selected={f.price_level === p} onClick={() => onChange({ price_level: f.price_level === p ? undefined : p })} aria-label={t(`filters.price.${p}` as TKey)}>
-              <span aria-hidden="true">{'₸'.repeat(p)}</span> {t(`filters.price.${p}` as TKey)}
-            </Chip>
-          ))}
+          {PRICE_RANGES.map((r) => {
+            const on = f.price_min === r.min && f.price_max === r.max;
+            const label = r.min && r.max
+              ? `${formatNumber(r.min)}–${formatPrice(r.max)}`
+              : r.max ? t('filters.price.upTo', { price: formatPrice(r.max) }) : t('card.priceFrom', { price: formatPrice(r.min!) });
+            return (
+              <Chip key={r.id} selected={on} onClick={() => onChange(on ? { price_min: undefined, price_max: undefined } : { price_min: r.min, price_max: r.max })}>
+                {label}
+              </Chip>
+            );
+          })}
         </div>
       </fieldset>
 

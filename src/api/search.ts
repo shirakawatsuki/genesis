@@ -17,6 +17,12 @@ function haversineKm(a: [number, number], b: [number, number]) {
 function buildItems(city: City, category?: Category): SearchItem[] {
   const masters = db.masters().filter((m) => m.city === city);
   const services = db.services().filter((s) => s.is_active);
+  // «от X ₸» — по выбранной категории, если она задана
+  const minPrice = (own: typeof services, fallback?: number) => {
+    const list = category ? own.filter((x) => x.category === category) : own;
+    if (!list.length) return fallback ?? 0;
+    return Math.min(...list.map((x) => x.price));
+  };
   const salonItems: SearchItem[] = db.salons().filter((s) => s.city === city).map((s: Salon) => {
     const ms = masters.filter((m) => m.salon_id === s.id);
     return {
@@ -33,7 +39,7 @@ function buildItems(city: City, category?: Category): SearchItem[] {
       reviews_count: s.reviews_count,
       categories: s.categories,
       price_level: s.price_level,
-      min_price: s.min_price,
+      min_price: minPrice(services.filter((x) => x.salon_id === s.id), s.min_price),
       nearest_slot: db.nearestSlot(ms, category),
       home_visit: false,
       distance_km: null,
@@ -59,7 +65,7 @@ function buildItems(city: City, category?: Category): SearchItem[] {
         reviews_count: m.reviews_count,
         categories: m.categories,
         price_level: PRIVATE_PRICE_LEVEL[m.id] ?? 2,
-        min_price: own.length ? Math.min(...own.map((s) => s.price)) : 0,
+        min_price: minPrice(own),
         nearest_slot: db.nearestSlot([m], category),
         home_visit: m.home_visit,
         distance_km: null,
@@ -92,6 +98,8 @@ export const search = {
     if (f.district) items = items.filter((i) => i.district === f.district);
     if (f.kind) items = items.filter((i) => i.kind === f.kind);
     if (f.price_level) items = items.filter((i) => i.price_level === f.price_level);
+    if (f.price_min !== undefined) items = items.filter((i) => i.min_price >= f.price_min!);
+    if (f.price_max !== undefined) items = items.filter((i) => i.min_price <= f.price_max!);
     if (f.rating_min) items = items.filter((i) => i.rating >= f.rating_min!);
     if (f.available_today) items = items.filter((i) => i.nearest_slot?.starts_at.startsWith(today));
     if (f.date) {
