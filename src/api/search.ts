@@ -3,7 +3,7 @@ import { PRIVATE_PRICE_LEVEL } from '@/data';
 import { db } from './db';
 import { delay } from './client';
 import { addDays, todayKey, weekdayOf } from '@/lib/dates';
-import { allLangs } from '@/lib/locale';
+import { allLangs, localize } from '@/lib/locale';
 
 function haversineKm(a: [number, number], b: [number, number]) {
   const R = 6371;
@@ -29,7 +29,7 @@ function buildItems(city: City, category?: Category): SearchItem[] {
       kind: 'salon',
       id: s.id,
       name: s.name,
-      subtitle: s.description,
+      subtitle: localize(s.description),
       city: s.city,
       district: s.district,
       address: s.address,
@@ -55,7 +55,7 @@ function buildItems(city: City, category?: Category): SearchItem[] {
         kind: 'private',
         id: m.id,
         name: m.name,
-        subtitle: m.bio,
+        subtitle: localize(m.bio),
         city: m.city,
         district: m.district!,
         address: m.address ?? '',

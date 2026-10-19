@@ -3,6 +3,7 @@ import { uuid } from './ids';
 import { SALONS_SEED } from './salons';
 import { MASTERS } from './masters';
 import { seeded, pick } from '@/lib/rand';
+import { text } from './l10n';
 import { addDays, todayKey, toIso } from '@/lib/dates';
 
 /** Все отзывы и авторы вымышленные. */
@@ -46,7 +47,7 @@ function build(): Review[] {
       let k = Math.floor(rnd() * SALON_TEXTS.length);
       while (used.has(k)) k = (k + 1) % SALON_TEXTS.length;
       used.add(k);
-      const [rating, text] = SALON_TEXTS[k];
+      const [rating, body] = SALON_TEXTS[k];
       const male = s.categories.includes('barber');
       out.push({
         id: uuid('d', ++n),
@@ -54,7 +55,7 @@ function build(): Review[] {
         target_id: s.id,
         author: pick(rnd, male ? AUTHORS_M : AUTHORS_F),
         rating,
-        text,
+        text: text(body),
         created_at: toIso(addDays(today, -(2 + i * 9 + Math.floor(rnd() * 6))), 600 + Math.floor(rnd() * 600)),
         service_name: null,
       });
@@ -66,7 +67,7 @@ function build(): Review[] {
     const count = 2 + Math.floor(rnd() * 3);
     const start = Math.floor(rnd() * texts.length);
     for (let i = 0; i < Math.min(count, texts.length); i++) {
-      const [rating, text] = texts[(start + i) % texts.length];
+      const [rating, body] = texts[(start + i) % texts.length];
       const male = m.categories[0] === 'barber';
       out.push({
         id: uuid('d', ++n),
@@ -74,7 +75,7 @@ function build(): Review[] {
         target_id: m.id,
         author: pick(rnd, male ? AUTHORS_M : AUTHORS_F),
         rating,
-        text,
+        text: text(body),
         created_at: toIso(addDays(today, -(1 + i * 11 + Math.floor(rnd() * 8))), 600 + Math.floor(rnd() * 600)),
         service_name: null,
       });

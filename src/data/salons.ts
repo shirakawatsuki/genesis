@@ -1,7 +1,7 @@
 import type { Photo, Salon, WeeklyHours } from '@/types';
 import { seedPrepayPolicy } from './prepay';
 import { uuid } from './ids';
-import { AMENITIES, CAPTIONS, tr } from './l10n';
+import { AMENITIES, CAPTIONS, text, tr } from './l10n';
 
 /** Все салоны вымышленные. Адреса — реальные улицы, номера домов условные. */
 
@@ -53,7 +53,7 @@ export const SALON_IDS = {
   nailriot: uuid('a', 303),
 } as const;
 
-type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities' | 'prepay_policy'> & { amenities: string[] };
+type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities' | 'prepay_policy' | 'description'> & { amenities: string[]; description: string };
 
 const SALONS_RAW: SalonSeed[] = [
   {
@@ -488,5 +488,6 @@ const SALONS_RAW: SalonSeed[] = [
 export const SALONS_SEED: Array<Omit<Salon, 'min_price' | 'masters_count'>> = SALONS_RAW.map((x) => ({
   ...x,
   amenities: x.amenities.map((a) => tr(AMENITIES, a, 'удобства')),
+  description: text(x.description),
   prepay_policy: seedPrepayPolicy(x.price_level, x.categories.some((c) => c === 'tattoo' || c === 'piercing')),
 }));

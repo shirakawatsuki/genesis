@@ -1,3 +1,4 @@
+import { dataAddress, dataName } from '@/lib/translit';
 import type { BookingExpanded, Category, City, Lang } from '@/types';
 import { api, FREE_CANCEL_HOURS, FREE_RESCHEDULES, toApiError, type AgentOption } from '@/api';
 import { DEMO_SALON_ID } from '@/api/business';
@@ -102,8 +103,8 @@ function optionCard(o: AgentOption, lang: Lang): ChatCard {
   const ref: CardRef = { master_id: o.master.id, salon_id: o.salon?.id ?? null, service_id: o.service.id, starts_at: o.starts_at, city: o.master.city };
   return {
     id: `${o.master.id}-${o.starts_at}`,
-    title: o.salon?.name ?? o.master.name,
-    sub: `${loc(o.service.name, lang)} · ${o.master.name}`,
+    title: N(o.salon?.name ?? o.master.name, lang),
+    sub: `${loc(o.service.name, lang)} · ${N(o.master.name, lang)}`,
     meta: o.district ? D[lang][`district.${o.district}`] : undefined,
     price: price(o.price),
     when: fmtWhen(o.starts_at, lang),
@@ -114,6 +115,8 @@ function optionCard(o: AgentOption, lang: Lang): ChatCard {
 }
 
 const bookHref = (r: CardRef) => `/${r.city}/book?${r.salon_id ? `salon_id=${r.salon_id}&` : ''}master_id=${r.master_id}&service_id=${r.service_id}&starts_at=${encodeURIComponent(r.starts_at)}`;
+/** имена и адреса — на языке ответа (латиница в английском) */
+const N = (name: string, lang: Lang) => dataName(name, lang);
 const contactBtn = (lang: Lang, salonId?: string | null): ChatButton => ({ label: at(lang, 'btn.contact'), action: { t: 'contact', salonId } });
 
 /** Коды услуг: запрошенная и похожие — для честной альтернативы */
@@ -146,7 +149,7 @@ async function bookFlow(p: Parsed, ctx: Ctx, lang: Lang): Promise<Reply> {
     return { draft, msg: msg(lang, draft, { buttons: [contactBtn(lang)] }) };
   }
   const cards = opts.map((o) => optionCard(o, lang));
-  const what = opts.map((o) => `${o.salon?.name ?? o.master.name} — ${fmtWhen(o.starts_at, lang)}, ${price(o.price)}`).join('; ');
+  const what = opts.map((o) => `${N(o.salon?.name ?? o.master.name, lang)} — ${fmtWhen(o.starts_at, lang)}, ${price(o.price)}`).join('; ');
   const draft = relaxed.length ? at(lang, 'optionsRelaxed', { alt: what }) : at(lang, 'options', { what });
   const salonIds = [...new Set(opts.map((o) => o.salon?.id).filter((x): x is string => !!x))];
   return { draft, msg: msg(lang, draft, { cards, salonId: opts[0].salon?.id ?? null, salonIds }) };
@@ -175,7 +178,7 @@ async function freeTodayFlow(ctx: Ctx, lang: Lang): Promise<Reply> {
   }
   const cards: ChatCard[] = items.map((i) => ({
     id: i.id,
-    title: i.name,
+    title: N(i.name, lang),
     sub: i.categories.slice(0, 2).map((c) => D[lang][`cat.${c}`]).join(' · '),
     meta: D[lang][`district.${i.district}`],
     price: `${lang === 'en' ? 'from' : lang === 'kk' ? '' : 'от'} ${price(i.min_price)}`.trim(),
@@ -197,7 +200,7 @@ function bookingCard(b: BookingExpanded, lang: Lang, action: ChatAction, label: 
   return {
     id: b.id,
     title: loc(b.service.name, lang),
-    sub: `${b.salon?.name ?? b.master.name} · ${b.master.name}`,
+    sub: `${N(b.salon?.name ?? b.master.name, lang)} · ${N(b.master.name, lang)}`,
     when: fmtWhen(b.starts_at, lang),
     price: price(b.price),
     cover: { theme: b.service.category, seed: b.salon?.id ?? b.master.id },
@@ -218,8 +221,8 @@ async function reschedFlow(lang: Lang, bookingId?: string): Promise<Reply> {
     return { draft: d, msg: msg(lang, d, { buttons: [{ label: at(lang, 'btn.cancelBooking'), action: { t: 'cancelPick', bookingId: b.id } }, contactBtn(lang, b.salon_id)], salonId: b.salon_id }) };
   }
   const slots = await api.agent.masterSlots(b.master.id, b.service.id, b.id);
-  if (!slots.length) { const d = at(lang, 'reschedNoSlots', { master: b.master.name }); return { draft: d, msg: msg(lang, d, { buttons: [contactBtn(lang, b.salon_id)] }) }; }
-  const d = at(lang, 'reschedSlots', { master: b.master.name });
+  if (!slots.length) { const d = at(lang, 'reschedNoSlots', { master: N(b.master.name, lang) }); return { draft: d, msg: msg(lang, d, { buttons: [contactBtn(lang, b.salon_id)] }) }; }
+  const d = at(lang, 'reschedSlots', { master: N(b.master.name, lang) });
   return { draft: d, msg: msg(lang, d, { buttons: slots.map((s) => ({ label: fmtWhen(s, lang), action: { t: 'reschedSlot', bookingId: b.id, startsAt: s } })), salonId: b.salon_id }) };
 }
 
@@ -264,19 +267,21 @@ async function eventFlow(p: Parsed, ctx: Ctx, lang: Lang): Promise<Reply> {
 async function salonInfo(_p: Parsed, text: string, ctx: Ctx, lang: Lang): Promise<Reply> {
   const all = (await api.salons.list({})).items;
   const lower = text.toLowerCase();
-  const s = all.find((x) => lower.includes(x.name.toLowerCase()) || x.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3).some((w) => lower.includes(w))) ?? all.find((x) => x.id === ctx.pageSalonId);
+  // название могут написать кириллицей или латиницей
+  const hit = (name: string) => lower.includes(name.toLowerCase()) || name.toLowerCase().split(/\s+/).filter((w) => w.length > 3).some((w) => lower.includes(w));
+  const s = all.find((x) => hit(x.name) || hit(N(x.name, 'en'))) ?? all.find((x) => x.id === ctx.pageSalonId);
   if (!s) {
     // уточняем одним вопросом и сразу предлагаем салоны из последних вариантов
     const ask = loc({ ru: 'адрес и цены', kk: 'мекенжайы мен бағасы', en: 'address and prices' }, lang);
     const recent = (ctx.recentSalonIds ?? []).map((id) => all.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
     const d = at(lang, 'salonWhich');
-    return { draft: d, msg: msg(lang, d, { buttons: recent.map((x) => ({ label: x.name, action: { t: 'send', text: `${x.name}: ${ask}` } })) }) };
+    return { draft: d, msg: msg(lang, d, { buttons: recent.map((x) => ({ label: N(x.name, lang), action: { t: 'send', text: `${N(x.name, lang)}: ${ask}` } })) }) };
   }
   const det = await api.salons.get(s.id);
   const wd = String(weekdayOf(todayKey())) as keyof typeof s.working_hours;
   const h = s.working_hours[wd];
   const prices = [...det.services].sort((a, b) => a.price - b.price).slice(0, 3).map((x) => `${loc(x.name, lang).toLowerCase()} — ${price(x.price)}`).join(', ');
-  const d = at(lang, 'salonInfo', { salon: s.name, address: s.address, hours: h ? at(lang, 'salonHours', { from: h.start, to: h.end }) : at(lang, 'salonClosed'), prices });
+  const d = at(lang, 'salonInfo', { salon: N(s.name, lang), address: dataAddress(s.address, lang), hours: h ? at(lang, 'salonHours', { from: h.start, to: h.end }) : at(lang, 'salonClosed'), prices });
   return {
     draft: d,
     msg: msg(lang, d, {
@@ -297,8 +302,8 @@ async function photoFlow(image: string, ctx: Ctx, lang: Lang): Promise<Reply> {
     if (!r.recognized || !res.items.length) { const d = at(lang, 'photoNone'); return { draft: d, msg: msg(lang, d, { buttons: [{ label: at(lang, 'btn.open'), action: { t: 'navigate', href: `/${ctx.city}/photo-search` } }] }) }; }
     const cards: ChatCard[] = res.items.slice(0, 3).map((x) => ({
       id: x.master.id,
-      title: x.salon?.name ?? x.master.name,
-      sub: `${x.master.name} · ${loc(x.master.role, lang)}`,
+      title: N(x.salon?.name ?? x.master.name, lang),
+      sub: `${N(x.master.name, lang)} · ${loc(x.master.role, lang)}`,
       meta: x.district ? D[lang][`district.${x.district}`] : undefined,
       price: `${lang === 'en' ? 'from' : lang === 'kk' ? '' : 'от'} ${price(x.min_price)}`.trim(),
       when: x.nearest_slot ? fmtWhen(x.nearest_slot.starts_at, lang) : undefined,
@@ -321,7 +326,7 @@ async function contactFlow(lang: Lang, salonId?: string | null): Promise<Reply> 
   if (salonId) {
     const s = (await api.salons.list({})).items.find((x) => x.id === salonId);
     if (s) {
-      const d = at(lang, 'contact', { salon: s.name, phone: displayPhone(s.phone) });
+      const d = at(lang, 'contact', { salon: N(s.name, lang), phone: displayPhone(s.phone) });
       return { draft: d, msg: msg(lang, d, { buttons: [{ label: at(lang, 'btn.call'), action: { t: 'link', href: `tel:${s.phone}` }, primary: true }, { label: at(lang, 'btn.whatsapp'), action: { t: 'link', href: `https://wa.me/${s.phone.replace(/\D/g, '')}` } }], salonId }) };
     }
   }
@@ -371,7 +376,7 @@ async function masterFlow(p: Parsed, text: string, lang: Lang, image?: string): 
       wins = await api.agent.freeWindows(DEMO_SALON_ID, day);
     }
     if (!wins.length) { const d = at(lang, 'emptyNone'); return { draft: d, msg: msg(lang, d) }; }
-    const list = wins.map((w) => `${w.master.name.split(' ')[0]} — ${w.starts_at.map((s) => minToHHMM(parseIso(s).minutes)).join(', ')}`).join('; ');
+    const list = wins.map((w) => `${N(w.master.name, lang).split(' ')[0]} — ${w.starts_at.map((s) => minToHHMM(parseIso(s).minutes)).join(', ')}`).join('; ');
     const dayLabel = fmtWhen(`${day}T00:00:00+05:00`, lang).replace(/\s*(в|at)?\s*00:00$/, '').replace(/,\s*00:00$/, '');
     const d = at(lang, 'empty', { day: dayLabel, list });
     const first = wins[0];

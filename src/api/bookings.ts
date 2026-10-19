@@ -2,6 +2,7 @@ import type { Booking, BookingCreate, BookingExpanded, BookingStatus, Paginated,
 import { DEMO_CLIENT } from '@/data';
 import { db } from './db';
 import { delay, fail } from './client';
+import { dataName } from '@/lib/translit';
 import { isoToMs, nowIso, parseIso } from '@/lib/dates';
 import { normalizePhone, validateKzPhone } from '@/lib/phone';
 import { storage } from '@/lib/storage';
@@ -166,7 +167,7 @@ export const bookings = {
   },
 
   /** Демо-клиент, чьи записи видны в кабинете сразу */
-  demoClient: () => DEMO_CLIENT,
+  demoClient: () => ({ ...DEMO_CLIENT, name: dataName(DEMO_CLIENT.name) }),
 
   /** Профиль клиента на устройстве — чтобы не вводить имя и телефон заново */
   profile(): { name: string; phone: string } | null {

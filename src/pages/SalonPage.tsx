@@ -164,7 +164,7 @@ export default function SalonPage() {
 
             <section id="about" aria-labelledby="h-about">
               <h2 id="h-about">{t('salon.about')}</h2>
-              <p className={s.desc}>{salon.description}</p>
+              <p className={s.desc}>{l(salon.description)}</p>
             </section>
           </div>
 

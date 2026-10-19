@@ -1,0 +1,626 @@
+{
+ "Сложные окрашивания и блонд без желтизны. Обучалась в Милане, ведёт курсы для колористов.": {
+  "kk": "Күрделі бояу және сарғыштанусыз блонд. Миланда оқыған, колористерге арналған курстар жүргізеді.",
+  "en": "Complex colouring and blonde with no brassiness. She trained in Milan and runs courses for colourists."
+ },
+ "Женские и мужские стрижки, короткие формы, пикси. Подбирает стрижку под тип волос и образ жизни.": {
+  "kk": "Әйелдер мен ерлер шашын қию, қысқа пішіндер, пикси. Шаш түрі мен өмір салтына сай шаш үлгісін таңдайды.",
+  "en": "Women's and men's haircuts, short styles, pixie cuts. Chooses a cut to suit your hair type and lifestyle."
+ },
+ "Свадебные и вечерние образы, съёмочный макияж. Работает с азиатским типом век.": {
+  "kk": "Үйлену тойы мен кешкі образдар, түсірілімге арналған макияж. Азиялық қабақ пішінімен жұмыс істейді.",
+  "en": "Bridal and evening looks, makeup for shoots. Experienced with Asian eye shapes."
+ },
+ "Медицинское образование, работает с проблемной и чувствительной кожей. Чистки без боли и покраснений.": {
+  "kk": "Медициналық білімі бар, проблемалы және сезімтал терімен жұмыс істейді. Ауыртпайтын әрі қызартпайтын тазалау.",
+  "en": "Medically trained; works with problem and sensitive skin. Facial cleansing without pain or redness."
+ },
+ "Вечерние и свадебные причёски, локоны и голливудская волна.": {
+  "kk": "Кешкі және үйлену тойына арналған шаш үлгілері, бұйралар мен голливудтық толқын.",
+  "en": "Evening and bridal hairstyles, curls and Hollywood waves."
+ },
+ "Владелица салона. Аппаратный маникюр и сложный дизайн, более 4000 работ.": {
+  "kk": "Салон иесі. Аппараттық маникюр және күрделі дизайн, 4000-нан астам жұмыс.",
+  "en": "Salon owner. Machine manicure and intricate nail art, over 4000 sets done."
+ },
+ "Архитектура бровей и ламинирование. Обучалась у топ-мастеров Сеула.": {
+  "kk": "Қас архитектурасы және ламинациялау. Сеулдің үздік шеберлерінен оқыған.",
+  "en": "Brow architecture and lamination. She trained under top artists in Seoul."
+ },
+ "Дневной и вечерний макияж, коррекция бровей. По выходным — выездные свадебные сборы.": {
+  "kk": "Күндізгі және кешкі макияж, қас түзету. Демалыс күндері — үйлену тойына барып дайындау.",
+  "en": "Day and evening makeup, brow shaping. At weekends — on-location bridal prep."
+ },
+ "Фейды и текстурные стрижки. Работал в Дубае, призёр городского баттла барберов.": {
+  "kk": "Фейдтер мен текстуралық шаш қию. Дубайда жұмыс істеген, қалалық барберлер баттлының жүлдегері.",
+  "en": "Fades and textured cuts. He worked in Dubai and placed at the city barber battle."
+ },
+ "Классика и кроп, аккуратные детские стрижки.": {
+  "kk": "Классика мен кроп, ұқыпты балалар шаш қиюы.",
+  "en": "Classic cuts and crops, neat children's haircuts."
+ },
+ "Борода — его специализация. Королевское бритьё с горячим полотенцем.": {
+  "kk": "Сақал — оның мамандығы. Ыстық сүлгімен корольдік қырыну.",
+  "en": "Beards are his speciality. Royal shave with a hot towel."
+ },
+ "Укрепление и выравнивание, нюдовые покрытия.": {
+  "kk": "Тырнақты нығайту және тегістеу, нюд жабындар.",
+  "en": "Nail strengthening and levelling, nude finishes."
+ },
+ "Медицинский и аппаратный педикюр, работа с проблемными стопами.": {
+  "kk": "Медициналық және аппараттық педикюр, проблемалы табанмен жұмыс.",
+  "en": "Medical and machine pedicure, care for problem feet."
+ },
+ "Натуральные пушистые брови, ламинирование без «эффекта клея».": {
+  "kk": "Табиғи үлпілдек қастар, «желім әсерінсіз» ламинациялау.",
+  "en": "Natural fluffy brows, lamination without the “glued-down” look."
+ },
+ "Наращивание ресниц 2D и экспресс-макияж.": {
+  "kk": "Кірпікті 2D ұзарту және экспресс-макияж.",
+  "en": "2D lash extensions and express makeup."
+ },
+ "Уходовые программы и пилинги, домашний уход по типу кожи.": {
+  "kk": "Күтім бағдарламалары мен пилингтер, тері түріне қарай үй күтімі.",
+  "en": "Skincare programmes and peels, home-care routines for your skin type."
+ },
+ "Шугаринг и воск, в том числе для мужчин.": {
+  "kk": "Шугаринг және балауызбен депиляция, соның ішінде ерлерге де.",
+  "en": "Sugaring and waxing, including for men."
+ },
+ "Стрижки для всей семьи и окрашивание седины.": {
+  "kk": "Бүкіл отбасына арналған шаш қию және ақ шашты бояу.",
+  "en": "Haircuts for the whole family and grey coverage."
+ },
+ "Балаяж и мелирование по доступной цене.": {
+  "kk": "Қолжетімді бағадағы балаяж және мелирлеу.",
+  "en": "Balayage and highlights at an affordable price."
+ },
+ "Молодой мастер, быстрые стрижки и укладки.": {
+  "kk": "Жас шебер, жылдам шаш қию және сәндеу.",
+  "en": "Young stylist; quick haircuts and styling."
+ },
+ "Минималистичный дизайн, френч и втирки.": {
+  "kk": "Минималистік дизайн, френч және втиркалар.",
+  "en": "Minimalist nail art, French tips and chrome powders."
+ },
+ "Наращивание ресниц и ламинирование.": {
+  "kk": "Кірпік ұзарту және ламинациялау.",
+  "en": "Lash extensions and lamination."
+ },
+ "Стрижки и окрашивание, укладки на выпускные.": {
+  "kk": "Шаш қию және бояу, бітіру кешіне арналған шаш сәндеу.",
+  "en": "Haircuts and colouring, styling for graduation parties."
+ },
+ "Гель-лак и педикюр, аккуратная работа с кутикулой.": {
+  "kk": "Гель-лак және педикюр, кутикуламен ұқыпты жұмыс.",
+  "en": "Gel polish and pedicures, careful cuticle work."
+ },
+ "Шугаринг всех зон, щадящая техника.": {
+  "kk": "Барлық аймақтарға шугаринг, теріні аялайтын әдіс.",
+  "en": "Sugaring for all areas, gentle low-pain technique."
+ },
+ "Свадебные образы под ключ: окрашивание, уход и причёска к торжеству.": {
+  "kk": "Үйлену тойына арналған толық образ: бояу, күтім және салтанатқа шаш үлгісі.",
+  "en": "Complete bridal packages: colouring, hair care and styling for the big day."
+ },
+ "Свадебный и вечерний макияж, работает со съёмочными командами.": {
+  "kk": "Үйлену тойы мен кешкі макияж, түсірілім топтарымен жұмыс істейді.",
+  "en": "Bridal and evening makeup; works with film and photo crews."
+ },
+ "Подготовка кожи к событию: чистка, пилинг и массаж за 3–5 дней до торжества.": {
+  "kk": "Теріні іс-шараға дайындау: салтанаттан 3–5 күн бұрын тазалау, пилинг және массаж.",
+  "en": "Skin prep for your event: cleansing, peel and massage 3–5 days before the big day."
+ },
+ "Женские стрижки и вечерние причёски.": {
+  "kk": "Әйелдер шаш қиюы және кешкі шаш үлгілері.",
+  "en": "Women's haircuts and evening hairstyles."
+ },
+ "Фейды любой сложности за 40 минут.": {
+  "kk": "Кез келген күрделіліктегі фейдтер 40 минутта.",
+  "en": "Fades of any complexity in 40 minutes."
+ },
+ "Стрижки и оформление бороды, работает до позднего вечера.": {
+  "kk": "Шаш қию және сақалды пішіндеу, кешкі мезгілге дейін жұмыс істейді.",
+  "en": "Haircuts and beard shaping; works late into the evening."
+ },
+ "Принимаю в домашней студии в Орбите или выезжаю к вам. Стерильно, одноразовые пилки, сухожар.": {
+  "kk": "Орбитадағы үй студиясында қабылдаймын немесе өзіңізге барамын. Стерильді, бір реттік егеуіштер, құрғақ ыстық шкаф.",
+  "en": "I see clients in my home studio in Orbita or come to you. Sterile tools, single-use files, dry-heat steriliser."
+ },
+ "Частный барбер-кабинет в центре. Один клиент — одно кресло, без очереди.": {
+  "kk": "Орталықтағы жеке барбер-кабинет. Бір клиент — бір кресло, кезексіз.",
+  "en": "Private barber room in the city centre. One client, one chair — no queue."
+ },
+ "Выездные свадебные и вечерние сборы по всему Алматы. Макияж и причёска за один визит.": {
+  "kk": "Бүкіл Алматы бойынша үйлену тойы мен кешкі шараларға барып дайындау. Макияж бен шаш үлгісі бір келуде.",
+  "en": "Mobile bridal and evening styling anywhere in Almaty. Makeup and hair in one visit."
+ },
+ "Брови и ресницы в уютном кабинете в Аксае. Скидка студентам при записи через Genesis.": {
+  "kk": "Ақсайдағы жайлы кабинетте қас пен кірпік. Genesis арқылы жазылған студенттерге жеңілдік.",
+  "en": "Brows and lashes in a cosy studio in Aksai. Student discount when booking via Genesis."
+ },
+ "Окрашивание на дому у клиента или в арендованном кресле. Работаю с блондом и седыми волосами.": {
+  "kk": "Клиенттің үйінде немесе жалға алынған креслода шаш бояу. Блондпен және ақ шашпен жұмыс істеймін.",
+  "en": "Colouring at your home or in a rented chair. I work with blonde and grey hair."
+ },
+ "Шугаринг и уход за лицом в кабинете в Шаныраке.": {
+  "kk": "Шаңырақтағы кабинетте шугаринг және бет күтімі.",
+  "en": "Sugaring and facials in a studio in Shanyrak."
+ },
+ "Блонд, балаяж и сложные переходы. Подбирает оттенок под деловой дресс-код.": {
+  "kk": "Блонд, балаяж және күрделі түс ауысулары. Іскерлік дресс-кодқа сай реңк таңдайды.",
+  "en": "Blonde, balayage and complex colour blends. Picks shades to suit a business dress code."
+ },
+ "Женские и мужские стрижки, короткие формы и укладки.": {
+  "kk": "Әйелдер мен ерлер шашын қию, қысқа пішіндер және сәндеу.",
+  "en": "Women's and men's haircuts, short cuts and styling."
+ },
+ "Вечерние и свадебные образы, макияж для съёмок и конференций.": {
+  "kk": "Кешкі және үйлену тойы образдары, түсірілім мен конференцияларға арналған макияж.",
+  "en": "Evening and bridal looks, makeup for shoots and conferences."
+ },
+ "Чистки, пилинги и массаж. Медицинское образование, работа с куперозом.": {
+  "kk": "Тазалау, пилингтер және массаж. Медициналық білімі бар, купероспен жұмыс істейді.",
+  "en": "Cleansing, peels and massage. Medically trained; treats couperose."
+ },
+ "Аккуратный гель-лак и укрепление, нюдовые оттенки.": {
+  "kk": "Ұқыпты гель-лак және нығайту, нюд реңктер.",
+  "en": "Neat gel polish and strengthening, nude shades."
+ },
+ "Аппаратный педикюр, работа с проблемными стопами.": {
+  "kk": "Аппараттық педикюр, проблемалы табанмен жұмыс.",
+  "en": "Machine pedicure, care for problem feet."
+ },
+ "Фейды и текстура, оформление бороды. Ведёт обучение для новых барберов.": {
+  "kk": "Фейдтер мен текстура, сақалды пішіндеу. Жаңа барберлерді оқытады.",
+  "en": "Fades and texture, beard shaping. Trains new barbers."
+ },
+ "Кроп, классика и детские стрижки.": {
+  "kk": "Кроп, классика және балалар шаш қиюы.",
+  "en": "Crops, classic cuts and children's haircuts."
+ },
+ "Борода и королевское бритьё горячим полотенцем.": {
+  "kk": "Сақал және ыстық сүлгімен корольдік қырыну.",
+  "en": "Beards and royal hot-towel shaves."
+ },
+ "Натуральные брови, ламинирование и окрашивание хной.": {
+  "kk": "Табиғи қастар, ламинациялау және хнамен бояу.",
+  "en": "Natural brows, lamination and henna tinting."
+ },
+ "Наращивание ресниц и дневной макияж.": {
+  "kk": "Кірпік ұзарту және күндізгі макияж.",
+  "en": "Lash extensions and day makeup."
+ },
+ "Балаяж и мелирование, восстановление после осветления.": {
+  "kk": "Балаяж және мелирлеу, ағартудан кейін шашты қалпына келтіру.",
+  "en": "Balayage and highlights, repair after lightening."
+ },
+ "Быстрые стрижки и укладки, детские стрижки по выходным.": {
+  "kk": "Жылдам шаш қию және сәндеу, демалыс күндері балалар шашын қию.",
+  "en": "Quick haircuts and styling, children's cuts at weekends."
+ },
+ "Уходовые программы и пилинги по типу кожи.": {
+  "kk": "Тері түріне қарай күтім бағдарламалары мен пилингтер.",
+  "en": "Skincare programmes and peels tailored to your skin type."
+ },
+ "Шугаринг и воск, щадящая техника для чувствительной кожи.": {
+  "kk": "Шугаринг және балауызбен депиляция, сезімтал теріге арналған аялайтын әдіс.",
+  "en": "Sugaring and waxing, gentle technique for sensitive skin."
+ },
+ "Френч, втирки и минималистичный дизайн.": {
+  "kk": "Френч, втиркалар және минималистік дизайн.",
+  "en": "French tips, chrome powders and minimalist nail art."
+ },
+ "Наращивание и ламинирование ресниц, коррекция бровей.": {
+  "kk": "Кірпік ұзарту және ламинациялау, қас түзету.",
+  "en": "Lash extensions and lamination, brow shaping."
+ },
+ "Стрижки и борода, работает до позднего вечера.": {
+  "kk": "Шаш қию және сақал, кешкі мезгілге дейін жұмыс істейді.",
+  "en": "Haircuts and beards; works late into the evening."
+ },
+ "Стрижки и окрашивание, укладки на праздники.": {
+  "kk": "Шаш қию және бояу, мерекелерге арналған шаш сәндеу.",
+  "en": "Haircuts and colouring, styling for special occasions."
+ },
+ "Шугаринг всех зон, мягкая техника.": {
+  "kk": "Барлық аймақтарға шугаринг, жұмсақ әдіс.",
+  "en": "Sugaring for all areas, gentle technique."
+ },
+ "Домашняя студия на левом берегу или выезд к вам. Стерилизация в сухожаре, одноразовые пилки.": {
+  "kk": "Сол жағалаудағы үй студиясы немесе өзіңізге барамын. Құрғақ ыстықпен стерилизациялау, бір реттік егеуіштер.",
+  "en": "Home studio on the Left Bank, or I come to you. Dry-heat sterilisation, single-use files."
+ },
+ "Частный кабинет в Сарыарке. Одно кресло — без очереди и спешки.": {
+  "kk": "Сарыарқадағы жеке кабинет. Бір кресло — кезексіз әрі асығыссыз.",
+  "en": "Private studio in Saryarka. One chair — no queue, no rush."
+ },
+ "Выездные свадебные сборы по Астане: макияж и причёска за один визит.": {
+  "kk": "Астана бойынша үйлену тойына барып дайындау: макияж бен шаш үлгісі бір келуде.",
+  "en": "Mobile bridal styling across Astana: makeup and hair in one visit."
+ },
+ "Брови и ресницы в уютном кабинете, мягкие натуральные формы.": {
+  "kk": "Жайлы кабинетте қас пен кірпік, жұмсақ табиғи пішіндер.",
+  "en": "Brows and lashes in a cosy studio, soft natural shapes."
+ },
+ "Окрашивание у вас дома или в арендованном кресле. Блонд и седые волосы.": {
+  "kk": "Сіздің үйіңізде немесе жалға алынған креслода шаш бояу. Блонд және ақ шаш.",
+  "en": "Colouring at your home or in a rented chair. Blonde and grey hair."
+ },
+ "Графика и блэкворк, крупные проекты на рукав и спину.": {
+  "kk": "Графика және блэкворк, жеңге және арқаға арналған ірі жобалар.",
+  "en": "Graphic and blackwork tattoos, large sleeve and back pieces."
+ },
+ "Тонкие линии, леттеринг и мини-тату. Подберёт шрифт и размер.": {
+  "kk": "Жіңішке сызықтар, леттеринг және мини-тату. Қаріп пен өлшемін таңдап береді.",
+  "en": "Fine line, lettering and mini tattoos. Will help you choose the font and size."
+ },
+ "Проколы иглой, только имплант-титан. Подробно объясняет уход.": {
+  "kk": "Инемен тесу, тек имплант-титан. Күтім жайын егжей-тегжейлі түсіндіреді.",
+  "en": "Needle piercing, implant-grade titanium only. Explains aftercare in detail."
+ },
+ "Чёрно-серый реализм и портреты. Призёр международных тату-конвенций.": {
+  "kk": "Қара-сұр реализм және портреттер. Халықаралық тату-конвенциялардың жүлдегері.",
+  "en": "Black-and-grey realism and portraits. Award winner at international tattoo conventions."
+ },
+ "Блэкворк и орнаменты, работа с перекрытиями.": {
+  "kk": "Блэкворк және ою-өрнектер, ескі татуды жабу жұмыстары.",
+  "en": "Blackwork and ornamental designs, cover-up work."
+ },
+ "Микротату, флора и тонкие линии. Аккуратно и почти безболезненно.": {
+  "kk": "Микротату, флора және жіңішке сызықтар. Ұқыпты әрі ауыртпайтын дерлік.",
+  "en": "Micro tattoos, florals and fine line. Neat and almost painless."
+ },
+ "Леттеринг и минимализм, шрифты на латинице, кириллице и казахском.": {
+  "kk": "Леттеринг және минимализм, латын, кирилл және қазақ әліпбиіндегі қаріптер.",
+  "en": "Lettering and minimalism, fonts in Latin, Cyrillic and Kazakh."
+ },
+ "Олдскул и традишнл, флеш-эскизы на любой вкус.": {
+  "kk": "Олдскул және традишнл, кез келген талғамға арналған флеш-эскиздер.",
+  "en": "Old school and traditional, flash designs for every taste."
+ },
+ "Казахский орнамент, этника и дотворк.": {
+  "kk": "Қазақ ою-өрнегі, этника және дотворк.",
+  "en": "Kazakh ornament, ethnic designs and dotwork."
+ },
+ "Мини-тату и леттеринг, первая татуировка без стресса.": {
+  "kk": "Мини-тату және леттеринг, алғашқы татуировка — күйзеліссіз.",
+  "en": "Mini tattoos and lettering — your first tattoo, stress-free."
+ },
+ "Проколы иглой, украшения из титана и золота 585.": {
+  "kk": "Инемен тесу, титан мен 585 сынамы алтыннан жасалған әшекейлер.",
+  "en": "Needle piercing, titanium and 585 gold jewellery."
+ },
+ "Акварель и тонкие линии, индивидуальные эскизы.": {
+  "kk": "Акварель және жіңішке сызықтар, жеке эскиздер.",
+  "en": "Watercolour and fine line, custom designs."
+ },
+ "Реализм и портреты, крупные проекты в несколько сеансов.": {
+  "kk": "Реализм және портреттер, бірнеше сеансқа созылатын ірі жобалар.",
+  "en": "Realism and portraits, large projects over several sessions."
+ },
+ "Олдскул, блэкворк и перекрытия старых тату.": {
+  "kk": "Олдскул, блэкворк және ескі татуларды жабу.",
+  "en": "Old school, blackwork and cover-ups of old tattoos."
+ },
+ "Частный кабинет: проколы иглой, ушные проекты, подбор украшений.": {
+  "kk": "Жеке кабинет: инемен тесу, құлақ жобалары, әшекей таңдау.",
+  "en": "Private studio: needle piercing, curated ear projects, jewellery selection."
+ },
+ "Пирсинг носа, пупка и хряща. Работаю только иглой, украшения из титана.": {
+  "kk": "Мұрын, кіндік және шеміршек пирсингі. Тек инемен жұмыс істеймін, титан әшекейлер.",
+  "en": "Nose, navel and cartilage piercing. I work with needles only; titanium jewellery."
+ },
+ "Кабинет на левом берегу: ушной пирсинг и нос, украшения из титана.": {
+  "kk": "Сол жағалаудағы кабинет: құлақ пен мұрын пирсингі, титан әшекейлер.",
+  "en": "A studio on the left bank: ear and nose piercing, titanium jewellery."
+ },
+ "Пирсинг пупка, носа и хряща на правом берегу.": {
+  "kk": "Оң жағалауда кіндік, мұрын және шеміршек пирсингі.",
+  "en": "Navel, nose and cartilage piercing on the right bank."
+ },
+ "Экстра-длинные стилеты, шипы, цепи и 3D. Акрил и гель, повторяю дизайн с любого фото.": {
+  "kk": "Экстра-ұзын стилеттер, тікенектер, шынжырлар және 3D. Акрил мен гель, кез келген фотодағы дизайнды қайталаймын.",
+  "en": "Extra-long stilettos, spikes, chains and 3D. Acrylic and gel — I can recreate any design from a photo."
+ },
+ "Трэш-маникюр и арт-объекты на ногтях: пирсинг, коллажи, объёмные фигурки.": {
+  "kk": "Трэш-маникюр және тырнақтағы арт-объектілер: пирсинг, коллаждар, көлемді фигуралар.",
+  "en": "Trash manicures and art objects on nails: piercings, collages, 3D figurines."
+ },
+ "Полная инкрустация стразами, 3D-цветы, длинный миндаль и балерина.": {
+  "kk": "Страздармен толық инкрустация, 3D-гүлдер, ұзын бадам және балерина пішіні.",
+  "en": "Full rhinestone encrusting, 3D flowers, long almond and ballerina shapes."
+ },
+ "Френч, нежный дизайн и стразы на пару ногтей — для тех, кто хочет «красиво, но не слишком».": {
+  "kk": "Френч, нәзік дизайн және бірнеше тырнаққа страздар — «әдемі, бірақ тым артық емес» дегенді қалайтындарға.",
+  "en": "French tips, delicate designs and rhinestones on a couple of nails — for those who want “pretty, but not too much”."
+ },
+ "Стилеты, акрил, 3D и стразы. Самые смелые идеи — ко мне.": {
+  "kk": "Стилеттер, акрил, 3D және страздар. Ең батыл идеяларыңызбен — маған келіңіз.",
+  "en": "Stilettos, acrylic, 3D and rhinestones. Bring your boldest ideas to me."
+ },
+ "Рисунки, втирка и стразы, длина на ваш выбор.": {
+  "kk": "Суреттер, втирка және страздар, ұзындығын өзіңіз таңдайсыз.",
+  "en": "Hand-painted art, chrome powder and rhinestones, any length you like."
+ },
+ "Студия сложного окрашивания и ухода у подножия гор. Колористы работают на итальянской профессиональной косметике, перед каждым окрашиванием — бесплатная консультация.": {
+  "kk": "Тау бөктеріндегі күрделі бояу және күтім студиясы. Колористер итальяндық кәсіби косметикамен жұмыс істейді, әр бояудың алдында — тегін кеңес.",
+  "en": "A studio for complex colouring and hair care at the foot of the mountains. Our colourists use Italian professional products, and every colouring begins with a free consultation."
+ },
+ "Небольшой уютный салон на три мастера в центре города. Маникюр, брови и ресницы, дневной макияж. Стерилизация инструментов в сухожаре — крафт-пакет вскрывается при вас.": {
+  "kk": "Қала орталығындағы үш шеберге арналған шағын әрі жайлы салон. Маникюр, қас пен кірпік, күндізгі макияж. Құралдар құрғақ ыстық шкафта стерильденеді — крафт-пакет сіздің көзіңізше ашылады.",
+  "en": "A small, cosy salon with three specialists in the city centre. Manicures, brows and lashes, daytime make-up. Tools are sterilised in a dry-heat steriliser — the kraft pouch is opened in front of you."
+ },
+ "Мужской барбершоп у кампуса: классические и современные стрижки, оформление бороды, королевское бритьё горячим полотенцем.": {
+  "kk": "Кампус жанындағы ерлер барбершопы: классикалық және заманауи шаш қию, сақалды рәсімдеу, ыстық сүлгімен корольдік қырыну.",
+  "en": "A men’s barbershop by the campus: classic and modern cuts, beard shaping and a royal hot-towel shave."
+ },
+ "Ногтевая студия у дома: аккуратный маникюр и педикюр по доступным ценам, более 300 оттенков гель-лака.": {
+  "kk": "Үй жанындағы тырнақ студиясы: қолжетімді бағамен ұқыпты маникюр мен педикюр, гель-лактың 300-ден астам реңкі.",
+  "en": "A neighbourhood nail studio: neat manicures and pedicures at affordable prices, with over 300 gel polish shades."
+ },
+ "Бровный бар: архитектура бровей, ламинирование и наращивание ресниц, экспресс-макияж перед мероприятием.": {
+  "kk": "Қас бары: қас архитектурасы, ламинациялау және кірпік ұзарту, іс-шара алдында экспресс-макияж.",
+  "en": "A brow bar: brow architecture, lamination and lash extensions, express make-up before an event."
+ },
+ "Камерный кабинет ухода за лицом и депиляции в Наурызбайском районе. Работаем с чувствительной кожей, есть процедуры для мужчин.": {
+  "kk": "Наурызбай ауданындағы шағын бет күтімі және депиляция кабинеті. Сезімтал терімен жұмыс істейміз, ерлерге арналған процедуралар да бар.",
+  "en": "An intimate facial and hair removal studio in Nauryzbay district. We work with sensitive skin and offer treatments for men too."
+ },
+ "Парикмахерская для всей семьи: стрижки, окрашивание и укладки без переплаты за бренд.": {
+  "kk": "Бүкіл отбасына арналған шаштараз: брендке артық төлемсіз шаш қию, бояу және сәндеу.",
+  "en": "A hair salon for the whole family: cuts, colouring and styling without paying extra for the brand."
+ },
+ "Минималистичная студия на двух мастеров: маникюр, наращивание ресниц и ламинирование. Принимаем до позднего вечера.": {
+  "kk": "Екі шеберге арналған минималистік студия: маникюр, кірпік ұзарту және ламинациялау. Кеш батқанша қабылдаймыз.",
+  "en": "A minimalist studio for two masters: manicures, lash extensions and lamination. Open until late in the evening."
+ },
+ "Салон у дома в Турксибском районе: волосы, ногти и шугаринг. Удобно добираться из Жетысу и Турксиба.": {
+  "kk": "Түрксіб ауданындағы үй жанындағы салон: шаш, тырнақ және шугаринг. Жетісу мен Түрксібтен келу ыңғайлы.",
+  "en": "A neighbourhood salon in Turksib district: hair, nails and sugaring. Easy to reach from Zhetysu and Turksib."
+ },
+ "Ателье красоты для особых событий: свадебные образы, вечерние укладки, уходовые программы перед торжеством. Предоплата на сложные услуги.": {
+  "kk": "Ерекше оқиғаларға арналған сұлулық ательесі: үйлену тойы бейнелері, кешкі сәндеу, салтанат алдындағы күтім бағдарламалары. Күрделі қызметтерге алдын ала төлем алынады.",
+  "en": "A beauty atelier for special occasions: bridal looks, evening styling and pre-celebration care programmes. Prepayment is required for complex services."
+ },
+ "Районный барбершоп: быстрые фейды, детские стрижки, стрижка + борода за час.": {
+  "kk": "Аудандық барбершоп: жылдам фейдтер, балалар шаш қиюы, шаш қию + сақал бір сағатта.",
+  "en": "A local barbershop: quick fades, kids’ cuts, haircut + beard in an hour."
+ },
+ "Студия на левом берегу: окрашивание, уход и образы для деловых мероприятий. Работаем с 10 до 21 без выходных, есть подземный паркинг.": {
+  "kk": "Сол жағалаудағы студия: бояу, күтім және іскерлік іс-шараларға арналған бейнелер. 10-нан 21-ге дейін демалыссыз жұмыс істейміз, жерасты паркингі бар.",
+  "en": "A studio on the left bank: colouring, hair care and looks for business events. Open from 10 to 21, seven days a week, with underground parking."
+ },
+ "Ногтевая студия рядом с жилыми комплексами Нуры: маникюр, педикюр и укрепление по доступным ценам.": {
+  "kk": "Нұра тұрғын үй кешендерінің жанындағы тырнақ студиясы: қолжетімді бағамен маникюр, педикюр және нығайту.",
+  "en": "A nail studio near the residential complexes of Nura: manicures, pedicures and nail strengthening at affordable prices."
+ },
+ "Барбершоп на правом берегу: фейды, классика, борода и королевское бритьё. Удобно после работы — открыто до 22:00.": {
+  "kk": "Оң жағалаудағы барбершоп: фейдтер, классика, сақал және корольдік қырыну. Жұмыстан кейін келуге ыңғайлы — 22:00-ге дейін ашық.",
+  "en": "A barbershop on the right bank: fades, classic cuts, beards and royal shaves. Handy after work — open until 22:00."
+ },
+ "Бровный бар в старом центре: архитектура бровей, ламинирование и наращивание ресниц, экспресс-макияж.": {
+  "kk": "Ескі орталықтағы қас бары: қас архитектурасы, ламинациялау және кірпік ұзарту, экспресс-макияж.",
+  "en": "A brow bar in the old centre: brow architecture, lamination and lash extensions, express make-up."
+ },
+ "Парикмахерская студия у набережной Есиля: стрижки, окрашивание и укладки, детские стрижки по выходным.": {
+  "kk": "Есіл жағалауындағы шаштараз студиясы: шаш қию, бояу және сәндеу, демалыс күндері балалар шаш қиюы.",
+  "en": "A hair studio by the Esil embankment: cuts, colouring and styling, with kids’ cuts at weekends."
+ },
+ "Кабинет ухода за лицом и депиляции. Работаем с чувствительной кожей, подбираем домашний уход.": {
+  "kk": "Бет күтімі және депиляция кабинеті. Сезімтал терімен жұмыс істейміз, үй күтімін таңдап береміз.",
+  "en": "A facial and hair removal studio. We work with sensitive skin and help you choose a home-care routine."
+ },
+ "Маникюр и ресницы на два мастера. Принимаем до 21:00, есть запись день в день.": {
+  "kk": "Екі шебері бар маникюр және кірпік студиясы. 21:00-ге дейін қабылдаймыз, сол күнге жазылуға болады.",
+  "en": "Manicures and lashes with two masters. Open until 21:00, same-day bookings available."
+ },
+ "Салон у дома: волосы, ногти и шугаринг. Удобная запись для всей семьи.": {
+  "kk": "Үй жанындағы салон: шаш, тырнақ және шугаринг. Бүкіл отбасына ыңғайлы жазылу.",
+  "en": "A neighbourhood salon: hair, nails and sugaring. Easy booking for the whole family."
+ },
+ "Экстрим-маникюр: экстра-длинные стилеты, 3D-декор, цепи и шипы, трэш-дизайн. Наращивание акрилом и гелем, работа по фото-референсу.": {
+  "kk": "Экстрим-маникюр: экстра-ұзын стилеттер, 3D-декор, шынжырлар мен тікенектер, трэш-дизайн. Акрилмен және гельмен ұзарту, фото-референс бойынша жұмыс.",
+  "en": "Extreme manicures: extra-long stilettos, 3D decor, chains and spikes, trash designs. Acrylic and gel extensions, working from a photo reference."
+ },
+ "Сложный дизайн и стразы: полная инкрустация, 3D-цветы, длинный миндаль и балерина. Подбираем дизайн по фото.": {
+  "kk": "Күрделі дизайн және страздар: толық инкрустация, 3D-гүлдер, ұзын бадам және балерина. Дизайнды фото бойынша таңдаймыз.",
+  "en": "Intricate designs and rhinestones: full encrusting, 3D flowers, long almond and ballerina shapes. We match designs to your photo."
+ },
+ "Экстрим и трэш-маникюр на левом берегу: стилеты, акрил, 3D и стразы. Повторим дизайн с вашего фото.": {
+  "kk": "Сол жағалаудағы экстрим және трэш-маникюр: стилеттер, акрил, 3D және страздар. Дизайнды сіздің фотоңыз бойынша қайталаймыз.",
+  "en": "Extreme and trash manicures on the left bank: stilettos, acrylic, 3D and rhinestones. We’ll recreate the design from your photo."
+ },
+ "Тату и пирсинг в центре: графика, тонкие линии и леттеринг. Одноразовые иглы и картриджи, стерилизация в автоклаве, консультация перед любой крупной работой.": {
+  "kk": "Орталықтағы тату және пирсинг: графика, жіңішке сызықтар және леттеринг. Бір реттік инелер мен картридждер, автоклавта стерильдеу, кез келген ірі жұмыс алдында кеңес беріледі.",
+  "en": "Tattoos and piercing in the centre: graphic work, fine line and lettering. Single-use needles and cartridges, autoclave sterilisation and a consultation before any large piece."
+ },
+ "Студия реализма и блэкворка. Работаем только по записи, крупные проекты — после консультации и эскиза.": {
+  "kk": "Реализм және блэкворк студиясы. Тек алдын ала жазылу бойынша жұмыс істейміз, ірі жобалар — кеңес пен эскизден кейін.",
+  "en": "A realism and blackwork studio. By appointment only; large projects follow a consultation and a sketch."
+ },
+ "Тонкие линии, минимализм и микротату. Идеально для первой татуировки.": {
+  "kk": "Жіңішке сызықтар, минимализм және микротату. Алғашқы татуировка үшін таптырмас нұсқа.",
+  "en": "Fine line, minimalism and micro tattoos. Perfect for a first tattoo."
+ },
+ "Олдскул и флеш-тату по готовым эскизам. Флеш-дни со скидкой каждую субботу.": {
+  "kk": "Дайын эскиздер бойынша олдскул және флеш-тату. Әр сенбіде жеңілдікпен флеш-күндер өтеді.",
+  "en": "Old school and flash tattoos from ready-made designs. Discounted flash days every Saturday."
+ },
+ "Тату и пирсинг в старом центре Астаны: этника, графика и дотворк. Стерильно, консультация бесплатно засчитывается в сеанс.": {
+  "kk": "Астананың ескі орталығындағы тату және пирсинг: этника, графика және дотворк. Стерильді, кеңес ақысы сеанс құнына тегін есептеледі.",
+  "en": "Tattoos and piercing in Astana’s old centre: ethnic, graphic and dotwork styles. Sterile, and the consultation is credited towards your session free of charge."
+ },
+ "Минимализм, тонкие линии и акварель на левом берегу. Работы по индивидуальным эскизам.": {
+  "kk": "Сол жағалауда минимализм, жіңішке сызықтар және акварель. Жұмыстар жеке эскиздер бойынша орындалады.",
+  "en": "Minimalism, fine line and watercolour on the left bank. All work is done from custom designs."
+ },
+ "Олдскул, блэкворк и перекрытия старых тату. Демократичные цены, флеш-эскизы в наличии.": {
+  "kk": "Олдскул, блэкворк және ескі татуларды жабу. Қолжетімді бағалар, флеш-эскиздер дайын тұр.",
+  "en": "Old school, blackwork and cover-ups of old tattoos. Reasonable prices, flash designs available."
+ },
+ "Чисто, уютно, администратор сразу предложила чай. Записалась через Genesis за пять минут — без звонков.": {
+  "kk": "Таза, жайлы, әкімші бірден шай ұсынды. Genesis арқылы бес минутта жазылдым — ешқандай қоңыраусыз.",
+  "en": "Clean and cosy, and the receptionist offered me tea straight away. I booked through Genesis in five minutes — no phone calls."
+ },
+ "Пришла по свободному окну «сегодня» — и не пожалела. Мастер не торопилась и всё объяснила.": {
+  "kk": "«Бүгін» деген бос уақытқа жазылып келдім — өкінген жоқпын. Шебер асықпай, бәрін түсіндіріп берді.",
+  "en": "I came in on a free “today” slot — and didn’t regret it. The master took her time and explained everything."
+ },
+ "Немного задержали начало, минут на десять, но результатом довольна.": {
+  "kk": "Бастауды сәл кешіктірді, он минуттай, бірақ нәтижеге ризамын.",
+  "en": "They started a little late, by about ten minutes, but I’m happy with the result."
+ },
+ "Удобно, что напоминание пришло за день и за пару часов — иначе точно забыла бы.": {
+  "kk": "Еске салу бір күн және бірнеше сағат бұрын келгені ыңғайлы — әйтпесе міндетті түрде ұмытып кетер едім.",
+  "en": "It’s handy that the reminder came a day before and a couple of hours before — otherwise I’d definitely have forgotten."
+ },
+ "Цены соответствуют качеству. Теперь хожу только сюда.": {
+  "kk": "Бағасы сапасына сай. Енді тек осында келемін.",
+  "en": "The prices match the quality. This is the only place I go now."
+ },
+ "Понравилось, что депозит берут только за сложные услуги, остальное оплатила на месте через Kaspi.": {
+  "kk": "Депозитті тек күрделі қызметтерге алатыны ұнады, қалғанын орнында Kaspi арқылы төледім.",
+  "en": "I liked that they only take a deposit for complex services; I paid for the rest on the spot via Kaspi."
+ },
+ "Хорошее место, но парковку вечером найти сложно.": {
+  "kk": "Жақсы орын, бірақ кешке көлік қоятын жер табу қиын.",
+  "en": "Nice place, but parking is hard to find in the evening."
+ },
+ "Перенесла запись прямо в приложении за час до визита — никаких проблем.": {
+  "kk": "Келуге бір сағат қалғанда жазылуды тікелей қосымшада ауыстырдым — ешқандай қиындық болмады.",
+  "en": "I moved my appointment right in the app an hour before the visit — no problems at all."
+ },
+ "Сама услуга хорошая, но в зале было шумно. Возможно, просто неудачный день.": {
+  "kk": "Қызметтің өзі жақсы, бірақ залда шулы болды. Мүмкін, жай ғана сәтсіз күн болған шығар.",
+  "en": "The service itself was good, but it was noisy in the salon. Maybe it was just an off day."
+ },
+ "Сделала именно тот оттенок, который я показала на фото.": {
+  "kk": "Фотода көрсеткен реңкті дәл сол күйінде жасап берді.",
+  "en": "She did exactly the shade I showed her in the photo."
+ },
+ "Стрижка держит форму уже месяц, укладываю за пять минут.": {
+  "kk": "Шаш үлгісі бір айдан бері пішінін сақтап тұр, бес минутта сәндеймін.",
+  "en": "The cut has kept its shape for a month now, and I style it in five minutes."
+ },
+ "Блонд без желтизны, волосы мягкие даже после осветления.": {
+  "kk": "Сарғыштықсыз блонд, ағартудан кейін де шаш жұмсақ.",
+  "en": "Blonde with no yellow tones, and my hair is soft even after bleaching."
+ },
+ "Результат отличный, но процедура заняла дольше, чем было указано.": {
+  "kk": "Нәтиже керемет, бірақ процедура көрсетілгеннен ұзағырақ созылды.",
+  "en": "An excellent result, but the treatment took longer than stated."
+ },
+ "Лучший фейд в городе, переходы идеальные.": {
+  "kk": "Қаладағы ең үздік фейд, өтпелері мінсіз.",
+  "en": "The best fade in town — flawless blending."
+ },
+ "Хожу уже год — всегда день в день есть окно.": {
+  "kk": "Бір жылдан бері келемін — әрдайым сол күнге бос уақыт табылады.",
+  "en": "I’ve been coming for a year — there’s always a same-day slot."
+ },
+ "Борода наконец-то выглядит аккуратно.": {
+  "kk": "Сақалым ақыры ұқыпты көрінетін болды.",
+  "en": "My beard finally looks neat."
+ },
+ "Хорошо, но в следующий раз попрошу покороче по бокам.": {
+  "kk": "Жақсы, бірақ келесі жолы бүйірін қысқарақ қиюды сұраймын.",
+  "en": "Good, but next time I’ll ask for it shorter on the sides."
+ },
+ "Покрытие носится три недели без единого скола.": {
+  "kk": "Жабын үш апта бойы бірде-бір кетіксіз тұр.",
+  "en": "The polish has lasted three weeks without a single chip."
+ },
+ "Очень аккуратно с кутикулой, ни одного пореза.": {
+  "kk": "Кутикуламен өте ұқыпты жұмыс істеді, бірде-бір кесік жоқ.",
+  "en": "Very careful with the cuticles, not a single cut."
+ },
+ "Дизайн сделали по картинке из Pinterest один в один.": {
+  "kk": "Дизайнды Pinterest-тегі сурет бойынша айнытпай жасап берді.",
+  "en": "They copied the design from a Pinterest picture exactly."
+ },
+ "Красиво, но форму пришлось немного переделывать.": {
+  "kk": "Әдемі, бірақ пішінін сәл қайта түзетуге тура келді.",
+  "en": "Pretty, but the shape had to be redone a little."
+ },
+ "Брови естественные, как свои, только лучше.": {
+  "kk": "Қастар табиғи, өзімдікіндей, тек одан да жақсы.",
+  "en": "My brows look natural, just like my own, only better."
+ },
+ "Ламинирование ресниц держится больше месяца.": {
+  "kk": "Кірпік ламинациясы бір айдан астам сақталып тұр.",
+  "en": "The lash lamination has lasted more than a month."
+ },
+ "Наконец-то форма бровей подходит к моему лицу.": {
+  "kk": "Ақыры қас пішіні бет әлпетіме сай келді.",
+  "en": "Finally, a brow shape that suits my face."
+ },
+ "Хорошо, но окрашивание вышло чуть темнее, чем хотелось.": {
+  "kk": "Жақсы, бірақ бояуы мен қалағаннан сәл қоюлау шықты.",
+  "en": "Good, but the tint came out a little darker than I wanted."
+ },
+ "Макияж продержался всю свадьбу — до утра.": {
+  "kk": "Макияж бүкіл той бойы — таңға дейін сақталды.",
+  "en": "The make-up lasted the whole wedding — until morning."
+ },
+ "Образ лёгкий, на фото выглядела идеально.": {
+  "kk": "Бейне жеңіл, фотода мінсіз көріндім.",
+  "en": "The look was light, and I looked perfect in the photos."
+ },
+ "Приехала домой к семи утра, всё успели без спешки.": {
+  "kk": "Таңғы жетіде үйге келді, бәрін асықпай үлгердік.",
+  "en": "She came to my home at seven in the morning, and we got everything done without rushing."
+ },
+ "Кожа после чистки реально другая, без покраснений.": {
+  "kk": "Тазалаудан кейін тері шынымен басқаша, қызару жоқ.",
+  "en": "My skin is genuinely different after the cleansing facial, no redness."
+ },
+ "Массаж — час чистого удовольствия, лицо подтянулось.": {
+  "kk": "Массаж — бір сағат таза ләззат, бет тартылып қалды.",
+  "en": "The massage was an hour of pure bliss, and my face looks lifted."
+ },
+ "Подобрали домашний уход, высыпания ушли за месяц.": {
+  "kk": "Үй күтімін таңдап берді, бөртпелер бір айда кетті.",
+  "en": "They picked a home-care routine for me, and my breakouts cleared up within a month."
+ },
+ "Эскиз нарисовали по моей идее за одну консультацию, линии идеальные.": {
+  "kk": "Эскизді менің идеям бойынша бір кеңесте салып берді, сызықтары мінсіз.",
+  "en": "They drew the design from my idea in a single consultation, and the lines are perfect."
+ },
+ "Зажило отлично, мастер всё объяснил про уход и прислал памятку.": {
+  "kk": "Өте жақсы жазылды, шебер күтім туралы бәрін түсіндіріп, жадынама жіберді.",
+  "en": "It healed perfectly; the artist explained everything about aftercare and sent me a care guide."
+ },
+ "Стерильно, спокойно, без давления. Уже записалась на вторую работу.": {
+  "kk": "Стерильді, тыныш, ешқандай қысымсыз. Екінші жұмысқа жазылып та қойдым.",
+  "en": "Sterile, calm, no pressure. I’ve already booked my second piece."
+ },
+ "Сеанс затянулся на час дольше, но результатом довольна.": {
+  "kk": "Сеанс бір сағатқа ұзағырақ созылды, бірақ нәтижеге ризамын.",
+  "en": "The session ran an hour longer, but I’m happy with the result."
+ },
+ "Прокол хеликса сделали быстро и почти не больно, украшение из титана.": {
+  "kk": "Хеликс пирсингін тез әрі ауыртпай дерлік жасады, әшекейі титаннан.",
+  "en": "The helix piercing was done quickly and almost painlessly, with titanium jewellery."
+ },
+ "Мастер подробно рассказал про уход, всё зажило без проблем.": {
+  "kk": "Шебер күтім туралы егжей-тегжейлі айтып берді, бәрі еш қиындықсыз жазылды.",
+  "en": "The artist explained aftercare in detail, and everything healed without any trouble."
+ },
+ "Хорошо, но выбор украшений небольшой.": {
+  "kk": "Жақсы, бірақ әшекейлер таңдауы аз.",
+  "en": "Good, but the choice of jewellery is limited."
+ },
+ "Почти не больно, мастер всё время разговаривала и отвлекала.": {
+  "kk": "Ауырмады дерлік, шебер үнемі сөйлесіп, назарымды бөліп отырды.",
+  "en": "It barely hurt — she kept chatting the whole time and taking my mind off it."
+ },
+ "Гладкость держится почти месяц.": {
+  "kk": "Тегістігі бір айға жуық сақталады.",
+  "en": "The smoothness lasts almost a month."
+ },
+ "Аккуратно и быстро, кабинет очень чистый.": {
+  "kk": "Ұқыпты әрі жылдам, кабинет өте таза.",
+  "en": "Neat and quick, and the room is very clean."
+ }
+}

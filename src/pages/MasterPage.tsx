@@ -163,7 +163,7 @@ export default function MasterPage() {
           <aside className={s.aside}>
             <Card variant="white">
               <h3>{t('master.about')}</h3>
-              <p className={s.desc} style={{ fontSize: 14.5 }}>{master.bio}</p>
+              <p className={s.desc} style={{ fontSize: 14.5 }}>{l(master.bio)}</p>
               {master.home_visit && <p className={s.infoRow} style={{ marginTop: 12 }}><Icon name="car" size={16} /> {t('master.homeVisitText')}</p>}
             </Card>
             {lat !== undefined && lng !== undefined && (

@@ -13,7 +13,7 @@ export interface Master {
   experience_years: number;
   rating: number;
   reviews_count: number;
-  bio: string;
+  bio: LocalizedText;
   /** стили тату-мастера; для остальных — [] */
   styles: TattooStyle[];
   /** специализация мастера маникюра (теги для поиска по фото); для остальных — [] */

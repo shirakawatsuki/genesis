@@ -2,6 +2,7 @@
  * Мок-«база данных»: склеивает статические моки из src/data/ и изменения из localStorage.
  * Используется только внутри src/api/. После подключения бэкенда этот файл удаляется.
  */
+import { dataAddress, dataName } from '@/lib/translit';
 import type { Booking, Category, DaySlots, ISODate, Master, NearestSlot, PrepayPolicy, Salon, Schedule, Service } from '@/types';
 import { prepayAmount } from '@/lib/prepay';
 import { MASTERS, SALONS_SEED, SERVICES, generateSeedBookings } from '@/data';
@@ -72,7 +73,7 @@ function masters(): Master[] {
   return MASTERS.map((m) => {
     const p = sched[m.id];
     const base = p ? { ...m, working_days: p.working_days, working_hours: p.working_hours, break_hours: p.break_hours } : m;
-    return { ...base, prepay_policy: m.salon_id ? null : prepayPolicy(m.id), service_ids: svcs.filter((s) => s.master_ids.includes(m.id)).map((s) => s.id) };
+    return { ...base, name: dataName(m.name), address: m.address ? dataAddress(m.address) : m.address, prepay_policy: m.salon_id ? null : prepayPolicy(m.id), service_ids: svcs.filter((s) => s.master_ids.includes(m.id)).map((s) => s.id) };
   });
 }
 
@@ -88,6 +89,8 @@ function salons(): Salon[] {
       : s.photos;
     return {
       ...s,
+      name: dataName(s.name),
+      address: dataAddress(s.address),
       photos,
       prepay_policy: prepayPolicy(s.id) ?? s.prepay_policy,
       min_price: own.length ? Math.min(...own.map((x) => x.price)) : 0,

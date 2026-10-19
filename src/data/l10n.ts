@@ -1,4 +1,5 @@
 import type { LocalizedText } from '@/types';
+import TEXTS from './l10n.texts.json';
 
 /**
  * Переводы коротких строк данных (роли мастеров, подписи фото, удобства салонов).
@@ -136,4 +137,11 @@ export function tr(map: Record<string, LocalizedText>, ru: string, what: string)
   const v = map[ru];
   if (!v) throw new Error(`[l10n] нет перевода для ${what}: «${ru}»`);
   return v;
+}
+
+/** Длинные тексты из моков (описания мастеров и салонов, отзывы): перевод из l10n.texts.json, иначе — русский */
+export function text(ru: string): LocalizedText {
+  const v = (TEXTS as Record<string, { kk: string; en: string }>)[ru];
+  if (!v && import.meta.env?.DEV) console.warn(`[l10n] нет перевода текста: «${ru.slice(0, 40)}…»`);
+  return { ru, kk: v?.kk ?? ru, en: v?.en ?? ru };
 }

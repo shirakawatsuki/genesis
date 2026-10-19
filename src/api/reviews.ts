@@ -2,6 +2,7 @@ import type { Paginated, Review, ReviewTarget } from '@/types';
 import { REVIEWS } from '@/data';
 import { db } from './db';
 import { delay } from './client';
+import { dataName } from '@/lib/translit';
 
 export const reviews = {
   /**
@@ -13,6 +14,6 @@ export const reviews = {
     const owner = params.target_type === 'salon' ? db.salons().find((s) => s.id === params.target_id) : db.masters().find((m) => m.id === params.target_id);
     const offset = params.offset ?? 0;
     const limit = params.limit ?? 6;
-    return delay({ items: all.slice(offset, offset + limit), total: Math.max(owner?.reviews_count ?? 0, all.length) });
+    return delay({ items: all.slice(offset, offset + limit).map((r) => ({ ...r, author: dataName(r.author) })), total: Math.max(owner?.reviews_count ?? 0, all.length) });
   },
 };

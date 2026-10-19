@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 import { toApiError } from '@/api';
+import { useT } from '@/i18n';
 import type { ApiError } from '@/types';
 
 export interface AsyncState<T> {
@@ -17,6 +18,8 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList): AsyncSt
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const seq = useRef(0);
+  // имена и адреса из данных зависят от языка (латиница в английской версии) — перезагружаем при смене
+  const { lang } = useT();
 
   useEffect(() => {
     const id = ++seq.current;
@@ -35,7 +38,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList): AsyncSt
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [...deps, tick, lang]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const setData = useCallback((f: (p: T | undefined) => T | undefined) => setDataState(f), []);

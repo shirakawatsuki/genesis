@@ -5,6 +5,7 @@ import { useT } from '@/i18n';
 import { Avatar, Button, EmptyState, InlineError, Rail, RailArrows, Skeleton, Stars, useRail } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { parseIso } from '@/lib/dates';
+import { localize as l } from '@/lib/locale';
 import s from './detail.module.css';
 
 const PAGE = 4;
@@ -14,7 +15,7 @@ export function ReviewCard({ review }: { review: Review }) {
   return (
     <li className={s.review}>
       <Stars value={review.rating} />
-      <p>{review.text}</p>
+      <p>{l(review.text)}</p>
       <div className={s.who}>
         <Avatar name={review.author} size={38} />
         <div>
@@ -28,7 +29,7 @@ export function ReviewCard({ review }: { review: Review }) {
 
 /** Отзывы с пагинацией offset/limit — как будет на бэкенде */
 export function Reviews({ targetType, targetId }: { targetType: ReviewTarget; targetId: string }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [items, setItems] = useState<Review[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,7 +52,7 @@ export function Reviews({ targetType, targetId }: { targetType: ReviewTarget; ta
     setItems([]);
     load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetType, targetId]);
+  }, [targetType, targetId, lang]);
 
   const rail = useRail();
   const available = items.length;

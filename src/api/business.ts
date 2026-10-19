@@ -7,6 +7,7 @@ import { addDays, diffDays, isoToMs, parseIso, todayKey } from '@/lib/dates';
 import { hhmmToMin, nowIso } from '@/lib/dates';
 import { normalizePhone, validateKzPhone } from '@/lib/phone';
 import { storage } from '@/lib/storage';
+import { dataName } from '@/lib/translit';
 
 /**
  * Кабинет мастера/салона. В демо — без логина, от лица салона «Сая Beauty Room».
@@ -22,7 +23,7 @@ function expandAll(salonId: string) {
   return db
     .bookings()
     .filter((b) => b.salon_id === salonId)
-    .map((b) => ({ ...b, service: services.find((s) => s.id === b.service_id)!, master: masters.find((m) => m.id === b.master_id)!, salon }));
+    .map((b) => ({ ...b, client_name: dataName(b.client_name), service: services.find((s) => s.id === b.service_id)!, master: masters.find((m) => m.id === b.master_id)!, salon }));
 }
 
 export const business = {
@@ -90,7 +91,7 @@ export const business = {
     const today = todayKey();
     const map = new Map<string, Client>();
     for (const b of expandAll(DEMO_SALON_ID)) {
-      const c = map.get(b.phone) ?? { phone: b.phone, name: b.client_name, visits: 0, no_shows: 0, total_spent: 0, last_visit_at: null, next_visit_at: null, is_lapsed: false };
+      const c = map.get(b.phone) ?? { phone: b.phone, name: dataName(b.client_name), visits: 0, no_shows: 0, total_spent: 0, last_visit_at: null, next_visit_at: null, is_lapsed: false };
       const t = isoToMs(b.starts_at);
       if (b.status === 'completed') {
         c.visits++;

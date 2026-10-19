@@ -34,7 +34,7 @@ export function MasterCard({ master, salon, slot = null, showSlot = false, bookH
         </div>
         <FavoriteButton kind="master" id={master.id} name={master.name} onPhoto={false} />
       </div>
-      <p className={s.mbio}>{master.bio}</p>
+      <p className={s.mbio}>{l(master.bio)}</p>
       <div className={s.mfoot}>
         <Rating value={master.rating} count={master.reviews_count} />
         <Badge>{t('common.experience', { n: plural(master.experience_years, 'plural.years') })}</Badge>

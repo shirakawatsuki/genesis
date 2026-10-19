@@ -16,7 +16,7 @@ export interface Salon {
   categories: Category[];
   /** 1 — эконом, 2 — средний, 3 — премиум */
   price_level: 1 | 2 | 3;
-  description: string;
+  description: LocalizedText;
   phone: string;
   instagram: string | null;
   amenities: LocalizedText[];

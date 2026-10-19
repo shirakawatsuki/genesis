@@ -3,7 +3,7 @@ import { seedPrepayPolicy } from './prepay';
 import { uuid } from './ids';
 import { SALON_IDS, SALONS_SEED } from './salons';
 import { DISTRICTS } from './districts';
-import { CAPTIONS, ROLES, tr } from './l10n';
+import { CAPTIONS, ROLES, text, tr } from './l10n';
 import { MASTER_SEEDS } from './masters.seed';
 import { lookTags, nailCaption, nailLooks, nailSpecFor } from './nails';
 import { portfolioTags, specFor, STYLE_TAG, tagCaption } from './photoTags';
@@ -69,7 +69,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     experience_years: m.experience_years,
     rating: m.rating,
     reviews_count: m.reviews_count,
-    bio: m.bio,
+    bio: text(m.bio),
     styles,
     nail_tags: nailTags,
     spec_tags: spec,
