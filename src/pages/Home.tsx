@@ -7,6 +7,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { Section, SectionHead } from '@/components/layout/Page';
 import { CityPrompt } from '@/components/layout/CityPrompt';
 import { CategoryIcon } from '@/components/icons';
+import { CATEGORY_PHOTOS } from '@/data/categoryPhotos';
 import { Button, Card, Chip, DateField, ErrorState, Icon, Input, Rail, RailArrows, Select, Skeleton, useRail, type IconName } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
 import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
@@ -108,9 +109,11 @@ export default function Home() {
             const count = items.filter((i) => i.categories.includes(c.id)).length;
             return (
               <li key={c.id}>
-                <Link to={cp(`/catalog?category=${c.id}`)} className={s.cat} style={{ background: `linear-gradient(150deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
+                <Link to={cp(`/catalog?category=${c.id}`)} className={`${s.cat} ${CATEGORY_PHOTOS[c.id] ? s.catWithPhoto : ''}`} style={{ background: `linear-gradient(150deg, ${c.gradient[0]}, ${c.gradient[1]})` }}>
+                  {/* фото категории (если есть) — фоном, с затемнением снизу; иначе градиент с иконкой */}
+                  {CATEGORY_PHOTOS[c.id] && <img className={s.catPhoto} src={CATEGORY_PHOTOS[c.id]} alt="" loading="lazy" />}
                   <span className={s.catIcon}>
-                    <CategoryIcon category={c.id} size={40} strokeWidth={1.6} />
+                    <CategoryIcon category={c.id} size={CATEGORY_PHOTOS[c.id] ? 18 : 40} strokeWidth={CATEGORY_PHOTOS[c.id] ? 2 : 1.6} />
                   </span>
                   <span className={s.catText}>
                     <b>{t(`cat.${c.id}` as TKey)}</b>

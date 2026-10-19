@@ -59,16 +59,27 @@
   .cat:hover, .cat:focus-visible { transform: none; }
   .cat:hover .catIcon, .cat:focus-visible .catIcon { transform: none; }
 }
-@media (max-width: 1023px) {
-  .cats {
-    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory;
-    margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 12px; scroll-padding: 0 var(--gutter);
-    scrollbar-width: none;
-  }
-  .cats::-webkit-scrollbar { display: none; }
-  .cats > li { flex: 0 0 148px; scroll-snap-align: start; }
-  .cat { height: 156px; }
+@media (max-width: 1023px) { .cats > li { flex-basis: calc((100% - 2 * 14px) / 3); } }
+/* телефон: 2 колонки */
+@media (max-width: 640px) {
+  .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cats > li { flex: none; }
+  .cat { height: 148px; padding: 14px; }
+  .cat .catIcon:not(:only-child) { width: 48px; height: 48px; border-radius: 14px; }
+  .cat .catIcon svg { width: 28px; height: 28px; }
+  .catWithPhoto .catIcon { width: 34px !important; height: 34px !important; }
+  .catWithPhoto .catIcon svg { width: 18px; height: 18px; }
+  .catText b { font-size: 16.5px; min-height: 0; }
 }
+
+/* карточка с фото: фото фоном (cover), затемнение снизу, иконка маленькая в углу */
+.catPhoto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease); }
+.catWithPhoto::after { background: linear-gradient(0deg, rgba(7, 11, 22, 0.78) 0%, rgba(7, 11, 22, 0.25) 55%, rgba(7, 11, 22, 0.05) 100%); }
+.catWithPhoto .catIcon { width: 36px; height: 36px; border-radius: 12px; align-self: flex-end; }
+.catWithPhoto .catText b { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+.catWithPhoto:hover .catPhoto, .catWithPhoto:focus-visible .catPhoto { transform: scale(1.05); }
+.catWithPhoto:hover .catIcon, .catWithPhoto:focus-visible .catIcon { transform: none; }
+@media (prefers-reduced-motion: reduce) { .catPhoto { transition: none; } .catWithPhoto:hover .catPhoto { transform: none; } }
 
 .scroller { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin: 0 calc(-1 * var(--gutter)); padding-left: var(--gutter); padding-right: var(--gutter); scrollbar-width: thin; }
 .scroller > * { scroll-snap-align: start; }
