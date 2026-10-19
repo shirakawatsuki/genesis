@@ -2,7 +2,7 @@ import type { Category, City, Master, Paginated, Salon, SearchFilters, SearchIte
 import { PRIVATE_PRICE_LEVEL } from '@/data';
 import { db } from './db';
 import { delay } from './client';
-import { todayKey } from '@/lib/dates';
+import { addDays, todayKey, weekdayOf } from '@/lib/dates';
 import { allLangs } from '@/lib/locale';
 
 function haversineKm(a: [number, number], b: [number, number]) {
@@ -104,9 +104,13 @@ export const search = {
     if (f.available_today) items = items.filter((i) => i.nearest_slot?.starts_at.startsWith(today));
     if (f.date) {
       const ms = db.masters();
+      // 'weekend' — ближайшие суббота и воскресенье (если сегодня выходной — с сегодняшнего дня)
+      const wd = weekdayOf(today);
+      const sat = wd === 7 ? today : addDays(today, (6 - wd + 7) % 7);
+      const days = f.date === 'weekend' ? (wd === 7 ? [today] : [sat, addDays(sat, 1)]) : [f.date];
       items = items.filter((i) => {
         const list = i.kind === 'salon' ? ms.filter((m) => m.salon_id === i.id) : ms.filter((m) => m.id === i.id);
-        return !!db.nearestSlot(list, f.category, 1, f.date);
+        return days.some((d) => !!db.nearestSlot(list, f.category, 1, d));
       });
     }
     if (f.q) items = items.filter((i) => matchesQuery(i, f.q!));

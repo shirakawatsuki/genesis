@@ -745,6 +745,23 @@ export const ru = {
   "photo.cta": "Найти по фото",
   "photo.ctaText": "Покажите фото маникюра — подберём мастера с похожими работами",
   "booking.step.short": "Запись",
+  "month.nom.1": "Январь",
+  "month.nom.2": "Февраль",
+  "month.nom.3": "Март",
+  "month.nom.4": "Апрель",
+  "month.nom.5": "Май",
+  "month.nom.6": "Июнь",
+  "month.nom.7": "Июль",
+  "month.nom.8": "Август",
+  "month.nom.9": "Сентябрь",
+  "month.nom.10": "Октябрь",
+  "month.nom.11": "Ноябрь",
+  "month.nom.12": "Декабрь",
+  "date.weekend": "На выходных",
+  "date.pick": "Выбрать дату",
+  "date.prevMonth": "Предыдущий месяц",
+  "date.nextMonth": "Следующий месяц",
+  "date.backToList": "К списку",
 } as const;
 
 export type TKey = keyof typeof ru;

@@ -1,12 +1,11 @@
 import type { Category, District, SortKey } from '@/types';
 
 import { useT, type TKey } from '@/i18n';
-import { Chip, Select, Switch } from '@/components/ui';
+import { Chip, DateField, Select, Switch } from '@/components/ui';
 import { api } from '@/api';
 import { useCity } from '@/hooks/useCity';
 import { CategoryIcon } from '@/components/icons';
-import { nextDays } from '@/lib/dates';
-import { formatDayLabel, formatNumber, formatPrice } from '@/lib/format';
+import { formatNumber, formatPrice } from '@/lib/format';
 import { PRICE_RANGES, type UiFilters } from '@/lib/filters';
 import s from './filters.module.css';
 
@@ -62,14 +61,7 @@ export function FiltersPanel({ value: f, onChange, showSort, showDate = true, id
       </Select>
 
       {showDate && (
-        <Select label={t('filters.date')} id={`${idPrefix}-date`} value={f.date ?? ''} onChange={(e) => onChange({ date: e.target.value || undefined })}>
-          <option value="">{t('home.search.anyDate')}</option>
-          {nextDays(7).map((d) => (
-            <option key={d} value={d}>
-              {formatDayLabel(d, t)}
-            </option>
-          ))}
-        </Select>
+        <DateField label={t('filters.date')} id={`${idPrefix}-date`} value={f.date ?? ''} onChange={(v) => onChange({ date: v || undefined })} />
       )}
 
       <fieldset className={s.group}>

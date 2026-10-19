@@ -23,7 +23,7 @@
 }
 .close:hover { background: var(--sand); color: var(--ink); }
 
-@media (max-width: 600px) {
+@media (max-width: 899px) {
   .backdrop.sheet { align-items: flex-end; padding: 0; }
   .sheet .modal {
     border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92dvh;
@@ -45,6 +45,12 @@
 .drawer .modal {
   max-width: min(360px, 88vw); max-height: none; height: 100%; border-radius: var(--r-xl) 0 0 var(--r-xl);
   padding-bottom: env(safe-area-inset-bottom);
-  animation: slideIn var(--t-med) var(--ease);
+  animation: slideIn var(--t-med) var(--ease); touch-action: pan-y; transition: transform 0.15s;
 }
 @media (prefers-reduced-motion: reduce) { .drawer .modal { animation: none; } }
+
+@media (max-width: 899px) {
+  .sheet .head { touch-action: none; position: relative; }
+  .sheet .modal { transition: transform 0.15s; max-width: none; }
+  .sheet .body { overscroll-behavior: contain; }
+}

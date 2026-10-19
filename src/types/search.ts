@@ -22,7 +22,7 @@ export interface SearchFilters {
   rating_min?: number;
   /** есть свободное окно сегодня */
   available_today?: boolean;
-  /** YYYY-MM-DD — есть окно в эту дату */
+  /** YYYY-MM-DD — есть окно в эту дату; weekend — в ближайшие выходные */
   date?: string;
   kind?: ProviderKind;
   sort?: SortKey;

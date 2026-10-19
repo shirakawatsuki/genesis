@@ -25,7 +25,7 @@ export function parseFilters(sp: URLSearchParams): UiFilters {
   if (r > 0 && r <= 5) f.rating_min = r;
   if (sp.get('available_today') === '1') f.available_today = true;
   const date = sp.get('date');
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) f.date = date;
+  if (date && (/^\d{4}-\d{2}-\d{2}$/.test(date) || date === 'weekend')) f.date = date;
   const k = sp.get('kind') as ProviderKind | null;
   if (k === 'salon' || k === 'private') f.kind = k;
   const s = sp.get('sort') as SortKey | null;

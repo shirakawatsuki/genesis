@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import type React from 'react';
 import { createPortal } from 'react-dom';
 import s from './Modal.module.css';
 import { cx } from '@/lib/cx';
@@ -66,11 +67,50 @@ export function Modal({ open, onClose, title, children, footer, wide, sheet = tr
     };
   }, [open]);
 
+  // свайп шторки вниз за шапку — закрыть
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const onDragStart = (e: React.PointerEvent) => {
+    if (!sheet || drawer || (e.target as HTMLElement).closest('button')) return;
+    drag.current = { y: e.clientY, dy: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onDragMove = (e: React.PointerEvent) => {
+    if (!drag.current || !ref.current) return;
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y);
+    ref.current.style.transform = `translateY(${drag.current.dy}px)`;
+  };
+  const onDragEnd = () => {
+    if (!drag.current) return;
+    const dy = drag.current.dy;
+    drag.current = null;
+    if (ref.current) ref.current.style.transform = '';
+    if (dy > 90) onCloseRef.current();
+  };
+
+  // боковое меню: свайп вправо — закрыть
+  const hdrag = useRef<{ x: number; y: number; dx: number } | null>(null);
+  const onHStart = (e: React.PointerEvent) => {
+    if (drawer && e.pointerType !== 'mouse') hdrag.current = { x: e.clientX, y: e.clientY, dx: 0 };
+  };
+  const onHMove = (e: React.PointerEvent) => {
+    const d = hdrag.current;
+    if (!d || !ref.current) return;
+    if (Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x) + 10) { hdrag.current = null; ref.current.style.transform = ''; return; }
+    d.dx = Math.max(0, e.clientX - d.x);
+    ref.current.style.transform = `translateX(${d.dx}px)`;
+  };
+  const onHEnd = () => {
+    const d = hdrag.current;
+    hdrag.current = null;
+    if (ref.current) ref.current.style.transform = '';
+    if (d && d.dx > 80) onCloseRef.current();
+  };
+
   if (!open) return null;
   return createPortal(
     <div className={cx(s.backdrop, drawer ? s.drawer : sheet && s.sheet)} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} className={cx(s.modal, wide && s.wide)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className={s.head}>
+      <div ref={ref} className={cx(s.modal, wide && s.wide)} role="dialog" aria-modal="true" aria-labelledby={titleId} onPointerDown={onHStart} onPointerMove={onHMove} onPointerUp={onHEnd} onPointerCancel={onHEnd}>
+        <div className={s.head} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
           <h2 id={titleId}>{title}</h2>
           <button type="button" className={s.close} onClick={onClose} aria-label={t('common.close')}>
             <Icon name="x" />

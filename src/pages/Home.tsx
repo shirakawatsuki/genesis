@@ -7,10 +7,10 @@ import { useAsync } from '@/hooks/useAsync';
 import { Section, SectionHead } from '@/components/layout/Page';
 import { CityPrompt } from '@/components/layout/CityPrompt';
 import { CategoryIcon } from '@/components/icons';
-import { Button, Card, Chip, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
+import { Button, Card, Chip, DateField, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
 import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
-import { nextDays, parseIso, todayKey, minToHHMM } from '@/lib/dates';
+import { parseIso, todayKey, minToHHMM } from '@/lib/dates';
 import { formatDayLabel } from '@/lib/format';
 import { toSearchParams } from '@/lib/filters';
 import type { District, SearchItem } from '@/types';
@@ -71,12 +71,7 @@ export default function Home() {
                   <option key={d.id} value={d.id}>{t(`district.${d.id}` as TKey)}</option>
                 ))}
               </Select>
-              <Select onDark label={t('home.search.when')} value={date} onChange={(e) => setDate(e.target.value)}>
-                <option value="">{t('home.search.anyDate')}</option>
-                {nextDays(7).map((d) => (
-                  <option key={d} value={d}>{formatDayLabel(d, t)}</option>
-                ))}
-              </Select>
+              <DateField onDark label={t('home.search.when')} value={date} onChange={setDate} />
               <Button type="submit" className={s.searchBtn} leading={<Icon name="search" size={18} />}>
                 {t('home.search.submit')}
               </Button>
