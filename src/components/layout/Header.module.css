@@ -46,8 +46,13 @@
   .modeShort { display: inline; }
 }
 @media (max-width: 899px) {
-  .header { top: 8px; width: calc(100% - 16px); }
-  .nav { padding: 4px 4px 4px 16px; min-height: 52px; gap: 6px; }
+  /* мобильная шапка — в потоке документа (sticky), а не поверх контента */
+  .header {
+    position: sticky; top: 0; left: auto; transform: none; width: 100%;
+    padding: calc(env(safe-area-inset-top) + 12px) 12px 10px;
+    background: var(--bg-black); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .nav { padding: 0 0 0 4px; min-height: 48px; gap: 8px; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .links, .cta { display: none; }
   .seg button { padding: 0 9px; min-height: 36px; }
 }
@@ -55,6 +60,8 @@
   .logoBadge { display: none; }
 }
 
+.burger { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--ink-on-dark); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); flex-shrink: 0; }
+.burger:hover { background: rgba(255, 255, 255, 0.14); }
 .modeBtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-on-dark); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); flex-shrink: 0; }
 .modeBtn:hover { background: rgba(255, 255, 255, 0.12); }
 @media (max-width: 899px) { .logo { font-size: 18px; } }

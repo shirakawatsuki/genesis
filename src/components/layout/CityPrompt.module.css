@@ -1,13 +1,12 @@
 .prompt {
-  position: fixed; z-index: calc(var(--z-header) - 1); left: 50%; transform: translateX(-50%);
-  top: calc(var(--header-h) + 22px); width: min(440px, calc(100% - 24px));
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 10px 10px 10px 16px; border-radius: var(--r-lg);
-  background: rgba(14, 19, 36, 0.94); color: var(--ink-on-dark); border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: var(--sh-lg); backdrop-filter: blur(12px); animation: fadeUp var(--t-med) var(--ease);
+  background: rgba(255, 255, 255, 0.07); color: var(--ink-on-dark); border: 1px solid rgba(255, 255, 255, 0.14);
+  animation: fadeUp var(--t-med) var(--ease);
   font-weight: 700; font-size: var(--fs-sm);
+  width: fit-content; max-width: 100%; margin: 0 auto 20px; position: relative; z-index: 3; text-align: left;
 }
 .prompt > svg { color: #8FB1FF; flex-shrink: 0; }
 .prompt > span { flex: 1; min-width: 120px; }
 .actions { display: flex; gap: 6px; }
-@media (max-width: 899px) { .prompt { top: calc(var(--header-h) + 14px); } }
+.actions > * { min-height: var(--tap); }

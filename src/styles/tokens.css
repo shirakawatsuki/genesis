@@ -76,6 +76,8 @@
   --wrap: 1180px;
   --gutter: 28px;
   --header-h: 72px;
+  /* сколько места оставить контенту под плавающей шапкой (на мобилке шапка в потоке → 0) */
+  --header-offset: var(--header-h);
   --bottom-nav-h: 64px;
   --tap: 44px;
 
@@ -97,6 +99,12 @@
 @media (max-width: 720px) {
   :root {
     --gutter: 16px;
-    --header-h: 60px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    /* высота sticky-шапки: safe-area + 12 + 48 + 10 + 1 */
+    --header-h: calc(env(safe-area-inset-top) + 71px);
+    --header-offset: 0px;
   }
 }

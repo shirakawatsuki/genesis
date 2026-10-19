@@ -1,11 +1,12 @@
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import s from './Header.module.css';
 import { useT } from '@/i18n';
 import { useViewMode } from '@/hooks/useViewMode';
 import { useCityPath } from '@/hooks/useCity';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { CitySwitcher } from './CitySwitcher';
-import { HeaderDropdown } from './HeaderDropdown';
+import { MobileMenu } from './MobileMenu';
 import type { Lang } from '@/i18n';
 import { Button, Icon } from '@/components/ui';
 
@@ -22,6 +23,9 @@ export function Header() {
   const navigate = useNavigate();
   const cp = useCityPath();
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [pathname, isMobile]);
 
   const switchMode = (m: 'client' | 'master') => {
     if (m === mode) return;
@@ -63,16 +67,7 @@ export function Header() {
           ))}
         </div>
         <span className={s.spacer} />
-        {isMobile ? (
-          <HeaderDropdown<Lang>
-            value={lang}
-            label={t('lang.label')}
-            display={LANGS.find((l) => l.value === lang)!.short}
-            align="right"
-            options={LANGS.map((l) => ({ value: l.value, label: l.label, lang: l.value }))}
-            onChange={setLang}
-          />
-        ) : (
+        {!isMobile && (
           <div className={s.seg} role="group" aria-label={t('lang.label')}>
             {LANGS.map((l) => (
               <button key={l.value} type="button" aria-pressed={lang === l.value} onClick={() => setLang(l.value)} lang={l.value} aria-label={l.label}>
@@ -82,14 +77,8 @@ export function Header() {
           </div>
         )}
         {isMobile ? (
-          <button
-            type="button"
-            className={s.modeBtn}
-            onClick={() => switchMode(mode === 'master' ? 'client' : 'master')}
-            aria-label={mode === 'master' ? t('mode.client') : t('mode.master')}
-            title={mode === 'master' ? t('mode.client') : t('mode.master')}
-          >
-            <Icon name={mode === 'master' ? 'user' : 'briefcase'} size={18} />
+          <button type="button" className={s.burger} onClick={() => setMenu(true)} aria-label={t('nav.menu')} aria-expanded={menu} aria-haspopup="dialog">
+            <Icon name="menu" size={22} />
           </button>
         ) : (
           <div className={s.seg} role="group" aria-label={t('mode.label')}>
@@ -111,6 +100,17 @@ export function Header() {
           </Button>
         )}
       </nav>
+      {isMobile && (
+        <MobileMenu
+          open={menu}
+          onClose={() => setMenu(false)}
+          links={links}
+          langs={LANGS}
+          mode={mode}
+          onMode={switchMode}
+          bookHref={cp('/catalog?available_today=1')}
+        />
+      )}
     </header>
   );
 }

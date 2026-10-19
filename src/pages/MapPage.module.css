@@ -1,5 +1,5 @@
-.page { position: relative; height: 100dvh; display: grid; grid-template-columns: 420px 1fr; background: var(--sand); }
-.list { display: flex; flex-direction: column; min-height: 0; padding-top: calc(var(--header-h) + 34px); border-right: 1px solid var(--line); background: var(--sand); }
+.page { position: relative; height: 100%; display: grid; grid-template-columns: 420px 1fr; background: var(--sand); }
+.list { display: flex; flex-direction: column; min-height: 0; padding-top: calc(var(--header-offset) + 34px); border-right: 1px solid var(--line); background: var(--sand); }
 .listHead { padding: 0 20px 12px; display: flex; flex-direction: column; gap: 12px; }
 .listHead h1 { font-size: 26px; }
 .listHeadRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -8,10 +8,10 @@
 .scroll > li { display: flex; }
 .mapCol { position: relative; min-height: 0; }
 .mapCol > :first-child { position: absolute; inset: 0; }
-.overlayTop { position: absolute; z-index: 500; top: calc(var(--header-h) + 34px); right: 16px; display: flex; gap: 8px; }
+.overlayTop { position: absolute; z-index: 500; top: calc(var(--header-offset) + 34px); right: 16px; display: flex; gap: 8px; }
 .geoBtn { box-shadow: var(--sh-md); }
 .notice {
-  position: absolute; z-index: 500; left: 50%; transform: translateX(-50%); top: calc(var(--header-h) + 90px);
+  position: absolute; z-index: 500; left: 50%; transform: translateX(-50%); top: calc(var(--header-offset) + 90px);
   max-width: min(460px, calc(100% - 32px)); background: var(--navy-deep); color: var(--cream);
   padding: 12px 14px 12px 16px; border-radius: var(--r-md); font-size: var(--fs-sm); font-weight: 600;
   display: flex; gap: 10px; align-items: flex-start; box-shadow: var(--sh-lg);
@@ -35,12 +35,12 @@
 .mobileBar { display: none; }
 .sheet { display: none; }
 @media (max-width: 899px) {
-  .page { display: block; height: calc(100dvh - var(--bottom-nav-h) - env(safe-area-inset-bottom)); overflow: hidden; }
+  .page { display: block; height: 100%; overflow: hidden; }
   .list { display: none; }
   .mapCol { position: absolute; inset: 0; }
-  .mobileBar { display: block; position: absolute; z-index: 500; left: 0; right: 0; top: calc(var(--header-h) + 14px); padding: 0 var(--gutter); }
+  .mobileBar { display: block; position: absolute; z-index: 500; left: 0; right: 0; top: calc(var(--header-offset) + 14px); padding: 0 var(--gutter); }
   .overlayTop { top: auto; bottom: calc(var(--sheet-h, 132px) + 12px); right: 12px; transition: bottom var(--t-med) var(--ease); }
-  .notice { top: calc(var(--header-h) + 70px); }
+  .notice { top: calc(var(--header-offset) + 70px); }
   .selected { bottom: calc(var(--sheet-h, 132px) + 64px); transition: bottom var(--t-med) var(--ease); }
   .mcard { grid-template-columns: 92px 1fr; }
   .mbody { padding: 12px; }

@@ -14,11 +14,13 @@ interface ModalProps {
   wide?: boolean;
   /** на мобильных — выезжает снизу как шторка */
   sheet?: boolean;
+  /** боковая панель справа на всю высоту (мобильное меню) */
+  drawer?: boolean;
 }
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, children, footer, wide, sheet = true }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, wide, sheet = true, drawer }: ModalProps) {
   const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -63,7 +65,7 @@ export function Modal({ open, onClose, title, children, footer, wide, sheet = tr
 
   if (!open) return null;
   return createPortal(
-    <div className={cx(s.backdrop, sheet && s.sheet)} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={cx(s.backdrop, drawer ? s.drawer : sheet && s.sheet)} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className={cx(s.modal, wide && s.wide)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className={s.head}>
           <h2 id={titleId}>{title}</h2>

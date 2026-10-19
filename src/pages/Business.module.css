@@ -1,4 +1,5 @@
-.dark { background: var(--bg-black); color: var(--ink-on-dark); position: relative; overflow: hidden; padding: calc(var(--header-h) + 72px) 0 80px; }
+.dark { background: var(--bg-black); color: var(--ink-on-dark); position: relative; overflow: hidden; padding: calc(var(--header-offset) + 72px) 0 80px; }
+@media (max-width: 899px) { .dark { padding-top: 32px; } }
 .orb { position: absolute; width: 900px; height: 900px; right: -300px; top: -200px; background: radial-gradient(circle, rgba(124,92,255,0.45), rgba(62,123,250,0.2) 40%, transparent 68%); pointer-events: none; }
 .heroGrid { position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
 @media (max-width: 900px) { .heroGrid { grid-template-columns: minmax(0, 1fr); } }

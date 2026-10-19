@@ -38,3 +38,13 @@
   .foot { padding: 12px 20px; }
   .foot > * { flex: 1; }
 }
+
+/* боковое меню */
+@keyframes slideIn { from { transform: translateX(100%); } }
+.drawer { justify-content: flex-end; align-items: stretch; padding: 0; }
+.drawer .modal {
+  max-width: min(360px, 88vw); max-height: none; height: 100%; border-radius: var(--r-xl) 0 0 var(--r-xl);
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  animation: slideIn var(--t-med) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) { .drawer .modal { animation: none; } }

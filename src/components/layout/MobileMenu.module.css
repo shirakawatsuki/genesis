@@ -1,0 +1,20 @@
+.links { display: flex; flex-direction: column; gap: 4px; margin: 0 -8px; }
+.link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; padding: 0 12px; border-radius: var(--r-md);
+  font-size: 17px; font-weight: 700; color: var(--ink);
+}
+.link svg { color: var(--ink-soft); }
+.link:hover { background: var(--sand); }
+.link[aria-current='page'] { background: var(--sand); color: var(--accent-dark); }
+.group { margin-top: 22px; }
+.group h3 { font-family: var(--font-sans); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
+.seg { display: flex; gap: 6px; }
+.seg button {
+  flex: 1 1 0; min-width: 0; min-height: var(--tap); padding: 0 8px; border-radius: var(--r-md);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: 700; font-size: var(--fs-sm); color: var(--ink);
+  background: #fff; border: 1px solid var(--line);
+}
+.seg button[aria-pressed='true'] { background: var(--navy-deep); border-color: var(--navy-deep); color: #fff; }
+.cta { margin-top: 26px; }

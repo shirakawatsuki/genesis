@@ -1,4 +1,4 @@
-.hero { background: var(--bg-black); color: var(--ink-on-dark); padding: calc(var(--header-h) + 60px) 0 60px; position: relative; overflow: hidden; }
+.hero { background: var(--bg-black); color: var(--ink-on-dark); padding: calc(var(--header-offset) + 60px) 0 60px; position: relative; overflow: hidden; }
 .hero::before { content: ''; position: absolute; width: 800px; height: 800px; left: 50%; top: -200px; transform: translateX(-50%); background: radial-gradient(circle at 50% 40%, rgba(62,123,250,0.45), rgba(124,92,255,0.2) 40%, transparent 70%); pointer-events: none; }
 .hero > div { position: relative; }
 .hero h1 { color: var(--ink-on-dark); }

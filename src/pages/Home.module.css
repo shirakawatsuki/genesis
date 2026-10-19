@@ -1,4 +1,5 @@
-.dark { background: var(--bg-black); color: var(--ink-on-dark); position: relative; overflow: hidden; padding-top: calc(var(--header-h) + 72px); }
+.dark { background: var(--bg-black); color: var(--ink-on-dark); position: relative; overflow: hidden; padding-top: calc(var(--header-offset) + 72px); }
+@media (max-width: 899px) { .dark { padding-top: 28px; } }
 .orb { position: absolute; z-index: 0; pointer-events: none; width: 1000px; height: 1000px; left: 50%; top: 60px; transform: translateX(-50%); background: radial-gradient(circle at 50% 30%, rgba(62,123,250,0.55), rgba(124,92,255,0.28) 35%, transparent 68%); filter: blur(10px); }
 .orb2 { position: absolute; z-index: 0; pointer-events: none; width: 520px; height: 520px; left: 50%; bottom: -260px; transform: translateX(-50%); background: radial-gradient(circle, rgba(62,123,250,0.5), transparent 70%); }
 .hero { position: relative; z-index: 2; text-align: center; padding-bottom: 72px; }

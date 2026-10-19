@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
-import { CityPrompt } from './CityPrompt';
 import { DocumentMetaProvider } from '@/hooks/useDocumentMeta';
 
 /** Корневой layout: шапка, контент, футер, нижняя навигация на мобилке. */
@@ -30,11 +29,13 @@ export function AppShell() {
 
   return (
     <DocumentMetaProvider>
-      <Header />
-      <CityPrompt />
-      <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
-        <Outlet />
-      </main>
+      {/* карта: колонка «шапка → карта», карта занимает всю оставшуюся высоту */}
+      <div className={fullscreen ? 'app-fullscreen' : undefined}>
+        <Header />
+        <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
+          <Outlet />
+        </main>
+      </div>
       {!fullscreen && <Footer />}
       <BottomNav />
     </DocumentMetaProvider>

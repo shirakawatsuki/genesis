@@ -5,6 +5,7 @@ import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Section, SectionHead } from '@/components/layout/Page';
+import { CityPrompt } from '@/components/layout/CityPrompt';
 import { CategoryIcon } from '@/components/icons';
 import { Button, Card, Chip, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
@@ -55,6 +56,7 @@ export default function Home() {
         <div className={s.orb2} aria-hidden="true" />
         <section className={s.hero}>
           <div className="wrap">
+            <CityPrompt />
             <div className={s.watermark} aria-hidden="true">GENESIS</div>
             <h1>
               {t('home.hero.title1')} <em>{t('home.hero.title2')}</em>

@@ -5,13 +5,13 @@ import { Button, Icon } from '@/components/ui';
 import { switchCityPath } from './CitySwitcher';
 import s from './CityPrompt.module.css';
 
-/** Ненавязчивое «Ваш город — Алматы?» при первом визите */
+/** «Ваш город — Алматы?» при первом визите: только на главной, в потоке страницы под шапкой; после ответа скрывается */
 export function CityPrompt() {
   const { t } = useT();
   const { city, confirmed, confirm, setCity } = useCity();
   const loc = useLocation();
   const navigate = useNavigate();
-  if (confirmed || loc.pathname.startsWith('/dashboard')) return null;
+  if (confirmed) return null;
   const other = city === 'almaty' ? 'astana' : 'almaty';
   return (
     <section className={s.prompt} aria-live="polite" aria-label={t("city.label")}>
