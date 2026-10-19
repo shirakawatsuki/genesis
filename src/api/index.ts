@@ -13,8 +13,9 @@ import { bookings } from './bookings';
 import { favorites } from './favorites';
 import { business } from './business';
 import { meta } from './meta';
+import { photoSearch } from './photoSearch';
 
-export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta };
+export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta, photoSearch };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
 export { FREE_CANCEL_HOURS, FREE_RESCHEDULES, servicePriceTotal } from './bookings';
@@ -22,3 +23,4 @@ export { DEMO_SALON_ID } from './business';
 export type { SalonDetails } from './salons';
 export type { MasterDetails } from './masters';
 export type { FavoriteKind } from './favorites';
+export type { PhotoMatch } from './photoSearch';

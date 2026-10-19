@@ -6,6 +6,7 @@ import { currentLang } from '@/lib/locale';
  * Бэкенд будет выбирать язык по заголовку Accept-Language, который фронтенд отправляет в http().
  */
 const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
+  'Не удалось открыть фото': { kk: 'Фотоны ашу мүмкін болмады', en: 'Could not open the photo' },
   'Визит уже прошёл': { kk: 'Келу уақыты өтіп кетті', en: 'This visit is already in the past' },
   'Выберите хотя бы один рабочий день': { kk: 'Кемінде бір жұмыс күнін таңдаңыз', en: 'Choose at least one working day' },
   'Для этой услуги нужна предоплата': { kk: 'Бұл қызметке алдын ала төлем қажет', en: 'This service requires a prepayment' },

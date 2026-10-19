@@ -47,6 +47,10 @@ export const SALON_IDS = {
   nomadink: uuid('a', 211),
   linedot: uuid('a', 212),
   steelcrow: uuid('a', 213),
+  // экстрим и сложный маникюр
+  clawcouture: uuid('a', 301),
+  blinglab: uuid('a', 302),
+  nailriot: uuid('a', 303),
 } as const;
 
 type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities' | 'prepay_policy'> & { amenities: string[] };
@@ -393,6 +397,32 @@ const SALONS_RAW: SalonSeed[] = [
     phone: '+77172001109', instagram: null,
     amenities: ['Парковка', 'Оплата Kaspi'],
     created_at: '2024-11-03T12:00:00+05:00',
+  },
+
+  // ---------------- Экстрим и сложный маникюр ----------------
+  {
+    id: SALON_IDS.clawcouture, name: 'Claw Couture', city: 'almaty', district: 'bostandyk',
+    address: 'пр. Аль-Фараби, 7/2', lat: 43.2168, lng: 76.9285, rating: 4.9, reviews_count: 118,
+    photos: photos(301, [['#1E2A47', '#C2577A'], ['#7C5CFF', '#D98BA6']], ['Стена дизайнов', 'Витрина страз']),
+    working_hours: daily('11:00', '22:00'), categories: ['nails'], price_level: 2,
+    description: 'Экстрим-маникюр: экстра-длинные стилеты, 3D-декор, цепи и шипы, трэш-дизайн. Наращивание акрилом и гелем, работа по фото-референсу.',
+    phone: '+77272001301', instagram: 'claw.couture.demo', amenities: ['Wi‑Fi', 'Кофе', 'Оплата Kaspi'], created_at: '2024-03-18T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.blinglab, name: 'Bling Lab Nails', city: 'almaty', district: 'almaly',
+    address: 'ул. Жибек Жолы, 64', lat: 43.2612, lng: 76.9351, rating: 4.8, reviews_count: 87,
+    photos: photos(302, [['#D98BA6', '#7C5CFF'], ['#E6A06C', '#C2577A']], ['Витрина страз', 'Столы мастеров']),
+    working_hours: weekdaysPlusSat('10:00', '21:00', '20:00'), categories: ['nails'], price_level: 2,
+    description: 'Сложный дизайн и стразы: полная инкрустация, 3D-цветы, длинный миндаль и балерина. Подбираем дизайн по фото.',
+    phone: '+77272001302', instagram: 'bling.lab.demo', amenities: ['Wi‑Fi', 'Оплата Kaspi'], created_at: '2024-10-02T12:00:00+05:00',
+  },
+  {
+    id: SALON_IDS.nailriot, name: 'Nail Riot', city: 'astana', district: 'esil',
+    address: 'ул. Сыганак, 47', lat: 51.1236, lng: 71.4198, rating: 4.8, reviews_count: 64,
+    photos: photos(303, [['#0D1428', '#9A6BFF'], ['#33456C', '#C2577A']], ['Стена дизайнов', 'Палитра']),
+    working_hours: daily('11:00', '21:00'), categories: ['nails'], price_level: 2,
+    description: 'Экстрим и трэш-маникюр на левом берегу: стилеты, акрил, 3D и стразы. Повторим дизайн с вашего фото.',
+    phone: '+77172001303', instagram: 'nail.riot.demo', amenities: ['Wi‑Fi', 'Кофе', 'Оплата Kaspi'], created_at: '2025-02-14T12:00:00+05:00',
   },
 
   // ---------------- Тату-студии ----------------

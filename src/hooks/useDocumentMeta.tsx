@@ -9,6 +9,7 @@ const SECTION_TITLES: Record<string, TKey> = {
   catalog: 'nav.catalog',
   map: 'nav.map',
   book: 'booking.title',
+  'photo-search': 'photo.title',
   me: 'nav.bookings',
   business: 'nav.business',
   dashboard: 'nav.dashboard',

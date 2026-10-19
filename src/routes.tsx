@@ -11,6 +11,7 @@ const MapPage = lazy(() => import('@/pages/MapPage'));
 const SalonPage = lazy(() => import('@/pages/SalonPage'));
 const MasterPage = lazy(() => import('@/pages/MasterPage'));
 const BookingPage = lazy(() => import('@/pages/BookingPage'));
+const PhotoSearch = lazy(() => import('@/pages/PhotoSearch'));
 const ClientCabinet = lazy(() => import('@/pages/ClientCabinet'));
 const Business = lazy(() => import('@/pages/Business'));
 const DashboardLayout = lazy(() => import('@/pages/Dashboard/Layout'));
@@ -38,6 +39,7 @@ export function AppRoutes() {
           <Route path="salon/:id" element={wrap(<SalonPage />)} />
           <Route path="master/:id" element={wrap(<MasterPage />)} />
           <Route path="book" element={wrap(<BookingPage />)} />
+          <Route path="photo-search" element={wrap(<PhotoSearch />)} />
           <Route path="*" element={<NotFound />} />
         </Route>
         {/* Не зависят от города */}

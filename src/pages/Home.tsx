@@ -86,6 +86,11 @@ export default function Home() {
                 <Chip key={w} dark onClick={() => navigate(cp(`/catalog?q=${encodeURIComponent(w)}`))}>{w}</Chip>
               ))}
             </div>
+            <Link to={cp('/photo-search')} className={s.photoCta}>
+              <span className={s.photoCtaIcon} aria-hidden="true"><Icon name="sparkles" size={18} /></span>
+              <span><b>{t('photo.cta')}</b><small>{t('photo.ctaText')}</small></span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
 
             <div className={s.stats}>
               <div><b>{all.data?.total ?? '—'}</b><span>{t('home.stats.places')}</span></div>

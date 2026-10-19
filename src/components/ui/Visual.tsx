@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { NailArt } from './NailArt';
 import s from './Visual.module.css';
 import { cx } from '@/lib/cx';
 import type { Photo } from '@/types';
@@ -51,10 +52,12 @@ interface PhotoProps {
   className?: string;
   style?: CSSProperties;
   rounded?: number | string;
+  /** не показывать подпись поверх (маленькие превью); она остаётся в aria-label */
+  hideCaption?: boolean;
 }
 
 /** Градиентная заглушка фото. Если у фото появится url (после бэкенда) — покажет картинку. */
-export function PhotoBox({ photo, name, ratio = '4 / 3', height, showInitials = true, className, style, rounded }: PhotoProps) {
+export function PhotoBox({ photo, name, ratio = '4 / 3', height, showInitials = true, className, style, rounded, hideCaption }: PhotoProps) {
   const g = photo?.gradient ?? gradientFor(name);
   const caption = localize(photo?.caption);
   return (
@@ -65,8 +68,9 @@ export function PhotoBox({ photo, name, ratio = '4 / 3', height, showInitials = 
       aria-label={caption ? `${name}: ${caption}` : name}
     >
       {photo?.url && <img src={photo.url} alt="" loading="lazy" />}
-      {showInitials && !photo?.url && <span className={s.photoInitials}>{initials(name)}</span>}
-      {caption && <span className={s.photoCaption}>{caption}</span>}
+      {!photo?.url && photo?.nail && <NailArt look={photo.nail} />}
+      {showInitials && !photo?.url && !photo?.nail && <span className={s.photoInitials}>{initials(name)}</span>}
+      {caption && !hideCaption && <span className={s.photoCaption}>{caption}</span>}
     </div>
   );
 }

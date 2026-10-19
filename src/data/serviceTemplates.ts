@@ -72,6 +72,13 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
     name: L('Маникюр с дизайном', 'Дизайнмен маникюр', 'Manicure with nail art'),
     description: L('Гель-лак и дизайн на все ногти: френч, втирка, рисунок.', 'Гель-лак және барлық тырнаққа дизайн: френч, втирка, сурет.', 'Gel polish with art on all nails: French, chrome, hand-painted.') },
 
+  { code: 'nails_xlong', category: 'nails', duration_min: 180, price: 20000,
+    name: L('Наращивание экстра-длинных ногтей', 'Экстра-ұзын тырнақ ұзарту', 'Extra-long nail extensions'),
+    description: L('Стилеты и балерина от 4 см: акрил или гель, укрепление арки.', '4 см-ден стилет және балерина: акрил немесе гель, арканы бекіту.', 'Stiletto and ballerina from 4 cm: acrylic or gel, reinforced apex.') },
+  { code: 'nails_extreme', category: 'nails', duration_min: 180, price: 18000,
+    name: L('Экстрим-дизайн: 3D, стразы, трэш', 'Экстрим-дизайн: 3D, тастар, трэш', 'Extreme art: 3D, rhinestones, trash'),
+    description: L('Объёмный декор, цепи, шипы, полная инкрустация — по вашему фото-референсу.', 'Көлемді декор, шынжыр, тікенек, толық инкрустация — сіздің фото-референс бойынша.', '3D décor, chains, spikes, full rhinestone coverage — from your reference photo.') },
+
   // ---------- Брови и ресницы ----------
   { code: 'brows_shape', category: 'brows', duration_min: 45, price: 6000,
     name: L('Коррекция и окрашивание бровей', 'Қасты түзету және бояу', 'Brow shaping and tint'),

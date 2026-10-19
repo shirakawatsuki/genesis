@@ -16,6 +16,8 @@ export interface Master {
   bio: string;
   /** стили тату-мастера; для остальных — [] */
   styles: TattooStyle[];
+  /** специализация мастера маникюра (теги для поиска по фото); для остальных — [] */
+  nail_tags: import('./nails').NailTag[];
   avatar: Photo;
   portfolio: Photo[];
   service_ids: ID[];

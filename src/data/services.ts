@@ -37,7 +37,12 @@ export const SALON_MENU: Record<keyof typeof SALON_IDS, string[]> = {
   nomadink: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix', 'pierce_lobe', 'pierce_cartilage', 'pierce_navel'],
   linedot: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix'],
   steelcrow: ['tattoo_consult', 'tattoo_mini', 'tattoo_session', 'tattoo_coverup', 'tattoo_fix'],
+  // Экстрим и сложный маникюр — id услуг с 901, чтобы не сдвигать id уже существующих
+  clawcouture: ['nails_extreme', 'nails_xlong', 'nails_ext', 'nails_design'],
+  blinglab: ['nails_extreme', 'nails_xlong', 'nails_ext', 'nails_design', 'nails_gel'],
+  nailriot: ['nails_extreme', 'nails_xlong', 'nails_ext', 'nails_design', 'nails_gel'],
 };
+const LATE_SALONS = new Set<string>(['clawcouture', 'blinglab', 'nailriot']);
 
 /** Тату и пирсинг: запись только с депозитом, есть шаг «Референс» */
 const REFERENCE_CATEGORIES = new Set(['tattoo', 'piercing']);
@@ -63,6 +68,7 @@ function build(): Service[] {
   const salonLevels = Object.fromEntries(SALONS_SEED.map((x) => [x.id, x.price_level])) as Record<string, 1 | 2 | 3>;
 
   for (const [salonKey, codes] of Object.entries(SALON_MENU) as Array<[keyof typeof SALON_IDS, string[]]>) {
+    if (LATE_SALONS.has(salonKey)) continue;
     const level = salonLevels[SALON_IDS[salonKey]];
     for (const code of codes) {
       const tpl = TEMPLATE_BY_CODE[code];
@@ -80,6 +86,17 @@ function build(): Service[] {
       out.push(make(++n, null, tpl, price, level, [masterIdByKey(m.key)]));
     }
   }
+  n = 900;
+  for (const salonKey of LATE_SALONS) {
+    const id = SALON_IDS[salonKey as keyof typeof SALON_IDS];
+    const level = salonLevels[id];
+    for (const code of SALON_MENU[salonKey as keyof typeof SALON_IDS]) {
+      const tpl = TEMPLATE_BY_CODE[code];
+      const price = round500(tpl.price * PRICE_FACTOR[level]);
+      const masters = MASTER_SEEDS.filter((m) => m.salon === salonKey && m.services.includes(code)).map((m) => masterIdByKey(m.key));
+      out.push(make(++n, id, tpl, price, level, masters));
+    }
+  }
   // консультация — услуга того же исполнителя с нужным кодом
   for (const svc of out) {
     const code = CODE_BY_ID.get(svc.id)!;
@@ -93,6 +110,8 @@ function build(): Service[] {
 }
 
 const CODE_BY_ID = new Map<string, string>();
+/** Код шаблона услуги (nails_gel, nails_extreme …) — для подбора услуги в поиске по фото */
+export const serviceTemplateCode = (serviceId: string): string | undefined => CODE_BY_ID.get(serviceId);
 
 function make(n: number, salonId: string | null, tpl: (typeof TEMPLATE_BY_CODE)[string], price: number, _level: 1 | 2 | 3, masterIds: string[]): Service {
   const id = uuid('c', n);

@@ -22,3 +22,4 @@
 }
 @media (min-width: 600px) and (max-width: 899px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mapFab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom)); z-index: var(--z-sticky); box-shadow: var(--sh-lg); }
+.photoBtn { flex-shrink: 0; }

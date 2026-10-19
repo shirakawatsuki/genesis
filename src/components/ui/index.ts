@@ -13,3 +13,4 @@ export * from './Modal';
 export * from './Toast';
 export * from './Stepper';
 export * from './Accordion';
+export * from './NailArt';

@@ -62,6 +62,8 @@ export interface Photo {
   caption: LocalizedText;
   /** стиль работы в портфолио тату-мастера */
   style?: TattooStyle | null;
+  /** работа мастера маникюра: признаки (поиск по фото) и иллюстрация */
+  nail?: import('./nails').NailLook | null;
 }
 
 export interface TimeRange {

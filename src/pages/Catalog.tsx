@@ -43,6 +43,9 @@ export default function Catalog() {
             <Button to={mapHref} variant="dark" className={s.desktopOnly} leading={<Icon name="map" size={18} />}>
               {t('catalog.onMap')}
             </Button>
+            <Button to={cp('/photo-search')} variant="secondary" className={s.photoBtn} leading={<Icon name="sparkles" size={18} />}>
+              {t('photo.cta')}
+            </Button>
           </form>
           <div className={s.mobileOnly}>
             <FilterBar value={filters} onChange={update} onOpen={() => setSheet(true)} />

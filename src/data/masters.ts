@@ -5,6 +5,7 @@ import { SALON_IDS, SALONS_SEED } from './salons';
 import { DISTRICTS } from './districts';
 import { CAPTIONS, ROLES, tr } from './l10n';
 import { MASTER_SEEDS } from './masters.seed';
+import { nailCaption, nailLooks, nailSpecFor } from './nails';
 import { SERVICES, masterIdByKey } from './services';
 
 const AVATAR_GRADIENTS: Array<[string, string]> = [
@@ -38,14 +39,19 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
   const caps = PORTFOLIO_CAPTIONS[m.categories[0]];
   const styles = m.styles ?? [];
   const isInk = m.categories[0] === 'tattoo';
+  const isNails = m.categories[0] === 'nails';
+  const nailTags = isNails ? nailSpecFor(m.key) : [];
   // у тату-мастера — 2 работы на каждый стиль, подпись берётся из названия стиля
-  const count = isInk ? Math.max(6, styles.length * 2) : 4 + (i % 3);
+  const count = isInk ? Math.max(6, styles.length * 2) : isNails ? 6 : 4 + (i % 3);
+  // у мастера маникюра работы описаны признаками (поиск по фото) и рисуются иллюстрацией
+  const looks = isNails ? nailLooks(m.key, nailTags, count) : [];
   const portfolio: Photo[] = Array.from({ length: count }, (_, k) => ({
     id: uuid('f2', i * 10 + k),
     url: null,
     gradient: (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS)[(i + k) % (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS).length],
-    caption: tr(CAPTIONS, caps[k % caps.length], 'портфолио'),
+    caption: isNails ? nailCaption(looks[k]) : tr(CAPTIONS, caps[k % caps.length], 'портфолио'),
     style: isInk ? styles[k % styles.length] : null,
+    nail: isNails ? looks[k] : null,
   }));
   return {
     id,
@@ -59,6 +65,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     reviews_count: m.reviews_count,
     bio: m.bio,
     styles,
+    nail_tags: nailTags,
     avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: { ru: '', kk: '', en: '' } },
     portfolio,
     service_ids: SERVICES.filter((s) => s.master_ids.includes(id)).map((s) => s.id),

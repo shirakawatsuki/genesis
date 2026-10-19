@@ -7,3 +7,4 @@ export * from './booking';
 export * from './search';
 export * from './business';
 export * from './prepay';
+export * from './nails';
