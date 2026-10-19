@@ -7,6 +7,9 @@ import { useCityPath } from '@/hooks/useCity';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { CitySwitcher } from './CitySwitcher';
 import { MobileMenu } from './MobileMenu';
+import { useGoBack } from '@/hooks/useAppHistory';
+import { useScreenEntity } from '@/hooks/useDocumentMeta';
+import { api } from '@/api';
 import type { Lang } from '@/i18n';
 import { Button, Icon } from '@/components/ui';
 
@@ -48,17 +51,35 @@ export function Header() {
   ];
   const links = mode === 'master' ? masterLinks : clientLinks;
 
+  // мобильная шапка: «‹» на всех экранах, кроме главной; на вложенных — название экрана вместо логотипа
+  const home = mode === 'master' ? '/dashboard' : cp('/');
+  const goBack = useGoBack(home);
+  const entity = useScreenEntity();
+  const section = pathname.split('/').filter(Boolean)[api.meta.isCity(pathname.split('/')[1]) ? 1 : 0];
+  const isHome = !section || pathname === '/dashboard';
+  const screenTitle =
+    section === 'salon' || section === 'master' ? entity : section === 'book' ? t('booking.step.short') : section === 'photo-search' ? t('photo.title') : null;
+
   return (
     <header className={`${s.header} on-dark`}>
       <a href="#main" className="skip-link">
         {t('nav.skip')}
       </a>
       <nav className={s.nav} aria-label={t('nav.main')}>
-        <Link to={mode === 'master' ? '/dashboard' : cp('/')} className={s.logo} aria-label="Genesis">
-          Genesis<span className={s.dot}>.</span>
-          {mode === 'master' && <span className={s.logoBadge}>Business</span>}
-        </Link>
-        {mode === 'client' && <CitySwitcher />}
+        {isMobile && !isHome && (
+          <button type="button" className={s.back} onClick={goBack} aria-label={t('common.back')}>
+            <Icon name="chevronLeft" size={22} />
+          </button>
+        )}
+        {isMobile && screenTitle ? (
+          <span className={s.screenTitle}>{screenTitle}</span>
+        ) : (
+          <Link to={home} className={s.logo} aria-label="Genesis">
+            Genesis<span className={s.dot}>.</span>
+            {mode === 'master' && <span className={s.logoBadge}>Business</span>}
+          </Link>
+        )}
+        {mode === 'client' && !(isMobile && screenTitle) && <CitySwitcher />}
         <div className={s.links}>
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={'end' in l ? Boolean(l.end) : false}>

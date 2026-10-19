@@ -5,7 +5,8 @@ import { Icon, type IconName } from '@/components/ui';
 import { useViewMode } from '@/hooks/useViewMode';
 import { useCityPath } from '@/hooks/useCity';
 
-export function BottomNav() {
+/** inline — в потоке страницы (экран карты), иначе закреплено внизу */
+export function BottomNav({ inline }: { inline?: boolean }) {
   const { t } = useT();
   const { mode } = useViewMode();
   const cp = useCityPath();
@@ -24,7 +25,7 @@ export function BottomNav() {
           { to: '/me', icon: 'calendar', label: t('nav.bookings') },
         ];
   return (
-    <nav className={`${s.bar} on-dark`} aria-label={t('nav.mobile')}>
+    <nav className={`${s.bar} ${inline ? s.inline : ''} on-dark`} aria-label={t('nav.mobile')}>
       <ul className={s.list}>
         {items.map((it) => (
           <li key={it.to} style={{ display: 'contents' }}>

@@ -6,6 +6,7 @@ import { api, FREE_CANCEL_HOURS, HttpError, servicePriceTotal, toApiError } from
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
+import { useBackSteps } from '@/hooks/useAppHistory';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
@@ -215,6 +216,8 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
     setStep((x) => Math.min(stepKeys.length - 1, x + 1));
   };
   const back = () => setStep((x) => Math.max(0, x - 1));
+  // «Назад» в шапке и системный жест — на предыдущий шаг (выбранное сохраняется)
+  useBackSteps(result ? 0 : step, back);
 
   const checkAge = () => {
     if (service?.min_age && !ageOk) {

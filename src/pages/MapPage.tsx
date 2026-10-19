@@ -7,6 +7,7 @@ import { useFilters } from '@/hooks/useFilters';
 import { useAsync } from '@/hooks/useAsync';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useBackClose } from '@/hooks/useAppHistory';
 import { MapView, type MapHandle, type MapMarker } from '@/components/map/MapView';
 import { Button, EmptyState, ErrorState, Icon, Modal, PhotoBox, Rating, useToast } from '@/components/ui';
 import { FilterBar } from '@/components/filters/FilterBar';
@@ -19,13 +20,15 @@ import type { SearchItem } from '@/types';
 import s from './MapPage.module.css';
 
 type SheetState = 'peek' | 'half' | 'full';
-const PEEK = 132;
+/** свёрнутая шторка: полоска-ручка и «25 вариантов на карте» */
+const PEEK = 64;
 
-function sheetPx(state: SheetState) {
-  const h = window.innerHeight - 64;
+/** Высоты шторки считаются от области карты (между шапкой и нижним меню), а не от окна */
+function sheetPx(state: SheetState, areaH: number) {
+  const h = areaH || window.innerHeight - 120;
   if (state === 'peek') return PEEK;
   if (state === 'half') return Math.round(h * 0.5);
-  return h - 80;
+  return Math.max(PEEK, h - 8);
 }
 
 export default function MapPage() {
@@ -44,6 +47,17 @@ export default function MapPage() {
   const [sheet, setSheet] = useState<SheetState>('peek');
   const [dragH, setDragH] = useState<number | null>(null);
   const drag = useRef<{ y: number; h: number } | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [areaH, setAreaH] = useState(0);
+  useEffect(() => {
+    const el = pageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAreaH(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // жест «назад» сначала сворачивает раскрытую шторку
+  useBackClose(isMobile && sheet !== 'peek', () => setSheet('peek'));
 
   const near = geo.pos;
   const res = useAsync(
@@ -106,12 +120,12 @@ export default function MapPage() {
 
   // bottom sheet drag
   const onPointerDown = (e: RPointerEvent) => {
-    drag.current = { y: e.clientY, h: sheetPx(sheet) };
+    drag.current = { y: e.clientY, h: sheetPx(sheet, areaH) };
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: RPointerEvent) => {
     if (!drag.current) return;
-    const h = Math.min(sheetPx('full'), Math.max(PEEK, drag.current.h + (drag.current.y - e.clientY)));
+    const h = Math.min(sheetPx('full', areaH), Math.max(PEEK, drag.current.h + (drag.current.y - e.clientY)));
     setDragH(h);
   };
   const onPointerUp = (e: RPointerEvent) => {
@@ -125,9 +139,9 @@ export default function MapPage() {
       return;
     }
     const opts: SheetState[] = ['peek', 'half', 'full'];
-    setSheet(opts.reduce((best, o) => (Math.abs(sheetPx(o) - h) < Math.abs(sheetPx(best) - h) ? o : best), 'peek' as SheetState));
+    setSheet(opts.reduce((best, o) => (Math.abs(sheetPx(o, areaH) - h) < Math.abs(sheetPx(best, areaH) - h) ? o : best), 'peek' as SheetState));
   };
-  const sheetHeight = dragH ?? (isMobile ? sheetPx(sheet) : PEEK);
+  const sheetHeight = dragH ?? (isMobile ? sheetPx(sheet, areaH) : PEEK);
 
   const count = res.data?.total ?? 0;
   const listBody = (idPrefix: string) =>
@@ -146,7 +160,7 @@ export default function MapPage() {
     );
 
   return (
-    <div className={s.page} style={{ ['--sheet-h' as string]: `${sheetHeight}px` }}>
+    <div ref={pageRef} className={s.page} style={{ ['--sheet-h' as string]: `${sheetHeight}px` }}>
       <h1 className="sr-only">{t('map.title')}</h1>
 
       <aside className={s.list} aria-label={t('catalog.results')}>

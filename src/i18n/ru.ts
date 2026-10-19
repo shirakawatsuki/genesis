@@ -744,6 +744,7 @@ export const ru = {
   "photo.book": "Записаться",
   "photo.cta": "Найти по фото",
   "photo.ctaText": "Покажите фото маникюра — подберём мастера с похожими работами",
+  "booking.step.short": "Запись",
 } as const;
 
 export type TKey = keyof typeof ru;

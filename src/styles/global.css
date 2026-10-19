@@ -9,7 +9,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 h1, h2, h3, h4 {
   font-family: var(--font-serif);
@@ -68,10 +68,8 @@ ul, ol { list-style: none; }
 
 /* Leaflet overrides live in components/map/map.css */
 
-/* полноэкранные страницы (карта): шапка и контент в одной flex-колонке */
-.app-fullscreen { display: flex; flex-direction: column; height: 100dvh; }
-.app-fullscreen > main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* полноэкранные страницы (карта): фиксированный экран, шапка → контент → нижнее меню.
+   Не зависит от 100vh/100dvh и от того, как обёртка сдвигает страницу. */
+.app-fullscreen { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.app-fullscreen > main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .app-fullscreen > main > * { flex: 1; min-height: 0; }
-@media (max-width: 899px) {
-  .app-fullscreen { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
-}

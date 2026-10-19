@@ -4,6 +4,7 @@ import s from './Modal.module.css';
 import { cx } from '@/lib/cx';
 import { Icon } from './Icon';
 import { useT } from '@/i18n';
+import { useBackClose } from '@/hooks/useAppHistory';
 
 interface ModalProps {
   open: boolean;
@@ -26,6 +27,8 @@ export function Modal({ open, onClose, title, children, footer, wide, sheet = tr
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // жест «назад» закрывает окно, а не уходит со страницы
+  useBackClose(open, () => onCloseRef.current());
 
   useEffect(() => {
     if (!open) return;

@@ -103,8 +103,8 @@
 }
 @media (max-width: 899px) {
   :root {
-    /* высота sticky-шапки: safe-area + 12 + 48 + 10 + 1 */
-    --header-h: calc(env(safe-area-inset-top) + 71px);
+    /* высота sticky-шапки: 8 + 48. Отступ под вырез/панель приложения даёт обёртка — свой не добавляем */
+    --header-h: 56px;
     --header-offset: 0px;
   }
 }

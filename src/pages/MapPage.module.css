@@ -35,26 +35,30 @@
 .mobileBar { display: none; }
 .sheet { display: none; }
 @media (max-width: 899px) {
-  .page { display: block; height: 100%; overflow: hidden; }
+  /* сверху вниз: лента фильтров → карта → шторка (над нижним меню, оно в потоке ниже) */
+  .page { display: block; height: 100%; overflow: hidden; --fbar: 58px; }
   .list { display: none; }
   .mapCol { position: absolute; inset: 0; }
-  .mobileBar { display: block; position: absolute; z-index: 500; left: 0; right: 0; top: calc(var(--header-offset) + 14px); padding: 0 var(--gutter); }
-  .overlayTop { top: auto; bottom: calc(var(--sheet-h, 132px) + 12px); right: 12px; transition: bottom var(--t-med) var(--ease); }
-  .notice { top: calc(var(--header-offset) + 70px); }
-  .selected { bottom: calc(var(--sheet-h, 132px) + 64px); transition: bottom var(--t-med) var(--ease); }
-  .mapCol :global(.leaflet-bottom.leaflet-left) { bottom: calc(var(--sheet-h, 132px) + 4px); transition: bottom var(--t-med) var(--ease); }
+  .mapCol > :first-child { top: var(--fbar); bottom: 0; height: auto; }
+  .mobileBar { display: block; position: absolute; z-index: 500; left: 0; right: 0; top: 0; height: var(--fbar); padding: 6px var(--gutter) 0; background: var(--cream); border-bottom: 1px solid var(--line); }
+  .overlayTop { top: auto; bottom: calc(var(--sheet-h, 64px) + 12px); right: 12px; transition: bottom var(--t-med) var(--ease); }
+  .notice { top: calc(var(--fbar) + 10px); }
+  .selected { bottom: calc(var(--sheet-h, 64px) + 68px); transition: bottom var(--t-med) var(--ease); }
+  .mapCol :global(.leaflet-bottom.leaflet-left) { bottom: calc(var(--sheet-h, 64px) + 4px); transition: bottom var(--t-med) var(--ease); }
+  .mapCol :global(.leaflet-bottom.leaflet-right) { bottom: calc(var(--sheet-h, 64px) + 60px); }
+  .mapCol :global(.leaflet-control-zoom) { display: none; }
   .mapCol :global(.gx-offline) { max-width: 200px; }
   .mcard { grid-template-columns: 92px 1fr; }
   .mbody { padding: 12px; }
   .mbody h2 { font-size: 17px; }
   .sheet {
     display: flex; flex-direction: column; position: absolute; z-index: 700; left: 0; right: 0; bottom: 0;
-    height: var(--sheet-h, 132px); background: var(--sand); border-radius: var(--r-xl) var(--r-xl) 0 0;
+    height: var(--sheet-h, 64px); background: var(--sand); border-radius: var(--r-xl) var(--r-xl) 0 0;
     box-shadow: 0 -12px 40px -12px rgba(7,11,22,0.35); transition: height var(--t-med) var(--ease);
     touch-action: none;
   }
   .sheet.dragging { transition: none; }
-  .handle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px 10px; width: 100%; min-height: 64px; cursor: grab; touch-action: none; }
+  .handle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px 10px; width: 100%; min-height: 64px; height: 64px; cursor: grab; touch-action: none; }
   .handle::before { content: ''; width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
   .handle span { font-weight: 800; font-size: var(--fs-md); color: var(--navy-deep); }
   .sheetScroll { overflow-y: auto; padding: 0 var(--gutter) 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; touch-action: pan-y; overscroll-behavior: contain; }

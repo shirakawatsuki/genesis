@@ -746,4 +746,5 @@ export const kk: Record<TKey, string> = {
   "photo.book": "Жазылу",
   "photo.cta": "Фото бойынша табу",
   "photo.ctaText": "Маникюр фотосын көрсетіңіз — ұқсас жұмыстары бар шебер табамыз",
+  "booking.step.short": "Жазылу",
 };

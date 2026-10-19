@@ -4,6 +4,7 @@ import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
 import { DocumentMetaProvider } from '@/hooks/useDocumentMeta';
+import { HistoryBridge } from '@/hooks/useAppHistory';
 
 /** Корневой layout: шапка, контент, футер, нижняя навигация на мобилке. */
 export function AppShell() {
@@ -29,15 +30,17 @@ export function AppShell() {
 
   return (
     <DocumentMetaProvider>
-      {/* карта: колонка «шапка → карта», карта занимает всю оставшуюся высоту */}
+      <HistoryBridge />
+      {/* карта: отдельный экран на всю высоту — шапка → карта со шторкой → нижнее меню (в потоке, не поверх) */}
       <div className={fullscreen ? 'app-fullscreen' : undefined}>
         <Header />
         <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
           <Outlet />
         </main>
+        {fullscreen && <BottomNav inline />}
       </div>
       {!fullscreen && <Footer />}
-      <BottomNav />
+      {!fullscreen && <BottomNav />}
     </DocumentMetaProvider>
   );
 }

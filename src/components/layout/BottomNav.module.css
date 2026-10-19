@@ -18,3 +18,4 @@
 }
 .list a[aria-current='page'] svg { color: #8FB1FF; }
 @media (max-width: 899px) { .bar { display: block; } }
+.inline { position: relative; flex-shrink: 0; }

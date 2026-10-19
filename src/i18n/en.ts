@@ -762,4 +762,5 @@ export const en: Record<TKey, string> = {
   "photo.book": "Book",
   "photo.cta": "Search by photo",
   "photo.ctaText": "Show a manicure photo — we'll find a specialist with similar work",
+  "booking.step.short": "Booking",
 };
