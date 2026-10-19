@@ -146,6 +146,21 @@ export const business = {
     return delay(db.services().find((x) => x.id === svc.id) ?? svc, 250);
   },
 
+  /** POST /business/hot-slots — горящее окно со скидкой (в демо — запись на устройстве) */
+  async postHotSlot(slot: { master_id: string; service_id: string; starts_at: string; discount_pct: number; price: number }): Promise<{ id: string }> {
+    const list = storage.get<unknown[]>('hot_slots', []) ?? [];
+    const id = crypto.randomUUID?.() ?? String(Date.now());
+    storage.set('hot_slots', [...list, { ...slot, id, created_at: nowIso() }]);
+    return delay({ id }, 300);
+  },
+
+  /** POST /business/reminders — напомнить клиентам, которые давно не приходили (в демо сообщения не уходят) */
+  async remindLapsed(phones: string[]): Promise<{ queued: number }> {
+    const list = storage.get<unknown[]>('reminders_queued', []) ?? [];
+    storage.set('reminders_queued', [...list, { phones, created_at: nowIso() }]);
+    return delay({ queued: phones.length }, 300);
+  },
+
   /** GET /business/photos — фото салона, загруженные владельцем (data:URL в демо, URL после POST /uploads) */
   async photos(): Promise<string[]> {
     return delay(db.salonPhotos(DEMO_SALON_ID));

@@ -4,6 +4,7 @@ import { useCity } from '@/hooks/useCity';
 import { api } from '@/api';
 import { Button, Icon, Modal } from '@/components/ui';
 import { switchCityPath } from './CitySwitcher';
+import { OPEN_AGENT } from '@/components/agent/AgentLauncher';
 import s from './MobileMenu.module.css';
 
 interface Props {
@@ -46,6 +47,13 @@ export function MobileMenu({ open, onClose, links, langs, mode, onMode, bookHref
           ))}
         </ul>
       </nav>
+
+      {mode === 'client' && (
+        <button type="button" className={s.agentBtn} onClick={() => { onClose(); window.dispatchEvent(new Event(OPEN_AGENT)); }}>
+          <span aria-hidden="true"><Icon name="sparkles" size={18} /></span>
+          {t('agent.menu')}
+        </button>
+      )}
 
       {mode === 'client' && (
         <section className={s.group} aria-labelledby="mm-city">

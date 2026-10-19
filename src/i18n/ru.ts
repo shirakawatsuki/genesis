@@ -130,7 +130,7 @@ export const ru = {
   'dash.nav.services': 'Услуги',
   'dash.nav.schedule': 'График',
   'dash.nav.stats': 'Статистика',
-  'dash.nav.ai': 'ИИ-администратор',
+  "dash.nav.ai": "ИИ-помощник",
 
   'uikit.title': 'Дизайн-система Genesis',
   'uikit.text': 'Токены и компоненты, из которых собраны все экраны платформы.',
@@ -788,6 +788,21 @@ export const ru = {
   "photo.sample.face": "Уход от акне",
   "photo.sample.epilation": "Шугаринг бикини",
   "photo.specialists": "Сначала узкие специалисты",
+  "agent.title": "Помощник Genesis",
+  "agent.subClient": "Подберу мастера и помогу с записью",
+  "agent.subMaster": "Доход, загрузка, окна и отзывы",
+  "agent.open": "Открыть помощника Genesis",
+  "agent.contact": "Связаться с салоном",
+  "agent.newChat": "Новый диалог",
+  "agent.placeholder": "Напишите, что хотите сделать…",
+  "agent.send": "Отправить",
+  "agent.attach": "Прикрепить фото",
+  "agent.typing": "Помощник печатает",
+  "agent.suggestions": "Быстрые подсказки",
+  "agent.copied": "Скопировано",
+  "agent.copyFailed": "Не удалось скопировать — выделите текст вручную",
+  "agent.menu": "Помощник Genesis",
+  "agent.aiNote": "Помощник отвечает по данным сайта: только существующие салоны, цены и свободное время. Перед записью, переносом и отменой он просит подтверждение.",
 } as const;
 
 export type TKey = keyof typeof ru;

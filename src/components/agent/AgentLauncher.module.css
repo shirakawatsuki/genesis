@@ -1,0 +1,11 @@
+.fab {
+  position: fixed; z-index: var(--z-sticky); right: 20px; bottom: 24px;
+  width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: var(--gradient); border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 14px 34px -10px rgba(62, 123, 250, 0.75); transition: transform var(--t-fast);
+}
+.fab:hover { transform: translateY(-2px); }
+@media (max-width: 899px) {
+  /* над нижним меню и над закреплёнными панелями (запись) */
+  .fab { right: 16px; width: 52px; height: 52px; bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom) + var(--float-lift, 0px)); }
+}

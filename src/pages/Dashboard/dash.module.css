@@ -184,3 +184,6 @@
 .photoAdd { aspect-ratio: 16 / 10; border: 2px dashed var(--line); border-radius: var(--r-md); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--accent-dark); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; background: var(--sand); text-align: center; padding: 8px; }
 .photoAdd:hover { border-color: var(--accent); }
 .photoAdd:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.agentWrap { margin-bottom: 24px; display: grid; gap: 8px; }
+.agentNote { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-xs); color: var(--ink-soft); }
+.agentNote svg { flex-shrink: 0; margin-top: 1px; }

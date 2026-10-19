@@ -16,7 +16,7 @@ const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: 
   { to: '/dashboard/services', key: 'dash.nav.services', icon: 'scissors' },
   { to: '/dashboard/schedule', key: 'dash.nav.schedule', icon: 'clock' },
   { to: '/dashboard/stats', key: 'dash.nav.stats', icon: 'chart' },
-  { to: '/dashboard/ai', key: 'dash.nav.ai', icon: 'sparkles', soon: true },
+  { to: '/dashboard/ai', key: 'dash.nav.ai', icon: 'sparkles' },
 ];
 
 export default function DashboardLayout() {

@@ -5,11 +5,14 @@ import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
 import { DocumentMetaProvider } from '@/hooks/useDocumentMeta';
 import { HistoryBridge } from '@/hooks/useAppHistory';
+import { useViewMode } from '@/hooks/useViewMode';
+import { AgentLauncher } from '@/components/agent/AgentLauncher';
 
 /** Корневой layout: шапка, контент, футер, нижняя навигация на мобилке. */
 export function AppShell() {
   const { pathname, hash } = useLocation();
   const fullscreen = /^\/[a-z]+\/map/.test(pathname);
+  const { mode } = useViewMode();
 
   useEffect(() => {
     if (!hash) {
@@ -41,6 +44,7 @@ export function AppShell() {
       </div>
       {!fullscreen && <Footer />}
       {!fullscreen && <BottomNav />}
+      {mode === 'client' && !pathname.startsWith('/dashboard') && <AgentLauncher />}
     </DocumentMetaProvider>
   );
 }

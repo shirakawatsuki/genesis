@@ -14,8 +14,9 @@ import { favorites } from './favorites';
 import { business } from './business';
 import { meta } from './meta';
 import { photoSearch } from './photoSearch';
+import { agent } from './agent';
 
-export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta, photoSearch };
+export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta, photoSearch, agent };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
 export { FREE_CANCEL_HOURS, FREE_RESCHEDULES, servicePriceTotal } from './bookings';
@@ -24,3 +25,4 @@ export type { SalonDetails } from './salons';
 export type { MasterDetails } from './masters';
 export type { FavoriteKind } from './favorites';
 export type { PhotoMatch } from './photoSearch';
+export type { AgentOption } from './agent';

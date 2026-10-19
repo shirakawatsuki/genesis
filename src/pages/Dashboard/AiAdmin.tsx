@@ -6,8 +6,9 @@ import { Badge, Button, ErrorState, Icon, Skeleton, useToast } from '@/component
 import { formatPrice } from '@/lib/format';
 import s from './dash.module.css';
 import { cx } from '@/lib/cx';
+import { AgentChat } from '@/components/agent/AgentChat';
 
-/** ТОЛЬКО МАКЕТ: статичные примеры, без функциональности. */
+/** ИИ-помощник мастера (рабочий чат) и ниже — макет ленты ИИ-администратора в мессенджерах (статичные примеры). */
 export default function AiAdmin() {
   const { t } = useT();
   const toast = useToast();
@@ -15,6 +16,10 @@ export default function AiAdmin() {
 
   return (
     <div>
+      <div className={s.agentWrap}>
+        <AgentChat role="master" variant="embedded" />
+        <p className={s.agentNote}><Icon name="shield" size={15} /> {t('agent.aiNote')}</p>
+      </div>
       <div className={`${s.aiHero} on-dark`}>
         <h2><Icon name="sparkles" size={28} /> {t('dash.ai.title')} <Badge tone="gradient">{t('dash.ai.soon')}</Badge> <Badge tone="glass">{t('common.demo')}</Badge></h2>
         <p>{t('dash.ai.text')}</p>

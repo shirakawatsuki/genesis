@@ -18,3 +18,5 @@
 }
 .seg button[aria-pressed='true'] { background: var(--navy-deep); border-color: var(--navy-deep); color: #fff; }
 .cta { margin-top: 26px; }
+.agentBtn { margin-top: 14px; width: 100%; min-height: 52px; border-radius: var(--r-md); display: flex; align-items: center; gap: 12px; padding: 0 12px; font-weight: 800; font-size: 16px; color: #fff; background: linear-gradient(135deg, #1E2A47, #33456C); }
+.agentBtn > span { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--gradient); }
