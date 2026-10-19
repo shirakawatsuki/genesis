@@ -18,6 +18,8 @@ export interface Master {
   styles: TattooStyle[];
   /** специализация мастера маникюра (теги для поиска по фото); для остальных — [] */
   nail_tags: import('./nails').NailTag[];
+  /** специализация для поиска по фото во всех категориях (теги из src/data/photoTags.ts) */
+  spec_tags: string[];
   avatar: Photo;
   portfolio: Photo[];
   service_ids: ID[];

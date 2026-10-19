@@ -5,7 +5,8 @@ import { SALON_IDS, SALONS_SEED } from './salons';
 import { DISTRICTS } from './districts';
 import { CAPTIONS, ROLES, tr } from './l10n';
 import { MASTER_SEEDS } from './masters.seed';
-import { nailCaption, nailLooks, nailSpecFor } from './nails';
+import { lookTags, nailCaption, nailLooks, nailSpecFor } from './nails';
+import { portfolioTags, specFor, STYLE_TAG, tagCaption } from './photoTags';
 import { SERVICES, masterIdByKey } from './services';
 
 const AVATAR_GRADIENTS: Array<[string, string]> = [
@@ -41,17 +42,22 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
   const isInk = m.categories[0] === 'tattoo';
   const isNails = m.categories[0] === 'nails';
   const nailTags = isNails ? nailSpecFor(m.key) : [];
+  // специализация для поиска по фото: ногти — свои признаки, остальное — из прайса и узких профилей
+  const spec = [...new Set([...nailTags, ...(m.services.includes('nails_pedi') ? ['pedicure'] : []), ...specFor(m)])];
   // у тату-мастера — 2 работы на каждый стиль, подпись берётся из названия стиля
   const count = isInk ? Math.max(6, styles.length * 2) : isNails ? 6 : 4 + (i % 3);
   // у мастера маникюра работы описаны признаками (поиск по фото) и рисуются иллюстрацией
   const looks = isNails ? nailLooks(m.key, nailTags, count) : [];
+  const workCat = m.categories[0];
+  const tagsFor = isNails ? [] : portfolioTags(m.key, spec, workCat, count, isInk ? Array.from({ length: count }, (_, k) => STYLE_TAG[styles[k % styles.length]] ?? null) : undefined);
   const portfolio: Photo[] = Array.from({ length: count }, (_, k) => ({
     id: uuid('f2', i * 10 + k),
     url: null,
     gradient: (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS)[(i + k) % (isInk ? INK_GRADIENTS : PORTFOLIO_GRADIENTS).length],
-    caption: isNails ? nailCaption(looks[k]) : tr(CAPTIONS, caps[k % caps.length], 'портфолио'),
+    caption: isNails ? nailCaption(looks[k]) : isInk ? tr(CAPTIONS, caps[k % caps.length], 'портфолио') : tagsFor[k]?.length ? tagCaption(tagsFor[k]) : tr(CAPTIONS, caps[k % caps.length], 'портфолио'),
     style: isInk ? styles[k % styles.length] : null,
     nail: isNails ? looks[k] : null,
+    tags: isNails ? [...lookTags(looks[k]), ...(spec.includes('pedicure') && k === count - 1 ? ['pedicure'] : [])] : tagsFor[k],
   }));
   return {
     id,
@@ -66,6 +72,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     bio: m.bio,
     styles,
     nail_tags: nailTags,
+    spec_tags: spec,
     avatar: { id: uuid('f3', i), url: null, gradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length], caption: { ru: '', kk: '', en: '' } },
     portfolio,
     service_ids: SERVICES.filter((s) => s.master_ids.includes(id)).map((s) => s.id),

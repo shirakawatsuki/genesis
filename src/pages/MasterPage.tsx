@@ -141,7 +141,7 @@ export default function MasterPage() {
                   .filter((p) => style === 'all' || p.style === style)
                   .map((p) => (
                     <li key={p.id} className={s.portfolioItem}>
-                      <PhotoBox photo={p.style ? { ...p, caption: { ru: t(`style.${p.style}` as TKey), kk: t(`style.${p.style}` as TKey), en: t(`style.${p.style}` as TKey) } } : p} name={master.name} ratio="1 / 1" showInitials={false} />
+                      <PhotoBox photo={p.style ? { ...p, caption: { ru: t(`style.${p.style}` as TKey), kk: t(`style.${p.style}` as TKey), en: t(`style.${p.style}` as TKey) } } : p} name={master.name} ratio="1 / 1" showInitials={false} cover={{ theme: master.categories[0], seed: p.id }} />
                     </li>
                   ))}
               </Rail>

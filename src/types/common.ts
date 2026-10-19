@@ -64,6 +64,8 @@ export interface Photo {
   style?: TattooStyle | null;
   /** работа мастера маникюра: признаки (поиск по фото) и иллюстрация */
   nail?: import('./nails').NailLook | null;
+  /** теги работы для поиска по фото (см. src/data/photoTags.ts) */
+  tags?: string[];
 }
 
 export interface TimeRange {
