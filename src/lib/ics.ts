@@ -27,6 +27,12 @@ export function downloadIcs(opts: { id: string; title: string; starts_at: string
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
+  // в артефакте Claude файлы так не скачиваются (и .ics не в списке разрешённых) — открываем событие календаря ссылкой
+  if (import.meta.env?.VITE_ROUTER === 'memory') {
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: opts.title, dates: `${utcStamp(opts.starts_at)}/${utcStamp(opts.ends_at)}`, location: opts.location, details: opts.description });
+    window.open(`https://calendar.google.com/calendar/render?${q}`, '_blank', 'noopener');
+    return;
+  }
   try {
     const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
