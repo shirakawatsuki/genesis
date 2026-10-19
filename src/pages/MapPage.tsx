@@ -266,7 +266,7 @@ function MapCard({ item, onClose }: { item: SearchItem; onClose: () => void }) {
   const photo = item.salon?.photos[0] ?? item.master?.portfolio[0];
   return (
     <article className={s.mcard} aria-labelledby={`mc-${item.id}`}>
-      <PhotoBox name={item.name} photo={photo} height="100%" />
+      <PhotoBox name={item.name} photo={photo} height="100%" cover={{ theme: item.categories[0], seed: item.id }} hideCaption />
       <div className={s.mbody}>
         <h2 id={`mc-${item.id}`}>
           <Link to={providerHref(item)}>{item.name}</Link>

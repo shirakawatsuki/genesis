@@ -92,7 +92,7 @@ export default function SalonPage() {
       <div className="wrap">
         <div className={s.gallery} aria-label={t('salon.gallery')} role="group">
           {salon.photos.map((p, i) => (
-            <PhotoBox key={p.id} photo={p} name={salon.name} showInitials={i === 0} height="100%" />
+            <PhotoBox key={p.id} photo={p} name={salon.name} height="100%" cover={{ theme: salon.categories[i % salon.categories.length], seed: salon.id, variant: i }} />
           ))}
         </div>
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { localize as l } from '@/lib/locale';
 import { Link } from 'react-router-dom';
 import { api, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
-import { Avatar, Button, Card, InlineError, Select, useToast } from '@/components/ui';
+import { Button, Card, InlineError, Select, useToast } from '@/components/ui';
 import { minToHHMM } from '@/lib/dates';
 import type { Master, Schedule as ScheduleT } from '@/types';
 import { useDash } from './context';
@@ -57,7 +58,7 @@ function MasterSchedule({ master }: { master: Master }) {
   return (
     <Card variant="white">
       <div className={s.schHead}>
-        <Avatar name={master.name} size={44} gradient={master.avatar.gradient} />
+        <MasterAvatar master={master} size={44} />
         <div><b>{master.name}</b><small>{l(master.role)}</small></div>
       </div>
       <span className={s.legendLbl} id={`days-${master.id}`}>{t('dash.sch.days')}</span>

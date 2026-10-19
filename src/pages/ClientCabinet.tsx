@@ -173,7 +173,7 @@ export default function ClientCabinet() {
                         <li key={sl.id}>
                           <article className={s.salonCard}>
                             <div style={{ position: 'relative' }}>
-                              <PhotoBox name={sl.name} photo={sl.photos[0]} ratio="16 / 9" />
+                              <PhotoBox name={sl.name} photo={sl.photos[0]} ratio="16 / 9" cover={{ theme: sl.categories[0], seed: sl.id }} />
                               <FavoriteButton kind="salon" id={sl.id} name={sl.name} />
                             </div>
                             <div className={s.info}>

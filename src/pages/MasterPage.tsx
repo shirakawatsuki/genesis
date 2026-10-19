@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
 import { useEntityTitle } from '@/hooks/useDocumentMeta';
 import { Page } from '@/components/layout/Page';
-import { Avatar, Badge, Button, Card, Chip, EmptyState, ErrorState, Icon, PhotoBox, Rail, RailArrows, Rating, Select, useRail } from '@/components/ui';
+import { Badge, Button, Card, Chip, EmptyState, ErrorState, Icon, PhotoBox, Rail, RailArrows, Rating, Select, useRail } from '@/components/ui';
 import type { TattooStyle } from '@/types';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { ServiceRow } from '@/components/cards/ServiceRow';
@@ -69,7 +70,7 @@ export default function MasterPage() {
     <Page>
       <div className="wrap">
         <div className={s.mhero}>
-          <Avatar name={master.name} size={132} gradient={master.avatar.gradient} />
+          <MasterAvatar master={master} size={132} />
           <div>
             <div className={s.badges}>
               {master.salon_id ? <Badge tone="accent">{t('common.salon')}</Badge> : <Badge tone="dark">{t('common.private')}</Badge>}

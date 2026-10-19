@@ -146,6 +146,18 @@ export const business = {
     return delay(db.services().find((x) => x.id === svc.id) ?? svc, 250);
   },
 
+  /** GET /business/photos — фото салона, загруженные владельцем (data:URL в демо, URL после POST /uploads) */
+  async photos(): Promise<string[]> {
+    return delay(db.salonPhotos(DEMO_SALON_ID));
+  },
+
+  /** PUT /business/photos — заменить список фото (до 4) */
+  async setPhotos(list: string[]): Promise<string[]> {
+    if (list.length > 4) return fail(422, 'Можно загрузить до 4 фото');
+    if (!db.setSalonPhotos(DEMO_SALON_ID, list)) return fail(507, 'Не удалось сохранить фото на устройстве');
+    return delay(list, 300);
+  },
+
   /** GET /business/prepay-policy — правило предоплаты салона */
   async prepayPolicy(): Promise<PrepayPolicy> {
     return delay(db.prepayPolicy(DEMO_SALON_ID)!);

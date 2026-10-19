@@ -764,6 +764,12 @@ export const ru = {
   "date.backToList": "К списку",
   "rail.prev": "Прокрутить назад",
   "rail.next": "Прокрутить вперёд",
+  "dash.photos.title": "Фото салона",
+  "dash.photos.text": "Пока фото нет, в каталоге и на карте показывается иллюстрация. Загруженное фото заменит её.",
+  "dash.photos.cover": "Сейчас: иллюстрация",
+  "dash.photos.add": "Загрузить фото",
+  "dash.photos.remove": "Удалить фото {n}",
+  "dash.photos.saved": "Фото салона обновлены",
 } as const;
 
 export type TKey = keyof typeof ru;

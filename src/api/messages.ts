@@ -6,6 +6,8 @@ import { currentLang } from '@/lib/locale';
  * Бэкенд будет выбирать язык по заголовку Accept-Language, который фронтенд отправляет в http().
  */
 const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
+  'Можно загрузить до 4 фото': { kk: '4 фотоға дейін жүктеуге болады', en: 'You can upload up to 4 photos' },
+  'Не удалось сохранить фото на устройстве': { kk: 'Фотоны құрылғыда сақтау мүмкін болмады', en: 'Could not save the photo on this device' },
   'Не удалось открыть фото': { kk: 'Фотоны ашу мүмкін болмады', en: 'Could not open the photo' },
   'Визит уже прошёл': { kk: 'Келу уақыты өтіп кетті', en: 'This visit is already in the past' },
   'Выберите хотя бы один рабочий день': { kk: 'Кемінде бір жұмыс күнін таңдаңыз', en: 'Choose at least one working day' },

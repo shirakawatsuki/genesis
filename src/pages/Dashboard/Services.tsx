@@ -9,6 +9,7 @@ import { CategoryIcon } from '@/components/icons';
 import type { Category, LocalizedText, Service } from '@/types';
 import { useDash } from './context';
 import { PrepayPolicyCard } from './PrepayPolicyCard';
+import { SalonPhotosCard } from './SalonPhotosCard';
 import s from './dash.module.css';
 import { cx } from '@/lib/cx';
 
@@ -17,7 +18,7 @@ type Draft = { name: string; category: Category; description: string; price: str
 export default function Services() {
   const { t } = useT();
   const toast = useToast();
-  const { masters } = useDash();
+  const { masters, salon } = useDash();
   const res = useAsync(() => api.business.services(), []);
   const [editing, setEditing] = useState<Service | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -73,6 +74,7 @@ export default function Services() {
   return (
     <div>
       <PrepayPolicyCard onSaved={res.reload} />
+      <SalonPhotosCard theme={salon.categories[0]} />
       <div className={s.toolbar}>
         <span className={s.grow} />
         <Button onClick={() => open('new')} leading={<Icon name="plus" size={18} />}>{t('dash.svc.add')}</Button>

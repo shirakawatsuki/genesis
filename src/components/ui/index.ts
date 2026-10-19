@@ -17,3 +17,5 @@ export * from './NailArt';
 export * from './Dropdown';
 export * from './DateSelect';
 export * from './Rail';
+export * from './Cover';
+export * from './Portrait';

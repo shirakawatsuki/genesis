@@ -16,6 +16,7 @@ const K = {
   svcCreated: 'services_created',
   sched: 'schedule_patch',
   prepay: 'prepay_policies',
+  salonPhotos: 'salon_photos',
   anchor: 'seed_anchor',
 } as const;
 
@@ -30,6 +31,17 @@ function prepayPolicy(providerId: string): PrepayPolicy | null {
   const over = storage.get<Record<string, PrepayPolicy>>(K.prepay, {}) ?? {};
   if (over[providerId]) return over[providerId];
   return SALONS_SEED.find((x) => x.id === providerId)?.prepay_policy ?? MASTERS.find((m) => m.id === providerId)?.prepay_policy ?? null;
+}
+
+function salonPhotos(salonId: string): string[] {
+  return (storage.get<Record<string, string[]>>(K.salonPhotos, {}) ?? {})[salonId] ?? [];
+}
+function setSalonPhotos(salonId: string, list: string[]): boolean {
+  const all = storage.get<Record<string, string[]>>(K.salonPhotos, {}) ?? {};
+  all[salonId] = list;
+  const ok = storage.set(K.salonPhotos, all);
+  bump();
+  return ok;
 }
 
 function setPrepayPolicy(providerId: string, p: PrepayPolicy) {
@@ -69,8 +81,14 @@ function salons(): Salon[] {
   const svcs = services().filter((s) => s.is_active);
   return SALONS_SEED.map((s) => {
     const own = svcs.filter((x) => x.salon_id === s.id);
+    // фото, загруженные салоном в кабинете, заменяют иллюстрации-обложки
+    const up = (storage.get<Record<string, string[]>>(K.salonPhotos, {}) ?? {})[s.id] ?? [];
+    const photos = up.length
+      ? up.map((url, i) => ({ ...(s.photos[i] ?? s.photos[0]), id: `${s.id}-up-${i}`, url }))
+      : s.photos;
     return {
       ...s,
+      photos,
       prepay_policy: prepayPolicy(s.id) ?? s.prepay_policy,
       min_price: own.length ? Math.min(...own.map((x) => x.price)) : 0,
       masters_count: MASTERS.filter((m) => m.salon_id === s.id).length,
@@ -258,5 +276,7 @@ export const db = {
   setSchedule,
   prepayPolicy,
   setPrepayPolicy,
+  salonPhotos,
+  setSalonPhotos,
   resetDemo,
 };

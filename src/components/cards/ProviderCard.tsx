@@ -39,7 +39,7 @@ export function ProviderCard({ item, compact, highlight, onHover, headingLevel: 
       onFocus={onHover ? () => onHover(item.id) : undefined}
     >
       <div className={s.media}>
-        <PhotoBox name={item.name} photo={photo} ratio={compact ? undefined : '16 / 10'} showInitials />
+        <PhotoBox name={item.name} photo={photo} ratio={compact ? undefined : '16 / 10'} cover={{ theme: item.categories[0], seed: item.id }} />
         {!compact && (
           <div className={s.mediaBadges}>
             {item.kind === 'private' && <Badge tone="dark">{t('common.private')}</Badge>}

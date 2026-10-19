@@ -766,4 +766,10 @@ export const kk: Record<TKey, string> = {
   "date.backToList": "Тізімге",
   "rail.prev": "Артқа айналдыру",
   "rail.next": "Алға айналдыру",
+  "dash.photos.title": "Салон фотолары",
+  "dash.photos.text": "Фото болмаса, каталог пен картада иллюстрация көрсетіледі. Жүктелген фото оны ауыстырады.",
+  "dash.photos.cover": "Қазір: иллюстрация",
+  "dash.photos.add": "Фото жүктеу",
+  "dash.photos.remove": "{n}-фотоны жою",
+  "dash.photos.saved": "Салон фотолары жаңартылды",
 };

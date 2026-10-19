@@ -782,4 +782,10 @@ export const en: Record<TKey, string> = {
   "date.backToList": "Back to list",
   "rail.prev": "Scroll back",
   "rail.next": "Scroll forward",
+  "dash.photos.title": "Salon photos",
+  "dash.photos.text": "Until you add photos, the catalogue and map show an illustration. An uploaded photo replaces it.",
+  "dash.photos.cover": "Now: illustration",
+  "dash.photos.add": "Upload photo",
+  "dash.photos.remove": "Remove photo {n}",
+  "dash.photos.saved": "Salon photos updated",
 };

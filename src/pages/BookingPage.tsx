@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
 import { useBackSteps } from '@/hooks/useAppHistory';
 import { Page } from '@/components/layout/Page';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
 import { PrepayPayment } from '@/components/booking/PrepayPayment';
 import { CategoryIcon } from '@/components/icons';
@@ -376,7 +377,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                     )}
                     {eligible.map((m) => (
                       <button key={m.id} type="button" role="radio" aria-checked={masterId === m.id} className={s.opt} onClick={() => { setMasterId(m.id); setSlot(null); }}>
-                        <Avatar name={m.name} size={44} gradient={m.avatar.gradient} />
+                        <MasterAvatar master={m} size={44} />
                         <div>
                           <p>{m.name}</p>
                           <span className={s.sub}>{l(m.role)} · ★ {m.rating.toFixed(1)} · {plural(m.experience_years, 'plural.years')}</span>

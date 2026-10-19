@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { Link } from 'react-router-dom';
 import { api, toApiError, type PhotoMatch } from '@/api';
 import { useT } from '@/i18n';
 import { useCity } from '@/hooks/useCity';
 import { Page } from '@/components/layout/Page';
-import { Avatar, Badge, Button, Chip, EmptyState, Icon, InlineError, NailArt, PhotoBox, Rating, Skeleton } from '@/components/ui';
+import { Badge, Button, Chip, EmptyState, Icon, InlineError, NailArt, PhotoBox, Rating, Skeleton } from '@/components/ui';
 import { SlotChip } from '@/components/cards/SlotChip';
 import { NAIL_TAG_GROUPS, NAIL_TAG_LABEL } from '@/data/nails';
 import { compressImage } from '@/lib/image';
@@ -208,7 +209,7 @@ function MatchCard({ r }: { r: PhotoMatch }) {
   return (
     <li className={s.card}>
       <div className={s.cardHead}>
-        <Avatar name={m.name} size={48} gradient={m.avatar.gradient} />
+        <MasterAvatar master={m} size={48} />
         <div className={s.who}>
           <h3><Link to={`/${city}/master/${m.id}`}>{m.name}</Link></h3>
           <p>{r.salon ? <Link to={`/${city}/salon/${r.salon.id}`}>{r.salon.name}</Link> : t('common.private')} · {l(m.role)}</p>

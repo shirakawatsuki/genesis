@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
+import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { localize as l } from '@/lib/locale';
 import type { Master, NearestSlot, Salon } from '@/types';
 import { useT } from '@/i18n';
-import { Avatar, Badge, Rating, Skeleton } from '@/components/ui';
+import { Badge, Rating, Skeleton } from '@/components/ui';
 import { FavoriteButton } from './FavoriteButton';
 import { SlotChip } from './SlotChip';
 import s from './cards.module.css';
@@ -21,7 +22,7 @@ export function MasterCard({ master, salon, slot = null, showSlot = false, bookH
   return (
     <article className={s.mcard}>
       <div className={s.mhead}>
-        <Avatar name={master.name} size={60} gradient={master.avatar.gradient} />
+        <MasterAvatar master={master} size={60} />
         <div>
           <h3 className={s.mname}>
             <Link to={`/${master.city}/master/${master.id}`} className={s.stretched}>
