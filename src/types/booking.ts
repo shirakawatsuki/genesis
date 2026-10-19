@@ -1,4 +1,5 @@
 import type { ID, ISODate, ISODateTime, KZT } from './common';
+import type { PaymentMethod, PaymentStatus } from './prepay';
 
 export type BookingStatus = 'confirmed' | 'cancelled' | 'completed' | 'no_show';
 export type BookingSource = 'genesis' | 'whatsapp' | 'instagram' | 'walk_in' | 'phone';
@@ -19,8 +20,16 @@ export interface Booking {
   reference_text: string;
   reference_photos: string[];
   age_confirmed: boolean;
+  /** предоплата внесена (сейчас или раньше — в т. ч. потом возвращена/удержана) */
   prepaid: boolean;
+  /** сколько внесено, ₸ */
   prepaid_amount: KZT;
+  /** сколько нужно внести по правилу на момент записи, ₸ */
+  prepay_amount: KZT;
+  payment_status: PaymentStatus;
+  payment_method: PaymentMethod | null;
+  /** сколько раз запись переносили (бесплатно — один раз) */
+  reschedule_count: number;
   price: KZT;
   source: BookingSource;
   created_at: ISODateTime;
@@ -35,7 +44,9 @@ export interface BookingCreate {
   client_name: string;
   phone: string;
   comment?: string;
+  /** true — клиент оплатил предоплату (демо), false — «оплачу позже» (статус pending) */
   prepay: boolean;
+  payment_method?: PaymentMethod;
   reference_text?: string;
   reference_photos?: string[];
   /** клиент подтвердил возраст (обязательно, если у услуги min_age) */

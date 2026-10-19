@@ -1,4 +1,4 @@
-import type { Booking, BookingSource, BookingStatus, Master, Salon, Service } from '@/types';
+import type { Booking, BookingSource, BookingStatus, Master, PaymentStatus, Salon, Service } from '@/types';
 import { CLIENT_POOL, DEMO_CLIENT } from './clients';
 import { seeded, pick, hashString } from '@/lib/rand';
 import { addDays, nowAlmaty, toIso, type WallClock } from '@/lib/dates';
@@ -28,6 +28,8 @@ interface FixedBooking {
   offset: number;
   minutes: number;
   status: BookingStatus;
+  /** для демонстрации статусов предоплаты в «Моих записях» */
+  payment?: PaymentStatus;
 }
 
 export function generateSeedBookings(masters: Master[], salons: Salon[], services: Service[], now: WallClock = nowAlmaty()): Booking[] {
@@ -44,6 +46,9 @@ export function generateSeedBookings(masters: Master[], salons: Salon[], service
     { master_key_index: 0, service_index: 0, offset: -24, minutes: 11 * 60, status: 'completed' },
     { master_key_index: 5, service_index: 0, offset: -10, minutes: 15 * 60, status: 'completed' },
     { master_key_index: 6, service_index: 1, offset: 2, minutes: 12 * 60, status: 'confirmed' },
+    // предоплата: одна ждёт оплаты, одна отменена заранее — предоплата возвращена
+    { master_key_index: 0, service_index: 1, offset: 4, minutes: 14 * 60, status: 'confirmed', payment: 'pending' },
+    { master_key_index: 0, service_index: 0, offset: -3, minutes: 16 * 60, status: 'cancelled', payment: 'refunded' },
   ];
   const fixedBusy = new Map<string, Interval[]>();
   for (const f of demo) {
@@ -58,7 +63,7 @@ export function generateSeedBookings(masters: Master[], salons: Salon[], service
     const start = Math.min(Math.max(f.minutes, win.start), win.end - svc.duration_min);
     const key = m.id + date;
     fixedBusy.set(key, [...(fixedBusy.get(key) ?? []), { start, end: start + svc.duration_min }]);
-    out.push(makeBooking(++n, m, svc, date, start, DEMO_CLIENT, f.status, 'genesis', date, now));
+    out.push(makeBooking(++n, m, svc, date, start, DEMO_CLIENT, f.status, 'genesis', date, now, undefined, f.payment));
   }
 
   for (const m of masters) {
@@ -121,8 +126,13 @@ function makeBooking(
   createdDate: string,
   _now: WallClock,
   rnd: () => number = () => 0.5,
+  forcePayment?: PaymentStatus,
 ): Booking {
-  const prepaid = svc.prepay_amount > 0 && rnd() < 0.92;
+  const need = svc.prepay_amount;
+  const prepaid = forcePayment ? forcePayment !== 'pending' && forcePayment !== 'not_required' : need > 0 && rnd() < 0.92;
+  // статус предоплаты по правилам: отмена — возврат, неявка — остаётся у мастера; без оплаты будущая запись ждёт оплаты
+  const payment: PaymentStatus =
+    forcePayment ?? (!need ? 'not_required' : prepaid ? (status === 'cancelled' ? 'refunded' : status === 'no_show' ? 'kept' : 'paid') : status === 'confirmed' && date >= _now.date ? 'pending' : 'not_required');
   return {
     id: seedId(m.id, date, start),
     service_id: svc.id,
@@ -138,7 +148,11 @@ function makeBooking(
     reference_photos: [],
     age_confirmed: svc.min_age !== null,
     prepaid,
-    prepaid_amount: prepaid ? svc.prepay_amount : 0,
+    prepaid_amount: prepaid ? need : 0,
+    prepay_amount: need,
+    payment_status: payment,
+    payment_method: prepaid ? 'kaspi_qr' : null,
+    reschedule_count: 0,
     price: svc.price,
     source,
     created_at: toIso(createdDate, 9 * 60 + Math.floor(rnd() * 600)),

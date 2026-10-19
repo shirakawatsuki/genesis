@@ -160,3 +160,11 @@
 
 .mobileReset { display: none; }
 @media (max-width: 899px) { .mobileReset { display: block; } }
+
+/* правило предоплаты */
+.prepayCard { display: grid; gap: 14px; padding: 20px 22px; margin-bottom: 18px; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--line); }
+.prepayHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.prepayHead h2 { font-size: 20px; }
+.prepayHead p { margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-soft); max-width: 560px; line-height: 1.5; }
+.prepayBody { display: grid; gap: 12px; }
+.prepayExample { font-size: var(--fs-sm); color: var(--ink); font-weight: 600; padding: 10px 12px; border-radius: var(--r-md); background: var(--sand); }

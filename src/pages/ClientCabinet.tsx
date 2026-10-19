@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link } from 'react-router-dom';
-import { api, FREE_CANCEL_HOURS, toApiError } from '@/api';
+import { api, FREE_CANCEL_HOURS, FREE_RESCHEDULES, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Page } from '@/components/layout/Page';
@@ -10,14 +10,16 @@ import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoB
 import { MasterCard } from '@/components/cards/MasterCard';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { SlotPicker } from '@/components/booking/SlotPicker';
+import { PrepayPayment } from '@/components/booking/PrepayPayment';
 import { dayOfMonth, isoToMs, parseIso, minToHHMM, todayKey } from '@/lib/dates';
 import { formatDayLabel, formatMonth, formatPrice, formatSlot, formatSlotInline, formatDuration, weekdayShort } from '@/lib/format';
-import type { BookingExpanded, Slot } from '@/types';
+import type { BookingExpanded, PaymentMethod, PaymentStatus, Slot } from '@/types';
 import s from './ClientCabinet.module.css';
 import { cx } from '@/lib/cx';
 
 type Tab = 'upcoming' | 'past' | 'favorites';
 const STATUS_TONE: Record<string, BadgeTone> = { confirmed: 'success', cancelled: 'neutral', completed: 'accent', no_show: 'danger' };
+const PAY_TONE: Record<PaymentStatus, BadgeTone> = { not_required: 'neutral', pending: 'warning', paid: 'accent', refunded: 'success', kept: 'danger' };
 
 export default function ClientCabinet() {
   const { t } = useT();
@@ -28,6 +30,7 @@ export default function ClientCabinet() {
   const favs = useAsync(() => api.favorites.list(), [tab]);
   const [cancelling, setCancelling] = useState<BookingExpanded | null>(null);
   const [moving, setMoving] = useState<BookingExpanded | null>(null);
+  const [paying, setPaying] = useState<BookingExpanded | null>(null);
   const [newSlot, setNewSlot] = useState<Slot | null>(null);
   const [busy, setBusy] = useState(false);
   const [modalErr, setModalErr] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export default function ClientCabinet() {
     try {
       const r = await api.bookings.cancel(cancelling.id);
       replace(r.booking);
-      toast.show(cancelling.prepaid ? (r.deposit_refunded ? t('me.cancelledRefund') : t('me.cancelledKept')) : t('me.cancelled'), 'success');
+      toast.show(cancelling.payment_status === 'paid' ? (r.deposit_refunded ? t('me.cancelledRefund') : t('me.cancelledKept')) : t('me.cancelled'), 'success');
       setCancelling(null);
     } catch (e) {
       setModalErr(toApiError(e).detail);
@@ -71,6 +74,19 @@ export default function ClientCabinet() {
       setModalErr(toApiError(e).detail);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const doPay = async (method: PaymentMethod) => {
+    if (!paying) return;
+    setModalErr(null);
+    try {
+      const b = await api.bookings.pay(paying.id, method);
+      replace(b);
+      toast.show(t('me.paid', { amount: formatPrice(b.prepaid_amount) }), 'success');
+      setPaying(null);
+    } catch (e) {
+      setModalErr(toApiError(e).detail);
     }
   };
 
@@ -112,7 +128,14 @@ export default function ClientCabinet() {
               <ul className={s.list}>
                 {upcoming.map((b) => (
                   <BookingCard key={b.id} b={b}>
-                    <Button size="sm" variant="dark" onClick={() => { setMoving(b); setNewSlot(null); setModalErr(null); }} leading={<Icon name="refresh" size={16} />}>{t('me.reschedule')}</Button>
+                    {b.payment_status === 'pending' && (
+                      <Button size="sm" onClick={() => { setPaying(b); setModalErr(null); }} leading={<Icon name="wallet" size={16} />}>{t('me.payNow', { amount: formatPrice(b.prepay_amount) })}</Button>
+                    )}
+                    {b.reschedule_count < FREE_RESCHEDULES ? (
+                      <Button size="sm" variant="dark" onClick={() => { setMoving(b); setNewSlot(null); setModalErr(null); }} leading={<Icon name="refresh" size={16} />}>{t('me.reschedule')}</Button>
+                    ) : (
+                      <Badge>{t('me.rescheduleUsed')}</Badge>
+                    )}
                     <Button size="sm" variant="danger" onClick={() => { setCancelling(b); setModalErr(null); }}>{t('me.cancel')}</Button>
                     <Button size="sm" variant="secondary" to={b.salon ? `/${b.salon.city}/salon/${b.salon.id}` : `/${b.master.city}/master/${b.master.id}`} leading={<Icon name="pin" size={16} />}>{t('me.route')}</Button>
                   </BookingCard>
@@ -188,12 +211,22 @@ export default function ClientCabinet() {
           <>
             <p className={s.modalSummary}><b>{l(cancelling.service.name)}</b> · {formatSlot(cancelling.starts_at, t)} · {cancelling.master.name}</p>
             <p>
-              {!cancelling.prepaid
+              {cancelling.payment_status !== 'paid'
                 ? t('me.cancelFree', { h: FREE_CANCEL_HOURS })
                 : hoursLeft >= FREE_CANCEL_HOURS
                   ? t('me.cancelFreeDeposit', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })
                   : t('me.cancelLate', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })}
             </p>
+            {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
+          </>
+        )}
+      </Modal>
+
+      <Modal open={!!paying} onClose={() => setPaying(null)} title={t('me.payTitle')}>
+        {paying && (
+          <>
+            <p className={s.modalSummary}><b>{l(paying.service.name)}</b> · {formatSlot(paying.starts_at, t)} · {paying.master.name}</p>
+            <PrepayPayment amount={paying.prepay_amount} seed={paying.id} onPaid={doPay} />
             {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
           </>
         )}
@@ -244,7 +277,11 @@ function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean
         </div>
         <div className={s.row} style={{ alignItems: 'center' }}>
           <span className={s.price}>{formatPrice(b.price)}</span>
-          {b.prepaid && <Badge tone="accent">{t('me.deposit', { amount: formatPrice(b.prepaid_amount) })}</Badge>}
+          {b.payment_status !== 'not_required' && (
+            <Badge tone={PAY_TONE[b.payment_status]} dot>
+              {t(`me.pay.${b.payment_status}` as TKey)} · {formatPrice(b.prepay_amount || b.prepaid_amount)}
+            </Badge>
+          )}
         </div>
         {(b.reference_text || b.reference_photos.length > 0) && (
           <div className={s.ref}>

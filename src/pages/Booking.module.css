@@ -84,3 +84,17 @@
 .sumRef img { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; }
 .payHead > div { min-width: 0; }
 .payHead [class*='badge'] { white-space: normal; }
+
+/* шаг предоплаты */
+.split { display: flex; gap: 12px; padding: 16px; border-radius: var(--r-md); background: linear-gradient(160deg, var(--accent-tint), #fff 70%); border: 1.5px solid #CFDCF7; margin-bottom: 14px; }
+.split > svg { flex-shrink: 0; color: var(--accent-dark); margin-top: 2px; }
+.split > div { display: grid; gap: 6px; min-width: 0; }
+.split b { font-size: 16px; color: var(--ink); line-height: 1.4; }
+.split span { font-size: var(--fs-sm); color: var(--ink-soft); line-height: 1.55; }
+.rules { padding: 14px 16px; border-radius: var(--r-md); background: var(--sand); margin-bottom: 18px; }
+.rules h3 { font-family: var(--font-sans); font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+.rules ul { display: grid; gap: 8px; }
+.rules li { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-soft); line-height: 1.45; }
+.rules li svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-dark); }
+.later { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.later p { font-size: var(--fs-xs); color: var(--ink-soft); max-width: 380px; line-height: 1.45; }

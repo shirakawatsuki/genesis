@@ -9,8 +9,10 @@ export interface Service {
   description: LocalizedText;
   duration_min: number;
   price: KZT;
-  /** депозит при записи, 0 — без предоплаты */
+  /** предоплата при записи, 0 — без предоплаты. Считается по правилу исполнителя (PrepayPolicy) или prepay_override */
   prepay_amount: KZT;
+  /** своя сумма предоплаты для этой услуги (кабинет); null — по правилу салона */
+  prepay_override?: KZT | null;
   /** service — цена за услугу, hour — цена за час работы (тату-сеанс) */
   price_unit: 'service' | 'hour';
   /** крупная работа: сначала запись на консультацию (consultation_service_id) */

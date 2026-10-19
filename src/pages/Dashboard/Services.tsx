@@ -8,10 +8,11 @@ import { formatDuration, formatPrice } from '@/lib/format';
 import { CategoryIcon } from '@/components/icons';
 import type { Category, LocalizedText, Service } from '@/types';
 import { useDash } from './context';
+import { PrepayPolicyCard } from './PrepayPolicyCard';
 import s from './dash.module.css';
 import { cx } from '@/lib/cx';
 
-type Draft = { name: string; category: Category; description: string; price: string; duration_min: string; prepay_amount: string; master_ids: string[] };
+type Draft = { name: string; category: Category; description: string; price: string; duration_min: string; prepay_override: string; master_ids: string[] };
 
 export default function Services() {
   const { t } = useT();
@@ -28,8 +29,8 @@ export default function Services() {
     setErr(null);
     setDraft(
       svc === 'new'
-        ? { name: '', category: 'nails', description: '', price: '', duration_min: '60', prepay_amount: '0', master_ids: [masters[0]?.id].filter(Boolean) as string[] }
-        : { name: l(svc.name), category: svc.category, description: l(svc.description), price: String(svc.price), duration_min: String(svc.duration_min), prepay_amount: String(svc.prepay_amount), master_ids: svc.master_ids },
+        ? { name: '', category: 'nails', description: '', price: '', duration_min: '60', prepay_override: '', master_ids: [masters[0]?.id].filter(Boolean) as string[] }
+        : { name: l(svc.name), category: svc.category, description: l(svc.description), price: String(svc.price), duration_min: String(svc.duration_min), prepay_override: svc.prepay_override != null ? String(svc.prepay_override) : '', master_ids: svc.master_ids },
     );
   };
 
@@ -41,7 +42,7 @@ export default function Services() {
     // редактируется текст на текущем языке; для новой услуги он копируется во все языки
     const text = (v: string, prev?: LocalizedText): LocalizedText => (prev ? { ...prev, [lang]: v.trim() } : { ru: v.trim(), kk: v.trim(), en: v.trim() });
     const prev = editing === 'new' ? undefined : editing;
-    const payload = { name: text(draft.name, prev?.name), category: draft.category, description: text(draft.description, prev?.description), price: Number(draft.price), duration_min: Number(draft.duration_min), prepay_amount: Number(draft.prepay_amount || 0), master_ids: draft.master_ids };
+    const payload = { name: text(draft.name, prev?.name), category: draft.category, description: text(draft.description, prev?.description), price: Number(draft.price), duration_min: Number(draft.duration_min), prepay_override: draft.prepay_override === '' ? null : Number(draft.prepay_override), master_ids: draft.master_ids };
     try {
       if (editing === 'new') {
         const svc = await api.business.createService(payload);
@@ -71,6 +72,7 @@ export default function Services() {
 
   return (
     <div>
+      <PrepayPolicyCard onSaved={res.reload} />
       <div className={s.toolbar}>
         <span className={s.grow} />
         <Button onClick={() => open('new')} leading={<Icon name="plus" size={18} />}>{t('dash.svc.add')}</Button>
@@ -116,7 +118,7 @@ export default function Services() {
             <Select label={t('dash.svc.duration')} value={draft.duration_min} onChange={(e) => setDraft({ ...draft, duration_min: e.target.value })}>
               {[15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240].map((m) => <option key={m} value={m}>{formatDuration(m, t)}</option>)}
             </Select>
-            <Input label={t('dash.svc.prepay')} hint={t('dash.svc.prepayHint')} inputMode="numeric" value={draft.prepay_amount} onChange={(e) => setDraft({ ...draft, prepay_amount: e.target.value.replace(/\D/g, '') })} />
+            <Input label={t('dash.svc.prepay')} hint={t('dash.svc.prepayHint')} inputMode="numeric" value={draft.prepay_override} onChange={(e) => setDraft({ ...draft, prepay_override: e.target.value.replace(/\D/g, '') })} />
             <Textarea className={s.full} label={t('dash.svc.description')} rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
             <div className={s.full} role="group" aria-labelledby="svc-masters">
               <span className={s.legendLbl} id="svc-masters">{t('dash.svc.masters')}</span>

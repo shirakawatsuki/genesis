@@ -68,7 +68,7 @@ export function BookingModal({ b, onClose, onChange }: { b: BookingExpanded | nu
           <p><b>{l(b.service.name)}</b> · {formatDuration(b.service.duration_min, t)}</p>
           <p className="muted">{formatSlot(b.starts_at, t)} — {formatTime(b.ends_at)} · {b.master.name}</p>
           <p><a href={`tel:${b.phone}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{displayPhone(b.phone)}</a></p>
-          <p>{formatPrice(b.price)}{b.prepaid ? ` · ${t('dash.prepaid', { amount: formatPrice(b.prepaid_amount) })}` : ''} · {t(`dash.source.${b.source}` as TKey)}</p>
+          <p>{formatPrice(b.price)}{b.payment_status === 'paid' || b.payment_status === 'kept' ? ` · ${t('dash.prepaid', { amount: formatPrice(b.prepaid_amount) })}` : b.payment_status === 'pending' ? ` · ${t('dash.prepayPending', { amount: formatPrice(b.prepay_amount) })}` : ''} · {t(`dash.source.${b.source}` as TKey)}</p>
           {b.comment && <p className="muted">«{b.comment}»</p>}
           {(b.reference_text || b.reference_photos.length > 0) && (
             <div style={{ display: 'grid', gap: 8 }}>

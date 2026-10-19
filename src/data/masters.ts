@@ -1,4 +1,5 @@
 import type { Category, Master, Photo } from '@/types';
+import { seedPrepayPolicy } from './prepay';
 import { uuid } from './ids';
 import { SALON_IDS, SALONS_SEED } from './salons';
 import { DISTRICTS } from './districts';
@@ -70,6 +71,7 @@ export const MASTERS: Master[] = MASTER_SEEDS.map((m, i) => {
     lat: m.place?.lat ?? null,
     lng: m.place?.lng ?? null,
     phone: m.salon ? null : `+7701555${String(1000 + i).slice(-4)}`,
+    prepay_policy: m.place ? seedPrepayPolicy(m.place.price_level, m.categories.some((c) => c === 'tattoo' || c === 'piercing')) : null,
   };
 });
 

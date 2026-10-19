@@ -43,7 +43,7 @@ export function Footer() {
         </div>
         <div className={s.bottom}>
           <span>{t('footer.rights')}</span>
-          <span>Fraunces · Manrope · OpenStreetMap</span>
+          <span>Fraunces · Manrope · 2GIS</span>
         </div>
       </div>
     </footer>

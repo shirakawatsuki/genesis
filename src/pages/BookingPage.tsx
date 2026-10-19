@@ -2,20 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, FREE_CANCEL_HOURS, HttpError, toApiError } from '@/api';
+import { api, FREE_CANCEL_HOURS, HttpError, servicePriceTotal, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
 import { Page } from '@/components/layout/Page';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Icon, InlineError, Input, PhoneInput, Skeleton, Stepper, Textarea } from '@/components/ui';
 import { SlotPicker } from '@/components/booking/SlotPicker';
+import { PrepayPayment } from '@/components/booking/PrepayPayment';
 import { CategoryIcon } from '@/components/icons';
 import { formatDuration, formatPrice, formatServicePrice, formatSlot, formatSlotInline } from '@/lib/format';
 import { compressImage } from '@/lib/image';
 import { validateKzPhone, formatPhoneInput, displayPhone } from '@/lib/phone';
 import { parseIso, toIso } from '@/lib/dates';
 import { downloadIcs } from '@/lib/ics';
-import type { BookingExpanded, Category, Master, Salon, Service, Slot } from '@/types';
+import type { BookingExpanded, Category, Master, PaymentMethod, Salon, Service, Slot } from '@/types';
 import s from './Booking.module.css';
 
 type StepKey = 'service' | 'master' | 'reference' | 'time' | 'contacts' | 'pay';
@@ -130,7 +131,6 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   const [ageOk, setAgeOk] = useState(false);
   const [ageTouched, setAgeTouched] = useState(false);
   const [touched, setTouched] = useState({ name: false, phone: false });
-  const [paying, setPaying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<{ detail: string; conflict: boolean } | null>(null);
   const [result, setResult] = useState<BookingExpanded | null>(null);
@@ -216,20 +216,21 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
   };
   const back = () => setStep((x) => Math.max(0, x - 1));
 
-  const submit = async (prepay: boolean) => {
-    if (!service || !slot) return;
-    if (service.min_age && !ageOk) {
+  const checkAge = () => {
+    if (service?.min_age && !ageOk) {
       setAgeTouched(true);
       document.getElementById('bk-age')?.focus();
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const submit = async (prepay: boolean, method?: PaymentMethod) => {
+    if (!service || !slot) return;
+    if (!checkAge()) return;
     setSubmitError(null);
     setSubmitting(true);
     try {
-      if (prepay) {
-        setPaying(true);
-        await new Promise((r) => setTimeout(r, 1400)); // демо: ожидание оплаты
-      }
       const b = await api.bookings.create({
         service_id: service.id,
         master_id: masterId === 'any' ? 'any' : slot.master_id,
@@ -238,6 +239,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
         phone,
         comment: consultFor ? `${t('booking.consultBadge', { name: consultFor })}. ${comment}`.trim() : comment,
         prepay,
+        payment_method: method,
         reference_text: refText,
         reference_photos: refPhotos,
         age_confirmed: ageOk,
@@ -247,14 +249,25 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
       const err = toApiError(e);
       setSubmitError({ detail: err.detail, conflict: e instanceof HttpError && e.status === 409 });
     } finally {
-      setPaying(false);
       setSubmitting(false);
     }
   };
 
   const STEP_LABEL: Record<StepKey, TKey> = { service: 'booking.step.service', master: 'booking.step.master', reference: 'booking.step.reference', time: 'booking.step.time', contacts: 'booking.step.contacts', pay: 'booking.step.pay' };
   const STEP_TITLE: Record<StepKey, TKey> = { service: 'booking.chooseService', master: 'booking.chooseMaster', reference: 'booking.referenceTitle', time: 'booking.chooseTime', contacts: 'booking.yourContacts', pay: 'booking.payTitle' };
+  const needPrepay = !!service && service.prepay_amount > 0;
+  // последний шаг: «Предоплата», если её берёт салон, иначе «Подтверждение»
+  if (!needPrepay) {
+    STEP_LABEL.pay = 'booking.step.confirm';
+    STEP_TITLE.pay = 'booking.confirmTitle';
+  } else {
+    STEP_LABEL.pay = 'booking.step.prepay';
+    STEP_TITLE.pay = 'booking.prepayTitle';
+  }
   const steps = stepKeys.map((k) => t(STEP_LABEL[k]));
+  const total = service ? servicePriceTotal(service) : 0;
+  const rest = service ? Math.max(0, total - service.prepay_amount) : 0;
+  const policy = ctx.salon?.prepay_policy ?? ctx.masters[0]?.prepay_policy ?? null;
   const address = ctx.salon?.address ?? ctx.masters[0]?.address ?? '';
 
   if (result) {
@@ -268,7 +281,8 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
               <div className={s.check}><Icon name="check" size={36} /></div>
               <h2 ref={headingRef} tabIndex={-1}>{t('booking.doneTitle')}</h2>
               <p>{t('booking.doneText', { name: result.client_name, when: whenInline, phone: displayPhone(result.phone) })}</p>
-              {result.prepaid && <Badge tone="success" dot>{t('booking.doneDeposit', { amount: formatPrice(result.prepaid_amount) })}</Badge>}
+              {result.payment_status === 'paid' && <Badge tone="success" dot>{t('booking.doneDeposit', { amount: formatPrice(result.prepaid_amount) })}</Badge>}
+              {result.payment_status === 'pending' && <Badge tone="warning" dot>{t('booking.donePending', { amount: formatPrice(result.prepay_amount) })}</Badge>}
               <Card variant="sand" className={s.doneCard}>
                 <SummaryRows service={result.service} master={result.master} when={when} where={`${result.salon?.name ?? result.master.name}, ${result.salon?.address ?? result.master.address ?? ''}`} />
               </Card>
@@ -423,27 +437,48 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                     {ageTouched && !ageOk && <InlineError>{t('booking.ageRequired')}</InlineError>}
                   </div>
                 )}
-                {service.prepay_amount > 0 ? (
+                {needPrepay ? (
                   <>
-                    <div className={s.why}><Icon name="shield" size={18} /> <span><b>{service.needs_reference ? t('booking.depositRequired') : t('booking.prepayRequired')}.</b> {t('booking.prepayWhy', { h: FREE_CANCEL_HOURS })}</span></div>
-                    <div className={s.pay}>
-                      <div className={s.payHead}>
-                        <span className={s.kaspiMark}><Icon name="wallet" size={22} /></span>
-                        <div>
-                          <h3>{t('booking.kaspiTitle')}</h3>
-                          <Badge tone="warning">{t('common.demo')} · {t('booking.kaspiDemo')}</Badge>
-                        </div>
+                    <div className={s.split} role="note">
+                      <Icon name="wallet" size={20} />
+                      <div>
+                        <b>
+                          {rest > 0
+                            ? t(isPrivate ? 'booking.prepaySplitPrivate' : 'booking.prepaySplit', { amount: formatPrice(service.prepay_amount), rest: formatPrice(rest) })
+                            : t('booking.prepayFull', { amount: formatPrice(service.prepay_amount) })}
+                        </b>
+                        <span>
+                          {service.needs_reference ? t('booking.depositRequired') + '. ' : ''}
+                          {policy?.enabled && service.prepay_override == null
+                            ? (policy.mode === 'fixed' ? t('booking.policyFixed', { name: providerName, amount: formatPrice(policy.amount) }) : t('booking.policyPercent', { name: providerName, percent: policy.percent })) + '. '
+                            : ''}
+                          {t('booking.prepayWhy')}
+                        </span>
                       </div>
-                      <div className={s.payAmount}>{formatPrice(service.prepay_amount)}</div>
-                      <p className={s.payPhone}>{t('booking.kaspiPhone')} <b>{phone}</b></p>
-                      {paying ? (
-                        <p className={s.processing} role="status">{t('booking.kaspiProcessing')}</p>
-                      ) : (
-                        <Button block size="lg" onClick={() => submit(true)} loading={submitting}>
-                          {t('booking.kaspiPay', { amount: formatPrice(service.prepay_amount) })}
-                        </Button>
-                      )}
                     </div>
+                    <div className={s.rules}>
+                      <h3>{t('booking.rules.title')}</h3>
+                      <ul>
+                        <li><Icon name="check" size={16} /> {t('booking.rules.refund', { h: FREE_CANCEL_HOURS })}</li>
+                        <li><Icon name="alert" size={16} /> {t('booking.rules.kept', { h: FREE_CANCEL_HOURS })}</li>
+                        <li><Icon name="refresh" size={16} /> {t('booking.rules.reschedule')}</li>
+                      </ul>
+                    </div>
+                    <PrepayPayment
+                      amount={service.prepay_amount}
+                      seed={`${service.id}-${slot.starts_at}`}
+                      busy={submitting}
+                      canProceed={checkAge}
+                      onPaid={(m) => submit(true, m)}
+                      secondary={
+                        !service.needs_reference && (
+                          <div className={s.later}>
+                            <Button variant="ghost" onClick={() => submit(false)} disabled={submitting}>{t('booking.payLater')}</Button>
+                            <p>{t('booking.payLaterHint')}</p>
+                          </div>
+                        )
+                      }
+                    />
                   </>
                 ) : (
                   <>
@@ -492,7 +527,10 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                 <>
                   <div className={s.sumTotal}><span>{t('booking.price')}</span><b>{formatServicePrice(service, t)}</b></div>
                   {service.prepay_amount > 0 && (
-                    <div className={s.sumRow}><span>{t('booking.deposit')}</span><b>{formatPrice(service.prepay_amount)}</b></div>
+                    <>
+                      <div className={s.sumRow}><span>{t('booking.deposit')}</span><b>{formatPrice(service.prepay_amount)}</b></div>
+                      <div className={s.sumRow}><span>{t('booking.rest')}</span><b>{formatPrice(rest)}</b></div>
+                    </>
                   )}
                 </>
               )}

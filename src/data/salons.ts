@@ -1,4 +1,5 @@
 import type { Photo, Salon, WeeklyHours } from '@/types';
+import { seedPrepayPolicy } from './prepay';
 import { uuid } from './ids';
 import { AMENITIES, CAPTIONS, tr } from './l10n';
 
@@ -48,7 +49,7 @@ export const SALON_IDS = {
   steelcrow: uuid('a', 213),
 } as const;
 
-type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities'> & { amenities: string[] };
+type SalonSeed = Omit<Salon, 'min_price' | 'masters_count' | 'amenities' | 'prepay_policy'> & { amenities: string[] };
 
 const SALONS_RAW: SalonSeed[] = [
   {
@@ -457,4 +458,5 @@ const SALONS_RAW: SalonSeed[] = [
 export const SALONS_SEED: Array<Omit<Salon, 'min_price' | 'masters_count'>> = SALONS_RAW.map((x) => ({
   ...x,
   amenities: x.amenities.map((a) => tr(AMENITIES, a, 'удобства')),
+  prepay_policy: seedPrepayPolicy(x.price_level, x.categories.some((c) => c === 'tattoo' || c === 'piercing')),
 }));

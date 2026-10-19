@@ -14,3 +14,27 @@
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .time { justify-content: center; min-height: var(--tap); font-size: var(--fs-md); font-weight: 700; border-radius: var(--r-md); }
 .noSlots { color: var(--ink-soft); padding: 20px; text-align: center; background: var(--sand); border-radius: var(--r-md); font-weight: 600; }
+
+/* предоплата */
+.payBox { display: grid; gap: 12px; }
+.payLabel { font-weight: 800; font-size: var(--fs-sm); color: var(--ink); }
+.methods { display: grid; gap: 8px; }
+.method {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 64px;
+  padding: 12px 14px; border-radius: var(--r-md); background: #fff; border: 1.5px solid var(--line);
+}
+.method[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.methodIcon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--sand); color: var(--navy-deep); flex-shrink: 0; }
+.methodText { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.methodText b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; color: var(--ink); }
+.methodText > span { font-size: var(--fs-xs); color: var(--ink-soft); }
+.methodRadio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; }
+.method[aria-checked='true'] .methodRadio { border: 6px solid var(--accent); }
+.payScreen { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px 16px; border-radius: var(--r-lg); background: var(--sand); border: 1px solid var(--line); }
+.payScreen .payAmount { font-family: var(--font-serif); font-size: 36px; color: var(--ink); }
+.payScreen > button { max-width: 360px; }
+.qrCaption { font-weight: 800; color: var(--ink); }
+.payHint { font-size: var(--fs-sm); color: var(--ink-soft); max-width: 360px; line-height: 1.5; }
+.cardMock { width: 220px; height: 132px; border-radius: 14px; background: linear-gradient(135deg, #33456C, #1E2A47); color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; letter-spacing: 0.12em; font-weight: 700; text-align: left; }
+.checking { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--ink); padding: 10px 0; }
+.checking::before { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #CFDCF7; border-top-color: var(--accent-dark); animation: spin 0.8s linear infinite; }

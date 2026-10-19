@@ -2,7 +2,8 @@
  * Мок-«база данных»: склеивает статические моки из src/data/ и изменения из localStorage.
  * Используется только внутри src/api/. После подключения бэкенда этот файл удаляется.
  */
-import type { Booking, Category, DaySlots, ISODate, Master, NearestSlot, Salon, Schedule, Service } from '@/types';
+import type { Booking, Category, DaySlots, ISODate, Master, NearestSlot, PrepayPolicy, Salon, Schedule, Service } from '@/types';
+import { prepayAmount } from '@/lib/prepay';
 import { MASTERS, SALONS_SEED, SERVICES, generateSeedBookings } from '@/data';
 import { storage } from '@/lib/storage';
 import { addDays, diffDays, nowAlmaty, parseIso } from '@/lib/dates';
@@ -14,6 +15,7 @@ const K = {
   svcPatch: 'services_patch',
   svcCreated: 'services_created',
   sched: 'schedule_patch',
+  prepay: 'prepay_policies',
   anchor: 'seed_anchor',
 } as const;
 
@@ -22,11 +24,33 @@ const bump = () => {
   version++;
 };
 
+// ---------- prepay ----------
+/** Правило предоплаты исполнителя (салон или частный мастер): seed + изменения из кабинета */
+function prepayPolicy(providerId: string): PrepayPolicy | null {
+  const over = storage.get<Record<string, PrepayPolicy>>(K.prepay, {}) ?? {};
+  if (over[providerId]) return over[providerId];
+  return SALONS_SEED.find((x) => x.id === providerId)?.prepay_policy ?? MASTERS.find((m) => m.id === providerId)?.prepay_policy ?? null;
+}
+
+function setPrepayPolicy(providerId: string, p: PrepayPolicy) {
+  const over = storage.get<Record<string, PrepayPolicy>>(K.prepay, {}) ?? {};
+  over[providerId] = p;
+  storage.set(K.prepay, over);
+  bump();
+}
+
 // ---------- services ----------
 function services(): Service[] {
   const patch = storage.get<Record<string, Partial<Service>>>(K.svcPatch, {}) ?? {};
   const created = storage.get<Service[]>(K.svcCreated, []) ?? [];
-  return [...SERVICES, ...created].map((s) => (patch[s.id] ? { ...s, ...patch[s.id] } : s));
+  return [...SERVICES, ...created].map((x) => {
+    const svc = patch[x.id] ? { ...x, ...patch[x.id] } : x;
+    // предоплата — по правилу исполнителя, если у услуги нет своей суммы
+    const total = svc.price_unit === 'hour' ? svc.price * Math.round(svc.duration_min / 60) : svc.price;
+    const policy = prepayPolicy(svc.salon_id ?? svc.master_ids[0] ?? '');
+    const prepay_amount = svc.prepay_override != null ? Math.min(svc.prepay_override, total) : prepayAmount(policy, total, svc.needs_reference);
+    return prepay_amount === svc.prepay_amount ? svc : { ...svc, prepay_amount };
+  });
 }
 
 // ---------- masters ----------
@@ -36,7 +60,7 @@ function masters(): Master[] {
   return MASTERS.map((m) => {
     const p = sched[m.id];
     const base = p ? { ...m, working_days: p.working_days, working_hours: p.working_hours, break_hours: p.break_hours } : m;
-    return { ...base, service_ids: svcs.filter((s) => s.master_ids.includes(m.id)).map((s) => s.id) };
+    return { ...base, prepay_policy: m.salon_id ? null : prepayPolicy(m.id), service_ids: svcs.filter((s) => s.master_ids.includes(m.id)).map((s) => s.id) };
   });
 }
 
@@ -47,6 +71,7 @@ function salons(): Salon[] {
     const own = svcs.filter((x) => x.salon_id === s.id);
     return {
       ...s,
+      prepay_policy: prepayPolicy(s.id) ?? s.prepay_policy,
       min_price: own.length ? Math.min(...own.map((x) => x.price)) : 0,
       masters_count: MASTERS.filter((m) => m.salon_id === s.id).length,
     };
@@ -84,7 +109,7 @@ function bookings(): Booking[] {
   const createdActive = created.filter((b) => (patch[b.id]?.status ?? b.status) !== 'cancelled').map((b) => ({ ...b, ...patch[b.id] }));
   // seed-запись, пересекающаяся с записью пользователя, считается вытесненной
   const seed = seedBookings().filter((s) => !createdActive.some((c) => overlapsBooking(s, c)));
-  const items = [...seed, ...created].map((b) => (patch[b.id] ? { ...b, ...patch[b.id] } : b));
+  const items = [...seed, ...created].map((b) => normalizeBooking(patch[b.id] ? { ...b, ...patch[b.id] } : b));
   bookingsCache = { v: version, items };
   busyCache = null;
   return items;
@@ -159,6 +184,18 @@ function nearestSlot(masterList: Master[], category?: Category, days = 7, from?:
   return null;
 }
 
+/** Записи, сохранённые до появления статусов предоплаты, дополняются значениями по умолчанию */
+function normalizeBooking(b: Booking): Booking {
+  if (b.payment_status && b.reschedule_count !== undefined) return b;
+  return {
+    ...b,
+    prepay_amount: b.prepay_amount ?? b.prepaid_amount ?? 0,
+    payment_status: b.payment_status ?? (b.prepaid ? 'paid' : 'not_required'),
+    payment_method: b.payment_method ?? (b.prepaid ? 'kaspi_qr' : null),
+    reschedule_count: b.reschedule_count ?? 0,
+  };
+}
+
 // ---------- writes ----------
 function addBooking(b: Booking) {
   const created = storage.get<Booking[]>(K.created, []) ?? [];
@@ -219,5 +256,7 @@ export const db = {
   patchService,
   addService,
   setSchedule,
+  prepayPolicy,
+  setPrepayPolicy,
   resetDemo,
 };

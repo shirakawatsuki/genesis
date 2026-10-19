@@ -3,6 +3,8 @@ import { uuid } from './ids';
 import { SALON_IDS, SALONS_SEED } from './salons';
 import { TEMPLATE_BY_CODE } from './serviceTemplates';
 import { MASTER_SEEDS } from './masters.seed';
+import { seedPrepayPolicy } from './prepay';
+import { prepayAmount } from '@/lib/prepay';
 
 /** Прайс каждого салона (3–8 услуг). У частного мастера прайс = его собственные услуги. */
 export const SALON_MENU: Record<keyof typeof SALON_IDS, string[]> = {
@@ -48,11 +50,11 @@ export function masterIdByKey(key: string): string {
   return uuid('b', i + 1);
 }
 
-function prepayFor(price: number, level: 1 | 2 | 3, category?: string): number {
-  if (category && REFERENCE_CATEGORIES.has(category)) return Math.min(price, Math.max(2000, round500(price * 0.2)));
-  const threshold = level === 3 ? 10000 : 8000;
-  if (price < threshold) return 0;
-  return Math.max(2000, round500(price * 0.2));
+/** Правило предоплаты исполнителя услуги (seed) */
+function seedPolicyFor(salonId: string | null, masterIds: string[]) {
+  if (salonId) return SALONS_SEED.find((x) => x.id === salonId)!.prepay_policy;
+  const seed = MASTER_SEEDS.find((m) => masterIdByKey(m.key) === masterIds[0]);
+  return seed?.place ? seedPrepayPolicy(seed.place.price_level, seed.categories.some((c) => REFERENCE_CATEGORIES.has(c))) : null;
 }
 
 function build(): Service[] {
@@ -92,7 +94,7 @@ function build(): Service[] {
 
 const CODE_BY_ID = new Map<string, string>();
 
-function make(n: number, salonId: string | null, tpl: (typeof TEMPLATE_BY_CODE)[string], price: number, level: 1 | 2 | 3, masterIds: string[]): Service {
+function make(n: number, salonId: string | null, tpl: (typeof TEMPLATE_BY_CODE)[string], price: number, _level: 1 | 2 | 3, masterIds: string[]): Service {
   const id = uuid('c', n);
   CODE_BY_ID.set(id, tpl.code);
   const total = tpl.price_unit === 'hour' ? price * Math.round(tpl.duration_min / 60) : price;
@@ -104,7 +106,7 @@ function make(n: number, salonId: string | null, tpl: (typeof TEMPLATE_BY_CODE)[
     description: tpl.description,
     duration_min: tpl.duration_min,
     price,
-    prepay_amount: prepayFor(total, level, tpl.category),
+    prepay_amount: prepayAmount(seedPolicyFor(salonId, masterIds), total, REFERENCE_CATEGORIES.has(tpl.category)),
     price_unit: tpl.price_unit ?? 'service',
     requires_consultation: false,
     consultation_service_id: null,

@@ -1,3 +1,4 @@
+import type { PrepayPolicy } from './prepay';
 import type { Category, City, District, ID, KZT, LocalizedText, Photo, WeeklyHours } from './common';
 
 export interface Salon {
@@ -22,5 +23,7 @@ export interface Salon {
   /** минимальная цена услуги — денормализовано для карточек */
   min_price: KZT;
   masters_count: number;
+  /** правило предоплаты салона */
+  prepay_policy: PrepayPolicy;
   created_at: string;
 }

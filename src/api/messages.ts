@@ -8,7 +8,12 @@ import { currentLang } from '@/lib/locale';
 const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   'Визит уже прошёл': { kk: 'Келу уақыты өтіп кетті', en: 'This visit is already in the past' },
   'Выберите хотя бы один рабочий день': { kk: 'Кемінде бір жұмыс күнін таңдаңыз', en: 'Choose at least one working day' },
-  'Для этой услуги нужен депозит': { kk: 'Бұл қызметке депозит қажет', en: 'This service requires a deposit' },
+  'Для этой услуги нужна предоплата': { kk: 'Бұл қызметке алдын ала төлем қажет', en: 'This service requires a prepayment' },
+  'Бесплатный перенос уже использован. Отмените запись или свяжитесь с салоном.': { kk: 'Тегін ауыстыру пайдаланылды. Жазылуды болдырмаңыз немесе салонмен байланысыңыз.', en: 'The free reschedule has already been used. Cancel the booking or contact the salon.' },
+  'Предоплата уже внесена или не требуется': { kk: 'Алдын ала төлем енгізілген немесе қажет емес', en: 'The prepayment is already paid or not required' },
+  'Предоплата не может быть больше цены услуги': { kk: 'Алдын ала төлем қызмет бағасынан аспауы керек', en: 'The prepayment cannot exceed the service price' },
+  'Фиксированная предоплата — от 500 до 20 000 ₸': { kk: 'Тіркелген алдын ала төлем — 500-ден 20 000 ₸-ге дейін', en: 'A fixed prepayment must be between 500 and 20 000 ₸' },
+  'Процент предоплаты — от 10 до 50': { kk: 'Алдын ала төлем пайызы — 10-нан 50-ге дейін', en: 'The prepayment percentage must be between 10 and 50' },
   'Запись не найдена': { kk: 'Жазылу табылмады', en: 'Booking not found' },
   'Запись уже не активна': { kk: 'Жазылу енді белсенді емес', en: 'This booking is no longer active' },
   'Мастер не найден': { kk: 'Шебер табылмады', en: 'Specialist not found' },
@@ -34,7 +39,6 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   'Укажите название услуги': { kk: 'Қызмет атауын көрсетіңіз', en: 'Enter the service name' },
   'Цена — целое число тенге больше нуля': { kk: 'Баға — нөлден үлкен бүтін теңге', en: 'Price must be a whole number of tenge above zero' },
   'Длительность — от 15 минут, шаг 15 минут': { kk: 'Ұзақтығы — 15 минуттан, қадамы 15 минут', en: 'Duration: at least 15 minutes, in 15-minute steps' },
-  'Депозит не может быть больше цены услуги': { kk: 'Депозит қызмет бағасынан аспауы керек', en: 'The deposit cannot exceed the service price' },
   'Назначьте хотя бы одного мастера': { kk: 'Кемінде бір шеберді тағайындаңыз', en: 'Assign at least one specialist' },
 };
 

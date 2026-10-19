@@ -17,7 +17,7 @@ import { meta } from './meta';
 export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
-export { FREE_CANCEL_HOURS, servicePriceTotal } from './bookings';
+export { FREE_CANCEL_HOURS, FREE_RESCHEDULES, servicePriceTotal } from './bookings';
 export { DEMO_SALON_ID } from './business';
 export type { SalonDetails } from './salons';
 export type { MasterDetails } from './masters';

@@ -1,4 +1,4 @@
-import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, Salon, Schedule, Service } from '@/types';
+import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service } from '@/types';
 import { SALON_IDS } from '@/data';
 import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
 import { db } from './db';
@@ -115,17 +115,17 @@ export const business = {
   },
 
   /** PATCH /business/services/{id} */
-  async updateService(id: string, patch: Partial<Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_amount' | 'is_active' | 'master_ids' | 'category' | 'description'>>): Promise<Service> {
+  async updateService(id: string, patch: Partial<Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_override' | 'is_active' | 'master_ids' | 'category' | 'description'>>): Promise<Service> {
     const s = db.services().find((x) => x.id === id && x.salon_id === DEMO_SALON_ID);
     if (!s) return fail(404, 'Услуга не найдена');
     const err = validateService({ ...s, ...patch });
     if (err) return fail(422, err);
     db.patchService(id, patch);
-    return delay({ ...s, ...patch }, 250);
+    return delay(db.services().find((x) => x.id === id)!, 250);
   },
 
   /** POST /business/services */
-  async createService(data: Pick<Service, 'name' | 'category' | 'description' | 'price' | 'duration_min' | 'prepay_amount' | 'master_ids'>): Promise<Service> {
+  async createService(data: Pick<Service, 'name' | 'category' | 'description' | 'price' | 'duration_min' | 'prepay_override' | 'master_ids'>): Promise<Service> {
     const ink = data.category === 'tattoo' || data.category === 'piercing';
     const svc: Service = {
       price_unit: 'service',
@@ -135,6 +135,7 @@ export const business = {
       minor_with_parent: data.category === 'piercing',
       needs_reference: ink,
       ...data,
+      prepay_amount: 0,
       id: crypto.randomUUID?.() ?? String(Date.now()),
       salon_id: DEMO_SALON_ID,
       is_active: true,
@@ -142,7 +143,20 @@ export const business = {
     const err = validateService(svc);
     if (err) return fail(422, err);
     db.addService(svc);
-    return delay(svc, 250);
+    return delay(db.services().find((x) => x.id === svc.id) ?? svc, 250);
+  },
+
+  /** GET /business/prepay-policy — правило предоплаты салона */
+  async prepayPolicy(): Promise<PrepayPolicy> {
+    return delay(db.prepayPolicy(DEMO_SALON_ID)!);
+  },
+
+  /** PUT /business/prepay-policy */
+  async updatePrepayPolicy(p: PrepayPolicy): Promise<PrepayPolicy> {
+    if (p.mode === 'fixed' && (p.amount < 500 || p.amount > 20000)) return fail(422, 'Фиксированная предоплата — от 500 до 20 000 ₸');
+    if (p.mode === 'percent' && (p.percent < 10 || p.percent > 50)) return fail(422, 'Процент предоплаты — от 10 до 50');
+    db.setPrepayPolicy(DEMO_SALON_ID, p);
+    return delay(p, 250);
   },
 
   /** PUT /business/masters/{id}/schedule */
@@ -178,11 +192,11 @@ export const business = {
   },
 };
 
-function validateService(s: Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_amount' | 'master_ids'>): string | null {
+function validateService(s: Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_override' | 'master_ids'>): string | null {
   if (!Object.values(s.name).some((v) => v.trim())) return 'Укажите название услуги';
   if (!Number.isInteger(s.price) || s.price <= 0) return 'Цена — целое число тенге больше нуля';
   if (!Number.isInteger(s.duration_min) || s.duration_min < 15 || s.duration_min % 15 !== 0) return 'Длительность — от 15 минут, шаг 15 минут';
-  if (s.prepay_amount < 0 || s.prepay_amount > s.price) return 'Депозит не может быть больше цены услуги';
+  if (s.prepay_override != null && (s.prepay_override < 0 || s.prepay_override > s.price)) return 'Предоплата не может быть больше цены услуги';
   if (!s.master_ids.length) return 'Назначьте хотя бы одного мастера';
   return null;
 }

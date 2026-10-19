@@ -1,3 +1,4 @@
+import type { PrepayPolicy } from './prepay';
 import type { Category, City, District, ID, LocalizedText, Photo, TattooStyle, TimeRange } from './common';
 
 export interface Master {
@@ -31,4 +32,6 @@ export interface Master {
   lat: number | null;
   lng: number | null;
   phone: string | null;
+  /** правило предоплаты частного мастера; у мастера салона — null (действует правило салона) */
+  prepay_policy: PrepayPolicy | null;
 }
