@@ -47,3 +47,9 @@
   border: 2px solid currentColor; border-right-color: transparent;
   animation: spin 0.7s linear infinite;
 }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .sm { --btn-h: 44px; }
+  .link { min-height: 44px; }
+}

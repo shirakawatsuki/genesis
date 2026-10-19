@@ -168,3 +168,9 @@
 .prepayHead p { margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-soft); max-width: 560px; line-height: 1.5; }
 .prepayBody { display: grid; gap: 12px; }
 .prepayExample { font-size: var(--fs-sm); color: var(--ink); font-weight: 600; padding: 10px 12px; border-radius: var(--r-md); background: var(--sand); }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .mobileNav a { min-height: 44px; }
+  .dayChips button { min-height: 44px; min-width: 44px; }
+}

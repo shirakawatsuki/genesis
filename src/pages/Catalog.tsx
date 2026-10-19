@@ -3,6 +3,7 @@ import { useCity, useCityPath } from '@/hooks/useCity';
 import { api } from '@/api';
 import { useT } from '@/i18n';
 import { useFilters } from '@/hooks/useFilters';
+import { useScrollHide } from '@/hooks/useScrollHide';
 import { useAsync } from '@/hooks/useAsync';
 import { Page } from '@/components/layout/Page';
 import { Button, EmptyState, ErrorState, Icon, Input, Modal } from '@/components/ui';
@@ -19,6 +20,7 @@ export default function Catalog() {
   const { city } = useCity();
   const [q, setQ] = useState(filters.q ?? '');
   const [sheet, setSheet] = useState(false);
+  const fabHidden = useScrollHide();
 
   useEffect(() => setQ(filters.q ?? ''), [filters.q]);
   useEffect(() => {
@@ -43,8 +45,8 @@ export default function Catalog() {
             <Button to={mapHref} variant="dark" className={s.desktopOnly} leading={<Icon name="map" size={18} />}>
               {t('catalog.onMap')}
             </Button>
-            <Button to={cp('/photo-search')} variant="secondary" className={s.photoBtn} leading={<Icon name="sparkles" size={18} />}>
-              {t('photo.cta')}
+            <Button to={cp('/photo-search')} variant="secondary" className={s.photoBtn} leading={<Icon name="sparkles" size={18} />} aria-label={t('photo.cta')}>
+              <span className={s.photoLbl}>{t('photo.cta')}</span>
             </Button>
           </form>
           <div className={s.mobileOnly}>
@@ -97,7 +99,7 @@ export default function Catalog() {
         </div>
       </div>
 
-      <Button to={mapHref} variant="dark" className={`${s.mobileOnly} ${s.mapFab}`} leading={<Icon name="map" size={18} />}>
+      <Button to={mapHref} variant="dark" size="sm" className={`${s.mapFab} ${fabHidden ? s.fabHidden : ''}`} leading={<Icon name="map" size={18} />}>
         {t('catalog.onMap')}
       </Button>
 

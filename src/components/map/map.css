@@ -50,12 +50,16 @@
 
 /* офлайн-схема улиц; глобальное svg { max-width: 100% } сжимает SVG-рендерер Leaflet до 0 */
 .gx-map .leaflet-overlay-pane svg { max-width: none !important; max-height: none !important; }
-.gx-map.offline { background-image: none; background-color: #ECE7DD; }
+.gx-map.offline { background-image: none; background-color: #EFEAE1; }
 .gx-street, .gx-district { background: none; border: none; }
 .gx-street span, .gx-district span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; }
 .gx-street span { font-size: 11px; font-weight: 700; color: #6B6457; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; }
 .gx-street.avenue span, .gx-street.street span { display: none; }
 .gx-map.gx-z13 .gx-street.avenue span, .gx-map.gx-z14 .gx-street.street span { display: block; }
-.gx-street.river span { color: #4F7DB3; font-style: italic; }
+.gx-street.river span, .gx-street.stream span { color: #4F7DB3; font-style: italic; }
+.gx-street.stream span { display: none; }
+.gx-map.gx-z13 .gx-street.stream span { display: block; }
+.gx-peak { background: none; border: none; }
+.gx-peak span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(70, 64, 56, 0.55); }
 .gx-district span { font-size: 12px; display: block; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(27, 34, 51, 0.32); }
 .gx-offline { max-width: 240px; padding: 6px 10px; border-radius: 10px; background: rgba(251, 249, 245, 0.92); color: var(--ink-soft); font-size: 11px; font-weight: 600; line-height: 1.35; box-shadow: var(--sh-sm); }

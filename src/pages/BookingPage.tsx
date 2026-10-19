@@ -216,6 +216,13 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
     setStep((x) => Math.min(stepKeys.length - 1, x + 1));
   };
   const back = () => setStep((x) => Math.max(0, x - 1));
+  // на мобильном внизу закреплены «Назад / Далее» — уведомления и плавающие кнопки поднимаются над ними
+  useEffect(() => {
+    document.documentElement.style.setProperty('--float-lift', '76px');
+    return () => {
+      document.documentElement.style.removeProperty('--float-lift');
+    };
+  }, []);
   // «Назад» в шапке и системный жест — на предыдущий шаг (выбранное сохраняется)
   useBackSteps(result ? 0 : step, back);
 

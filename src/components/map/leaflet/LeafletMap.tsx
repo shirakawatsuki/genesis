@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
@@ -10,36 +10,41 @@ import { categoryIconSvg } from '@/components/icons/categoryIcons';
 import { DISTRICTS } from '@/data/districts';
 import { useT, type TKey } from '@/i18n';
 import { localize } from '@/lib/locale';
-import { SCHEMATIC } from './schematic';
+import { DISTRICT_AREAS, MOUNTAINS, PEAKS, SCHEMATIC } from './schematic';
 
 /**
- * Подложки по приоритету: 2GIS → CARTO Voyager → офлайн-схема улиц.
+ * Подложки по приоритету: 2GIS → CARTO Voyager → OpenStreetMap → Esri World Street Map → офлайн-схема.
  * Переключаемся, если слой не отдал ни одного тайла (ошибка или таймаут).
  */
 const BASEMAPS = [
   { id: '2gis', url: 'https://tile{s}.maps.2gis.com/tiles?x={x}&y={y}&z={z}&v=1', subdomains: '0123', maxZoom: 18, attribution: '&copy; <a href="https://2gis.kz" target="_blank" rel="noopener">2GIS</a>' },
   { id: 'carto', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' },
+  { id: 'osm', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', subdomains: 'abc', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+  { id: 'esri', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', subdomains: 'abc', maxZoom: 19, attribution: 'Tiles &copy; Esri' },
 ] as const;
-const TILE_TIMEOUT_MS = 6000;
+const TILE_TIMEOUT_MS = 5000;
 
-/** Офлайн-подложка: главные улицы, река и подписи районов */
+/** Офлайн-подложка (внешние тайлы недоступны): районы, горы на юге, реки и главные проспекты */
 function schematicLayer(t: (k: TKey) => string) {
   const g = L.layerGroup();
+  const label = (at: [number, number], text: string, cls: string) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    L.marker(at, { icon: L.divIcon({ className: cls, html: span.outerHTML, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(g);
+  };
+  MOUNTAINS.forEach((ring, i) => L.polygon(ring, { stroke: false, fillColor: ['#C9C1B2', '#B4AC9F', '#9C978F'][i], fillOpacity: 0.55, interactive: false }).addTo(g));
+  for (const a of DISTRICT_AREAS) {
+    L.polygon(a.path, { color: a.color, weight: 1.2, opacity: 0.45, dashArray: '4 4', fillColor: a.color, fillOpacity: 0.07, interactive: false }).addTo(g);
+  }
   for (const line of SCHEMATIC) {
-    const river = line.kind === 'river';
-    const w = line.kind === 'avenue' ? 5 : river ? 7 : 3.5;
-    if (!river) L.polyline(line.path, { color: '#D3CBBC', weight: w + 2, interactive: false }).addTo(g);
-    L.polyline(line.path, { color: river ? '#A9C6E8' : '#FFFFFF', weight: w, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(g);
-    const mid = line.path[Math.min(1, line.path.length - 1)];
-    const label = document.createElement('span');
-    label.textContent = localize(line.name);
-    L.marker(mid, { icon: L.divIcon({ className: `gx-street ${line.kind}`, html: label.outerHTML, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(g);
+    const water = line.kind === 'river' || line.kind === 'stream';
+    const w = line.kind === 'avenue' ? 5 : line.kind === 'river' ? 7 : line.kind === 'stream' ? 2.5 : 3.5;
+    if (!water) L.polyline(line.path, { color: '#D3CBBC', weight: w + 2, interactive: false }).addTo(g);
+    L.polyline(line.path, { color: water ? '#9EC0E6' : '#FFFFFF', weight: w, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(g);
+    label(line.path[Math.min(1, line.path.length - 1)], localize(line.name), `gx-street ${line.kind}`);
   }
-  for (const d of DISTRICTS) {
-    const label = document.createElement('span');
-    label.textContent = t(`district.${d.id}` as TKey);
-    L.marker(d.center, { icon: L.divIcon({ className: 'gx-district', html: label.outerHTML, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(g);
-  }
+  for (const d of DISTRICTS) label(d.center, t(`district.${d.id}` as TKey), 'gx-district');
+  for (const p of PEAKS) label(p.at, localize(p.name), 'gx-peak');
   return g;
 }
 
@@ -62,7 +67,6 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
   const { t } = useT();
   const tRef = useRef(t);
   tRef.current = t;
-  const [offline, setOffline] = useState(false);
   const cb = useRef({ onMarkerClick, onMapClick });
   cb.current = { onMarkerClick, onMapClick };
 
@@ -95,7 +99,6 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
         // класс ставим напрямую: className этого div React не трогает после монтирования, а Leaflet добавляет свои классы
         m.getContainer().classList.add('offline');
         m.invalidateSize();
-        setOffline(true);
         return;
       }
       const tl = L.tileLayer(bm.url, { attribution: bm.attribution, maxZoom: bm.maxZoom, subdomains: bm.subdomains });
@@ -207,23 +210,6 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
       meRef.current = L.marker(userLocation, { icon: L.divIcon({ className: 'gx-me', html: '<div></div>', iconSize: [0, 0] }), keyboard: false, interactive: false }).addTo(m);
     }
   }, [userLocation?.[0], userLocation?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // офлайн-подложка: честная подпись, что это схема, а не карта
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !offline || !interactive) return;
-    const ctl = new L.Control({ position: 'bottomleft' });
-    ctl.onAdd = () => {
-      const div = L.DomUtil.create('div', 'gx-offline');
-      div.setAttribute('role', 'note');
-      div.textContent = t('map.offline');
-      return div;
-    };
-    ctl.addTo(m);
-    return () => {
-      ctl.remove();
-    };
-  }, [offline, interactive, t]);
 
   useImperativeHandle(ref, () => ({
     flyTo: (c, z) => map.current?.flyTo(c, z ?? map.current.getZoom(), { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.8 }),

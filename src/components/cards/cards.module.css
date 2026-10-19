@@ -84,3 +84,10 @@
   font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
 }
 .gisBtns a:hover { border-color: var(--accent); color: var(--accent-dark); }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .slot { min-height: 44px; }
+  .gisLinks { gap: 0 16px; }
+  .gisLinks a { min-height: 44px; font-size: 13px; }
+}

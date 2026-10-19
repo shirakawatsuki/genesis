@@ -9,3 +9,10 @@
 .grid a:hover { color: #fff; }
 .bottom { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 22px; font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: #98A1B8; }
 @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } .grid > div:first-child { grid-column: 1 / -1; } }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .grid li a { min-height: 44px; min-width: 44px; }
+  .logo { display: inline-flex; align-items: center; min-height: 44px; }
+  .grid ul { display: grid; gap: 0; }
+}

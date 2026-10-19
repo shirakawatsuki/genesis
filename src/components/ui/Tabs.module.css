@@ -16,3 +16,8 @@
 .underline .tab { flex: 0 0 auto; border-radius: 0; padding: 0 2px; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
 .underline .tab[aria-selected='true'] { background: none; box-shadow: none; border-color: var(--accent); }
 .badge { font-size: 11px; background: var(--accent-tint); color: var(--accent-dark); border-radius: 10px; padding: 1px 7px; }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .tab, [role='tab'] { min-height: 44px; }
+}

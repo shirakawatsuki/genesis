@@ -13,3 +13,8 @@
 .dark[aria-pressed='true'] { background: var(--gradient); border-color: transparent; color: #fff; }
 .count { font-size: 11px; opacity: 0.7; }
 .remove { margin-right: -6px; display: inline-flex; }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .chip { min-height: 44px; }
+}

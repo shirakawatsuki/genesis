@@ -59,3 +59,8 @@
 .slotTools > :first-child { flex: 1; min-width: 220px; }
 
 .styleChips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .anchors a { min-height: 44px; }
+}

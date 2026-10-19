@@ -19,3 +19,9 @@
 .menu button svg { color: #8FB1FF; }
 @media (max-width: 420px) { .btn { padding: 0 8px; } .short { max-width: 64px; overflow: hidden; text-overflow: ellipsis; } }
 .menu.right { left: auto; right: 0; }
+
+/* мобильный: цели касания не меньше 44×44 */
+@media (max-width: 899px) {
+  .btn { min-height: 44px; }
+  .menu button, .menu [role='option'] { min-height: 48px; }
+}
