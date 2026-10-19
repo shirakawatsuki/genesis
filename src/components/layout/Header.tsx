@@ -12,7 +12,7 @@ import { Button, Icon } from '@/components/ui';
 /** Языки интерфейса: short — подпись в шапке, label — полное название на своём языке */
 const LANGS: Array<{ value: Lang; short: string; label: string }> = [
   { value: 'ru', short: 'RU', label: 'Русский' },
-  { value: 'kk', short: 'ҚАЗ', label: 'Қазақша' },
+  { value: 'kk', short: 'KZ', label: 'Қазақша' },
   { value: 'en', short: 'EN', label: 'English' },
 ];
 

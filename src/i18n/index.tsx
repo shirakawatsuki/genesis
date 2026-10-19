@@ -5,7 +5,7 @@ import { kk } from './kk';
 import { en } from './en';
 import { storage } from '@/lib/storage';
 import { useCity } from '@/hooks/useCity';
-import { LOCALES, detectBrowserLang, localize, setCurrentLang } from '@/lib/locale';
+import { LOCALES, localize, setCurrentLang } from '@/lib/locale';
 
 export type { Lang };
 const dicts: Record<Lang, Record<TKey, string>> = { ru, kk, en };
@@ -48,7 +48,8 @@ const Ctx = createContext<I18nValue | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = storage.get<string>(LANG_KEY);
-    return isLang(saved) ? saved : detectBrowserLang();
+    // по умолчанию — русский; выбранный язык запоминается в localStorage
+    return isLang(saved) ? saved : 'ru';
   });
   setCurrentLang(lang);
 
