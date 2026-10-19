@@ -12,6 +12,7 @@ import { Button, EmptyState, ErrorState, Icon, Modal, PhotoBox, Rating, useToast
 import { FilterBar } from '@/components/filters/FilterBar';
 import { FiltersPanel } from '@/components/filters/FiltersPanel';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
+import { TwoGisLinks } from '@/components/cards/TwoGisLinks';
 import { SlotChip } from '@/components/cards/SlotChip';
 import { filtersQuery } from '@/lib/filters';
 import type { SearchItem } from '@/types';
@@ -261,6 +262,7 @@ function MapCard({ item, onClose }: { item: SearchItem; onClose: () => void }) {
           <Icon name="pin" size={14} /> {t(`district.${item.district}` as TKey)}, {item.address}
         </span>
         <div><SlotChip slot={item.nearest_slot} bookHref={providerBookHref(item)} /></div>
+        <TwoGisLinks city={item.city} lat={item.lat} lng={item.lng} name={item.name} />
         <div className={s.mbtns}>
           <Button size="sm" variant="secondary" to={providerHref(item)}>{t('common.more')}</Button>
           <Button size="sm" to={providerBookHref(item)}>{t('card.book')}</Button>

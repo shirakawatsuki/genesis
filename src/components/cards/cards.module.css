@@ -72,3 +72,15 @@
 /* ---- Skeleton ---- */
 .skel { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .skel > div { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+
+/* ссылки 2GIS */
+.gisLinks { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.gisLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: var(--fs-xs); font-weight: 700; color: var(--accent-dark); }
+.gisLinks a:hover { text-decoration: underline; }
+.gisBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gisBtns a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 10px;
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: #fff; color: var(--navy-deep);
+  font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
+}
+.gisBtns a:hover { border-color: var(--accent); color: var(--accent-dark); }

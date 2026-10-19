@@ -657,6 +657,9 @@ export const ru = {
   "home.quick.3": "Брови",
   "home.quick.4": "Окрашивание",
   "home.quick.5": "Тату",
+  "map.offline": "Подложка 2GIS не загрузилась — показана упрощённая схема главных улиц",
+  "gis.open": "Открыть в 2GIS",
+  "gis.route": "Маршрут",
 } as const;
 
 export type TKey = keyof typeof ru;

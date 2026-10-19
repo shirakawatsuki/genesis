@@ -42,6 +42,8 @@
   .overlayTop { top: auto; bottom: calc(var(--sheet-h, 132px) + 12px); right: 12px; transition: bottom var(--t-med) var(--ease); }
   .notice { top: calc(var(--header-offset) + 70px); }
   .selected { bottom: calc(var(--sheet-h, 132px) + 64px); transition: bottom var(--t-med) var(--ease); }
+  .mapCol :global(.leaflet-bottom.leaflet-left) { bottom: calc(var(--sheet-h, 132px) + 4px); transition: bottom var(--t-med) var(--ease); }
+  .mapCol :global(.gx-offline) { max-width: 200px; }
   .mcard { grid-template-columns: 92px 1fr; }
   .mbody { padding: 12px; }
   .mbody h2 { font-size: 17px; }

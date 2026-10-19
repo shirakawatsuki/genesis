@@ -233,6 +233,9 @@ export const en: Record<TKey, string> = {
   'catalog.resetFilters': 'Reset filters',
   'catalog.results': 'Search results',
 
+  'gis.open': 'Open in 2GIS',
+  'gis.route': 'Directions',
+  'map.offline': '2GIS tiles did not load — showing a simplified map of the main streets',
   'map.title': 'Map of salons and specialists',
   'map.aria': 'Interactive map of {city} with salons and specialists',
   'map.near': 'Near me',

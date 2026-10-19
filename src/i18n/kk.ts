@@ -659,4 +659,7 @@ export const kk: Record<TKey, string> = {
   "home.quick.3": "Қас",
   "home.quick.4": "Бояу",
   "home.quick.5": "Тату",
+  "map.offline": "2GIS картасы жүктелмеді — басты көшелердің жеңілдетілген сызбасы көрсетілген",
+  "gis.open": "2GIS-те ашу",
+  "gis.route": "Маршрут",
 };

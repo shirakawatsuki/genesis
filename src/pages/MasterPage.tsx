@@ -14,6 +14,7 @@ import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { ServiceRow } from '@/components/cards/ServiceRow';
 import { Reviews } from '@/components/cards/Reviews';
 import { MiniMap } from '@/components/map/MiniMap';
+import { TwoGisLinks } from '@/components/cards/TwoGisLinks';
 import { CategoryIcon } from '@/components/icons';
 import { SlotPicker } from '@/components/booking/SlotPicker';
 import { DetailSkeleton, useShare } from './SalonPage';
@@ -165,6 +166,7 @@ export default function MasterPage() {
                 <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
                   <div className={s.infoRow}><Icon name="pin" size={16} /> <span>{address}</span></div>
                   {master.phone && <div className={s.infoRow}><Icon name="phone" size={16} /> <a href={`tel:${master.phone}`}>{displayPhone(master.phone)}</a></div>}
+                  <TwoGisLinks variant="buttons" city={master.city} lat={lat} lng={lng} name={salon?.name ?? master.name} />
                 </div>
               </Card>
             )}

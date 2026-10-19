@@ -3,8 +3,8 @@ import type { MapHandle, MapProviderProps } from './types';
 import { Skeleton } from '@/components/ui';
 
 /**
- * Обёртка над картографическим провайдером. Сейчас — Leaflet + OSM (без ключей).
- * Чтобы перейти на 2ГИС: создать ./dgis/DgisMap.tsx с тем же MapProviderProps/MapHandle и поменять импорт ниже.
+ * Обёртка над картографическим провайдером. Сейчас — Leaflet + растровые тайлы 2GIS (без ключей).
+ * Чтобы перейти на векторную 2ГИС (MapGL): создать ./dgis/DgisMap.tsx с тем же MapProviderProps/MapHandle и поменять импорт ниже.
  */
 const Provider = lazy(() => import('./leaflet/LeafletMap'));
 

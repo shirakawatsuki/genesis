@@ -15,6 +15,7 @@ import { MasterCard } from '@/components/cards/MasterCard';
 import { Reviews } from '@/components/cards/Reviews';
 import { WorkingHours } from '@/components/cards/WorkingHours';
 import { MiniMap } from '@/components/map/MiniMap';
+import { TwoGisLinks } from '@/components/cards/TwoGisLinks';
 import { CategoryIcon } from '@/components/icons';
 import { nowAlmaty, weekdayOf, hhmmToMin } from '@/lib/dates';
 import { displayPhone } from '@/lib/phone';
@@ -174,6 +175,7 @@ export default function SalonPage() {
               <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
                 <div className={s.infoRow}><Icon name="pin" size={16} /> <span>{salon.address}, {t(`district.${salon.district}` as TKey)} {t('district.suffix')}</span></div>
                 <div className={s.infoRow}><Icon name="phone" size={16} /> <a href={`tel:${salon.phone}`}>{displayPhone(salon.phone)}</a></div>
+                <TwoGisLinks variant="buttons" city={salon.city} lat={salon.lat} lng={salon.lng} name={salon.name} />
                 <Button variant="link" to={`/${salon.city}/map?district=${salon.district}`}>{t('salon.onMap')} →</Button>
               </div>
             </Card>

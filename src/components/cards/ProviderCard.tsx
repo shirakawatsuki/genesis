@@ -3,6 +3,7 @@ import type { SearchItem } from '@/types';
 import { useT, type TKey } from '@/i18n';
 import { Badge, Icon, PhotoBox, Rating, Skeleton } from '@/components/ui';
 import { formatPrice } from '@/lib/format';
+import { TwoGisLinks } from './TwoGisLinks';
 import { FavoriteButton } from './FavoriteButton';
 import { CategoryIcon } from '@/components/icons';
 import { SlotChip } from './SlotChip';
@@ -70,6 +71,7 @@ export function ProviderCard({ item, compact, highlight, onHover, headingLevel: 
             ))}
           </div>
         )}
+        <TwoGisLinks city={item.city} lat={item.lat} lng={item.lng} name={item.name} />
         <div className={s.foot}>
           <span className={s.price}>{t('card.priceFrom', { price: formatPrice(item.min_price) })}</span>
           <div className={s.actions}>
