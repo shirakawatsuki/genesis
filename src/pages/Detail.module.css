@@ -64,3 +64,9 @@
 @media (max-width: 899px) {
   .anchors a { min-height: 44px; }
 }
+
+.secHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.secHead h2 { margin-bottom: 0 !important; }
+.portfolioRail { --rail-item: calc((100% - 2 * 16px) / 3); }
+.portfolioItem > div { border-radius: var(--r-md); overflow: hidden; }
+@media (max-width: 899px) { .portfolioRail ul { --rail-item: 62% !important; } }

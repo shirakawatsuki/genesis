@@ -80,7 +80,12 @@
 .slotDay.later { color: var(--accent-dark); }
 .slotName { font-weight: 800; font-size: 15px; margin-top: 6px; }
 .slotMeta { font-size: var(--fs-sm); color: var(--ink-soft); }
-.slotCard > a:last-child { margin-top: 10px; }
+.slotCard > a:last-child { margin-top: auto; }
+.slotMeta { margin-bottom: 10px; }
+.headActions { display: flex; align-items: center; gap: 8px; }
+.todayRail { --rail-item: 260px; }
+.cardRail { --rail-item: calc((100% - 2 * 16px) / 3); }
+@media (max-width: 1100px) { .cardRail { --rail-item: calc((100% - 16px) / 2); } }
 
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 960px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

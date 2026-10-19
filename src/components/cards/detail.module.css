@@ -25,3 +25,7 @@
 .hours tr.today td { color: var(--accent-dark); font-weight: 800; }
 .hours tr:last-child td { border-bottom: none; }
 .mini { height: 220px; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); position: relative; }
+.railHead { display: flex; justify-content: flex-end; margin: -52px 0 12px; min-height: 44px; pointer-events: none; }
+.railHead > * { pointer-events: auto; }
+@media (max-width: 899px) { .railHead { display: none; } }
+.reviewRail { --rail-item: calc((100% - 16px) / 2); }

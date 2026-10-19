@@ -1,0 +1,41 @@
+.wrap { position: relative; min-width: 0; }
+.track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--rail-item, 280px); gap: 16px; align-items: stretch;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  scrollbar-width: none; padding: 4px 2px 2px; outline: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.track > li { scroll-snap-align: start; display: flex; min-width: 0; }
+.track > li > :only-child { flex: 1; min-width: 0; }
+.track:focus-visible { box-shadow: 0 0 0 3px rgba(78, 127, 224, 0.35); border-radius: var(--r-lg); }
+@media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
+
+/* своя полоса прокрутки (компьютер) */
+.bar { position: relative; margin-top: 20px; height: 8px; border-radius: 999px; background: var(--sand-dark); cursor: pointer; transition: height var(--t-fast); }
+.thumb {
+  position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 999px;
+  background: var(--gradient); cursor: grab; touch-action: none;
+  transition: height var(--t-fast), margin var(--t-fast), filter var(--t-fast), box-shadow var(--t-fast);
+}
+.bar:hover .thumb, .dragging .thumb { height: 10px; margin-top: -5px; filter: brightness(1.12) saturate(1.1); box-shadow: 0 4px 12px -4px rgba(62, 123, 250, 0.6); }
+.dragging .thumb { cursor: grabbing; }
+
+/* стрелки рядом с «Смотреть все» */
+.arrows { display: inline-flex; gap: 8px; }
+.arrow {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--navy-deep); color: var(--navy-deep); background: transparent;
+  transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast);
+}
+.arrow:hover:not(:disabled) { background: var(--navy-deep); color: var(--cream); }
+.arrow:disabled { opacity: 0.35; cursor: default; }
+
+/* телефон: свайп, точки, следующая карточка выглядывает на 15–20 % */
+.dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.dot { width: 6px; height: 6px; border-radius: 999px; background: var(--sand-dark); transition: width var(--t-med) var(--ease), background var(--t-med); }
+.dotOn { width: 22px; background: var(--gradient); }
+@media (max-width: 899px) {
+  .arrows { display: none; }
+  .track { --rail-item: 82%; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 2px; scroll-padding: 0 var(--gutter); gap: 12px; touch-action: pan-x pan-y; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .track { --rail-item: 46%; } }

@@ -159,7 +159,7 @@ export const kk: Record<TKey, string> = {
   "home.today.title": "Бүгін бос",
   "home.today.text": "Дәл қазір босаған уақыттар — жұмыстан кейін үлгеруге болады.",
   "home.today.emptyTitle": "Бүгінге бос уақыт қалмады",
-  "home.today.emptyText": "Ертеңгі және одан кейінгі ең жақын бос уақыттарды көрсетеміз.",
+  "home.today.emptyText": "Бүгін бос уақыт аз қалды — ертеңгі және кейінгі ең жақын уақыттарды көрсетеміз.",
   "home.today.nearest": "Ең жақын бос уақыттар",
   "home.salons.title": "Танымал салондар",
   "home.salons.text": "Жоғары рейтинг және нақты клиенттердің жүздеген пікірі.",
@@ -764,4 +764,6 @@ export const kk: Record<TKey, string> = {
   "date.prevMonth": "Алдыңғы ай",
   "date.nextMonth": "Келесі ай",
   "date.backToList": "Тізімге",
+  "rail.prev": "Артқа айналдыру",
+  "rail.next": "Алға айналдыру",
 };

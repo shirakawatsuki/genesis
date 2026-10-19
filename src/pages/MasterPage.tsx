@@ -8,7 +8,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useCityMatch } from '@/hooks/useCityMatch';
 import { useEntityTitle } from '@/hooks/useDocumentMeta';
 import { Page } from '@/components/layout/Page';
-import { Avatar, Badge, Button, Card, Chip, EmptyState, ErrorState, Icon, PhotoBox, Rating, Select } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Chip, EmptyState, ErrorState, Icon, PhotoBox, Rail, RailArrows, Rating, Select, useRail } from '@/components/ui';
 import type { TattooStyle } from '@/types';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { ServiceRow } from '@/components/cards/ServiceRow';
@@ -31,6 +31,7 @@ export default function MasterPage() {
   const res = useAsync(() => api.masters.get(id), [id]);
   const [serviceId, setServiceId] = useState('');
   const [style, setStyle] = useState<TattooStyle | 'all'>('all');
+  const portfolioRail = useRail();
   useCityMatch(res.data?.master.city);
   useEntityTitle(res.data?.master.name);
 
@@ -120,7 +121,10 @@ export default function MasterPage() {
             </section>
 
             <section aria-labelledby="h-portfolio">
-              <h2 id="h-portfolio">{t('master.portfolio')}</h2>
+              <div className={s.secHead}>
+                <h2 id="h-portfolio">{t('master.portfolio')}</h2>
+                <RailArrows rail={portfolioRail} label={t('master.portfolio')} />
+              </div>
               {master.styles.length > 0 && (
                 <div className={s.styleChips} role="group" aria-label={t('style.label')}>
                   <Chip selected={style === 'all'} onClick={() => setStyle('all')}>{t('style.all')}</Chip>
@@ -131,13 +135,15 @@ export default function MasterPage() {
                   ))}
                 </div>
               )}
-              <div className={s.portfolio} aria-live="polite">
+              <Rail rail={portfolioRail} label={t('master.portfolio')} className={s.portfolioRail}>
                 {master.portfolio
                   .filter((p) => style === 'all' || p.style === style)
                   .map((p) => (
-                    <PhotoBox key={p.id} photo={p.style ? { ...p, caption: { ru: t(`style.${p.style}` as TKey), kk: t(`style.${p.style}` as TKey), en: t(`style.${p.style}` as TKey) } } : p} name={master.name} ratio="1 / 1" showInitials={false} />
+                    <li key={p.id} className={s.portfolioItem}>
+                      <PhotoBox photo={p.style ? { ...p, caption: { ru: t(`style.${p.style}` as TKey), kk: t(`style.${p.style}` as TKey), en: t(`style.${p.style}` as TKey) } } : p} name={master.name} ratio="1 / 1" showInitials={false} />
+                    </li>
                   ))}
-              </div>
+              </Rail>
             </section>
 
             <section aria-labelledby="h-msvc">

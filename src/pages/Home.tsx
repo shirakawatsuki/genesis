@@ -7,7 +7,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { Section, SectionHead } from '@/components/layout/Page';
 import { CityPrompt } from '@/components/layout/CityPrompt';
 import { CategoryIcon } from '@/components/icons';
-import { Button, Card, Chip, DateField, ErrorState, Icon, Input, Select, Skeleton, type IconName } from '@/components/ui';
+import { Button, Card, Chip, DateField, ErrorState, Icon, Input, Rail, RailArrows, Select, Skeleton, useRail, type IconName } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
 import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
 import { parseIso, todayKey, minToHHMM } from '@/lib/dates';
@@ -33,10 +33,15 @@ export default function Home() {
   const todayItems = useMemo(() => {
     const withSlot = items.filter((i) => i.nearest_slot).sort((a, b) => a.nearest_slot!.starts_at.localeCompare(b.nearest_slot!.starts_at));
     const onlyToday = withSlot.filter((i) => i.nearest_slot!.starts_at.startsWith(today));
-    return { list: (onlyToday.length >= 2 ? onlyToday : withSlot).slice(0, 8), hasToday: onlyToday.length > 0 };
+    // «Свободно сегодня» — только если в ленте исключительно сегодняшние окна; иначе «Ближайшие свободные окна»
+    const todayOnly = onlyToday.length >= 3;
+    return { list: (todayOnly ? onlyToday : withSlot).slice(0, 8), hasToday: todayOnly };
   }, [items, today]);
 
-  const popular = items.filter((i) => i.kind === 'salon').slice(0, 6);
+  const popular = items.filter((i) => i.kind === 'salon').slice(0, 8);
+  const todayRail = useRail();
+  const salonRail = useRail();
+  const masterRail = useRail();
   const avgRating = items.length ? (items.reduce((a, i) => a + i.rating, 0) / items.length).toFixed(1) : '4.8';
   const salonsById = useMemo(() => new Map(items.filter((i) => i.salon).map((i) => [i.id, i.salon!])), [items]);
 
@@ -123,40 +128,40 @@ export default function Home() {
           eyebrow={<><Icon name="bolt" size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> live</>}
           title={todayItems.hasToday || all.loading ? t('home.today.title') : t('home.today.nearest')}
           text={todayItems.hasToday || all.loading ? t('home.today.text') : t('home.today.emptyText')}
-          action={<Button variant="outline" size="sm" to={cp('/catalog?available_today=1&sort=nearest_slot')}>{t('common.showAll')}</Button>}
+          action={<div className={s.headActions}><RailArrows rail={todayRail} /><Button variant="outline" size="sm" to={cp(todayItems.hasToday ? '/catalog?available_today=1&sort=nearest_slot' : '/catalog?sort=nearest_slot')}>{t('common.showAll')}</Button></div>}
         />
         {all.error ? (
           <ErrorState message={all.error.detail} onRetry={all.reload} />
         ) : (
-          <ul className={s.scroller} aria-busy={all.loading}>
+          <Rail rail={todayRail} label={todayItems.hasToday || all.loading ? t('home.today.title') : t('home.today.nearest')} busy={all.loading} className={s.todayRail}>
             {all.loading
               ? Array.from({ length: 4 }, (_, i) => (
                   <li key={i} className={s.slotCard}><Skeleton h={34} w="50%" /><Skeleton h={16} w="80%" /><Skeleton h={14} w="60%" /><Skeleton h={40} r={20} /></li>
                 ))
               : todayItems.list.map((it) => <TodaySlotCard key={it.id} item={it} />)}
-          </ul>
+          </Rail>
         )}
       </Section>
 
       <Section>
-        <SectionHead title={t('home.salons.title')} text={t('home.salons.text')} action={<Button variant="outline" size="sm" to={cp('/catalog?kind=salon')}>{t('common.showAll')}</Button>} />
-        <ul className={s.grid3}>
+        <SectionHead title={t('home.salons.title')} text={t('home.salons.text')} action={<div className={s.headActions}><RailArrows rail={salonRail} /><Button variant="outline" size="sm" to={cp('/catalog?kind=salon')}>{t('common.showAll')}</Button></div>} />
+        <Rail rail={salonRail} label={t('home.salons.title')} busy={all.loading} className={s.cardRail}>
           {all.loading ? Array.from({ length: 3 }, (_, i) => <li key={i}><ProviderCardSkeleton /></li>) : popular.map((it) => <li key={it.id}><ProviderCard item={it} /></li>)}
-        </ul>
+        </Rail>
       </Section>
 
       <Section sand>
-        <SectionHead title={t('home.masters.title')} text={t('home.masters.text')} action={<Button variant="outline" size="sm" to={cp('/catalog?kind=private')}>{t('filters.kind.private')}</Button>} />
+        <SectionHead title={t('home.masters.title')} text={t('home.masters.text')} action={<div className={s.headActions}><RailArrows rail={masterRail} /><Button variant="outline" size="sm" to={cp('/catalog?kind=private')}>{t('filters.kind.private')}</Button></div>} />
         {masters.error ? (
           <ErrorState message={masters.error.detail} onRetry={masters.reload} />
         ) : (
-          <ul className={s.grid3}>
+          <Rail rail={masterRail} label={t('home.masters.title')} busy={masters.loading} className={s.cardRail}>
             {masters.loading
-              ? Array.from({ length: 6 }, (_, i) => <li key={i}><MasterCardSkeleton /></li>)
-              : masters.data!.items.slice(0, 6).map((m) => (
+              ? Array.from({ length: 3 }, (_, i) => <li key={i}><MasterCardSkeleton /></li>)
+              : masters.data!.items.slice(0, 8).map((m) => (
                   <li key={m.id}><MasterCard master={m} salon={m.salon_id ? salonsById.get(m.salon_id) : null} /></li>
                 ))}
-          </ul>
+          </Rail>
         )}
       </Section>
 

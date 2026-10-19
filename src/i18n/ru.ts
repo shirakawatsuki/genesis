@@ -157,8 +157,8 @@ export const ru = {
   "home.today.title": "Свободно сегодня",
   "home.today.text": "Окна, которые освободились прямо сейчас — можно успеть после работы.",
   "home.today.emptyTitle": "На сегодня окна закончились",
-  "home.today.emptyText": "Показываем ближайшие свободные окна на завтра и дальше.",
-  "home.today.nearest": "Ближайшие окна",
+  "home.today.emptyText": "Сегодня свободных окон почти не осталось — показываем ближайшие на завтра и дальше.",
+  "home.today.nearest": "Ближайшие свободные окна",
   "home.salons.title": "Популярные салоны",
   "home.salons.text": "Высокий рейтинг и сотни отзывов от реальных клиентов.",
   "home.masters.title": "Топ мастеров",
@@ -762,6 +762,8 @@ export const ru = {
   "date.prevMonth": "Предыдущий месяц",
   "date.nextMonth": "Следующий месяц",
   "date.backToList": "К списку",
+  "rail.prev": "Прокрутить назад",
+  "rail.next": "Прокрутить вперёд",
 } as const;
 
 export type TKey = keyof typeof ru;

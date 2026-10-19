@@ -16,3 +16,4 @@ export * from './Accordion';
 export * from './NailArt';
 export * from './Dropdown';
 export * from './DateSelect';
+export * from './Rail';

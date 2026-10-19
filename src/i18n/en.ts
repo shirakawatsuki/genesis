@@ -160,8 +160,8 @@ export const en: Record<TKey, string> = {
   'home.today.title': 'Free today',
   'home.today.text': 'Slots that just opened up — you can still make it after work.',
   'home.today.emptyTitle': 'No slots left for today',
-  'home.today.emptyText': 'Showing the next free slots from tomorrow onwards.',
-  'home.today.nearest': 'Next available slots',
+  "home.today.emptyText": "Almost no free slots are left today — here are the nearest ones from tomorrow.",
+  "home.today.nearest": "Nearest free slots",
   'home.salons.title': 'Popular salons',
   'home.salons.text': 'Top ratings and hundreds of reviews from real clients.',
   'home.masters.title': 'Top specialists',
@@ -780,4 +780,6 @@ export const en: Record<TKey, string> = {
   "date.prevMonth": "Previous month",
   "date.nextMonth": "Next month",
   "date.backToList": "Back to list",
+  "rail.prev": "Scroll back",
+  "rail.next": "Scroll forward",
 };
