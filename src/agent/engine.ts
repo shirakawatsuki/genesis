@@ -57,6 +57,8 @@ export interface ChatMsg {
   cards?: ChatCard[];
   buttons?: ChatButton[];
   image?: string;
+  /** салоны из карточек вариантов */
+  salonIds?: string[];
   /** салон, о котором шла речь — для «Связаться с салоном» */
   salonId?: string | null;
 }
@@ -70,6 +72,8 @@ export interface Ctx {
   first: boolean;
   /** салон со страницы, где открыт чат */
   pageSalonId?: string | null;
+  /** салоны из последних предложенных вариантов — для уточнения «о каком салоне речь?» */
+  recentSalonIds?: string[];
 }
 
 export interface Reply {
@@ -144,7 +148,8 @@ async function bookFlow(p: Parsed, ctx: Ctx, lang: Lang): Promise<Reply> {
   const cards = opts.map((o) => optionCard(o, lang));
   const what = opts.map((o) => `${o.salon?.name ?? o.master.name} — ${fmtWhen(o.starts_at, lang)}, ${price(o.price)}`).join('; ');
   const draft = relaxed.length ? at(lang, 'optionsRelaxed', { alt: what }) : at(lang, 'options', { what });
-  return { draft, msg: msg(lang, draft, { cards, salonId: opts[0].salon?.id ?? null }) };
+  const salonIds = [...new Set(opts.map((o) => o.salon?.id).filter((x): x is string => !!x))];
+  return { draft, msg: msg(lang, draft, { cards, salonId: opts[0].salon?.id ?? null, salonIds }) };
 }
 
 async function pickFlow(ref: CardRef, lang: Lang): Promise<Reply> {
@@ -260,7 +265,13 @@ async function salonInfo(_p: Parsed, text: string, ctx: Ctx, lang: Lang): Promis
   const all = (await api.salons.list({})).items;
   const lower = text.toLowerCase();
   const s = all.find((x) => lower.includes(x.name.toLowerCase()) || x.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3).some((w) => lower.includes(w))) ?? all.find((x) => x.id === ctx.pageSalonId);
-  if (!s) { const d = at(lang, 'salonWhich'); return { draft: d, msg: msg(lang, d) }; }
+  if (!s) {
+    // уточняем одним вопросом и сразу предлагаем салоны из последних вариантов
+    const ask = loc({ ru: 'адрес и цены', kk: 'мекенжайы мен бағасы', en: 'address and prices' }, lang);
+    const recent = (ctx.recentSalonIds ?? []).map((id) => all.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
+    const d = at(lang, 'salonWhich');
+    return { draft: d, msg: msg(lang, d, { buttons: recent.map((x) => ({ label: x.name, action: { t: 'send', text: `${x.name}: ${ask}` } })) }) };
+  }
   const det = await api.salons.get(s.id);
   const wd = String(weekdayOf(todayKey())) as keyof typeof s.working_hours;
   const h = s.working_hours[wd];

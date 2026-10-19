@@ -76,7 +76,10 @@ export function AgentChat({ role, variant, onClose }: Props) {
     };
   }, [variant, isMobile]);
 
-  const ctx = useCallback((lang: Lang) => ({ role, lang, city, first: !messages.some((m) => m.from === 'agent'), pageSalonId }), [role, city, messages, pageSalonId]);
+  const ctx = useCallback(
+    (lang: Lang) => ({ role, lang, city, first: !messages.some((m) => m.from === 'agent'), pageSalonId, recentSalonIds: [...messages].reverse().find((m) => m.salonIds?.length)?.salonIds }),
+    [role, city, messages, pageSalonId],
+  );
 
   const deliver = async (reply: Reply | null, userText: string, history: ChatMsg[]) => {
     if (!reply) return;
