@@ -1,0 +1,381 @@
+"""
+Кабинет салона: записи, статистика, клиенты, услуги, расписание мастеров, предоплата, фото,
+горящие окна и напоминания. Доступ — владелец салона (вход по телефону, роль owner);
+салон берётся из пользователя, а не из запроса.
+"""
+import uuid
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import models
+from ..auth import CurrentOwner
+from ..catalog import Catalog
+from ..database import get_session
+from ..errors import fail
+from ..schemas import BookingExpanded, BookingStatus, Category, LocalizedText, Master, Page, PrepayPolicy, Salon, Service, TimeRange
+from ..timeutil import hhmm_to_min, now_local, parse_iso, to_iso
+from .bookings import booking_out
+
+router = APIRouter(prefix="/business", tags=["Кабинет салона"])
+SessionDep = Annotated[Session, Depends(get_session)]
+LAPSED_DAYS = 45
+
+
+# ---------- схемы кабинета ----------
+
+class BusinessMe(BaseModel):
+    salon: Salon
+    masters: list[Master]
+
+
+class DayStat(BaseModel):
+    date: str
+    bookings: int
+    revenue: int
+
+
+class TopService(BaseModel):
+    service_id: str
+    name: LocalizedText
+    count: int
+    revenue: int
+
+
+class BusinessStats(BaseModel):
+    period_from: str
+    period_to: str
+    bookings_total: int
+    bookings_completed: int
+    bookings_cancelled: int
+    bookings_no_show: int
+    revenue: int
+    no_show_rate: float
+    prepay_saved: int = Field(description="депозиты, оставшиеся у мастера при неявке")
+    avg_check: int
+    by_day: list[DayStat]
+    top_services: list[TopService]
+
+
+class Client(BaseModel):
+    phone: str
+    name: str
+    visits: int
+    no_shows: int
+    total_spent: int
+    last_visit_at: str | None
+    next_visit_at: str | None
+    is_lapsed: bool = Field(description=f"не был больше {LAPSED_DAYS} дней и не записан")
+
+
+class ServiceCreate(BaseModel):
+    name: LocalizedText
+    category: Category
+    description: LocalizedText
+    price: int
+    duration_min: int
+    prepay_override: int | None = None
+    master_ids: list[str]
+
+
+class ServicePatch(BaseModel):
+    name: LocalizedText | None = None
+    category: Category | None = None
+    description: LocalizedText | None = None
+    price: int | None = None
+    duration_min: int | None = None
+    prepay_override: int | None = None
+    is_active: bool | None = None
+    master_ids: list[str] | None = None
+
+
+class Schedule(BaseModel):
+    master_id: str
+    working_days: list[int]
+    working_hours: TimeRange
+    break_hours: TimeRange | None
+
+
+class HotSlotIn(BaseModel):
+    master_id: str
+    service_id: str
+    starts_at: str
+    discount_pct: int = Field(ge=5, le=50)
+    price: int
+
+
+class Created(BaseModel):
+    id: str
+
+
+class RemindIn(BaseModel):
+    phones: list[str]
+
+
+class Queued(BaseModel):
+    queued: int
+
+
+# ---------- helpers ----------
+
+def _salon_bookings(session: Session, salon_id: str, start: date | None = None, end: date | None = None) -> list[models.Booking]:
+    q = select(models.Booking).where(models.Booking.salon_id == salon_id)
+    if start:
+        q = q.where(models.Booking.starts_at >= parse_iso(f"{start.isoformat()}T00:00:00"))
+    if end:
+        q = q.where(models.Booking.starts_at < parse_iso(f"{(end + timedelta(days=1)).isoformat()}T00:00:00"))
+    return list(session.scalars(q.order_by(models.Booking.starts_at)))
+
+
+def _period(from_: str, to: str) -> tuple[date, date]:
+    try:
+        a, b = date.fromisoformat(from_), date.fromisoformat(to)
+    except ValueError:
+        raise fail(422, "Даты в формате YYYY-MM-DD")
+    if b < a or (b - a).days > 366:
+        raise fail(422, "Период — от одного дня до года")
+    return a, b
+
+
+def _validate_service(name: dict, price: int, duration: int, prepay_override: int | None, master_ids: list[str], salon_masters: set[str]) -> None:
+    if not any(v.strip() for v in name.values()):
+        raise fail(422, "Укажите название услуги")
+    if price <= 0:
+        raise fail(422, "Цена — целое число тенге больше нуля")
+    if duration < 15 or duration % 15:
+        raise fail(422, "Длительность — от 15 минут, шаг 15 минут")
+    if prepay_override is not None and not 0 <= prepay_override <= price:
+        raise fail(422, "Предоплата не может быть больше цены услуги")
+    if not master_ids:
+        raise fail(422, "Назначьте хотя бы одного мастера")
+    if not set(master_ids) <= salon_masters:
+        raise fail(422, "Мастер не из этого салона")
+
+
+# ---------- endpoints ----------
+
+@router.get("/me", response_model=BusinessMe, summary="Мой салон и мастера")
+def me(owner: CurrentOwner, session: SessionDep):
+    cat = Catalog(session)
+    return {"salon": cat.salon_out(cat.salons[owner.salon_id]), "masters": [cat.master_out(m) for m in cat.salon_masters(owner.salon_id)]}
+
+
+@router.get("/bookings", response_model=Page[BookingExpanded], summary="Записи салона за период")
+def bookings(
+    owner: CurrentOwner,
+    session: SessionDep,
+    from_: Annotated[str, Query(alias="from", examples=["2026-10-20"])],
+    to: Annotated[str, Query(examples=["2026-10-26"])],
+    master_id: str | None = None,
+    status_: Annotated[BookingStatus | None, Query(alias="status")] = None,
+):
+    a, b = _period(from_, to)
+    cat = Catalog(session)
+    rows = [x for x in _salon_bookings(session, owner.salon_id, a, b) if (not master_id or x.master_id == master_id) and (not status_ or x.status == status_)]
+    return {"items": [booking_out(cat, x) for x in rows], "total": len(rows)}
+
+
+@router.get("/stats", response_model=BusinessStats, summary="Статистика за период")
+def stats(
+    owner: CurrentOwner,
+    session: SessionDep,
+    from_: Annotated[str, Query(alias="from")],
+    to: str,
+):
+    a, b = _period(from_, to)
+    cat = Catalog(session)
+    rows = _salon_bookings(session, owner.salon_id, a, b)
+    completed = [x for x in rows if x.status == "completed"]
+    no_show = [x for x in rows if x.status == "no_show"]
+    cancelled = [x for x in rows if x.status == "cancelled"]
+    revenue = sum(x.price for x in completed)
+    per_day: dict[date, list[models.Booking]] = defaultdict(list)
+    for x in rows:
+        if x.status != "cancelled":
+            per_day[x.starts_at.date()].append(x)
+    by_day = []
+    for i in range((b - a).days + 1):
+        d = a + timedelta(days=i)
+        lst = per_day.get(d, [])
+        by_day.append({"date": d.isoformat(), "bookings": len(lst), "revenue": sum(x.price for x in lst if x.status == "completed")})
+    top: dict[str, dict] = {}
+    for x in completed:
+        t = top.setdefault(x.service_id, {"service_id": x.service_id, "name": cat.services[x.service_id].name, "count": 0, "revenue": 0})
+        t["count"] += 1
+        t["revenue"] += x.price
+    finished = len(completed) + len(no_show)
+    return {
+        "period_from": a.isoformat(),
+        "period_to": b.isoformat(),
+        "bookings_total": len(rows),
+        "bookings_completed": len(completed),
+        "bookings_cancelled": len(cancelled),
+        "bookings_no_show": len(no_show),
+        "revenue": revenue,
+        "no_show_rate": len(no_show) / finished if finished else 0,
+        "prepay_saved": sum(x.prepaid_amount for x in no_show),
+        "avg_check": round(revenue / len(completed)) if completed else 0,
+        "by_day": by_day,
+        "top_services": sorted(top.values(), key=lambda t: -t["revenue"])[:5],
+    }
+
+
+@router.get("/clients", response_model=Page[Client], summary="Клиенты салона")
+def clients(owner: CurrentOwner, session: SessionDep):
+    now = now_local()
+    acc: dict[str, dict] = {}
+    for x in _salon_bookings(session, owner.salon_id):
+        c = acc.setdefault(x.phone, {"phone": x.phone, "name": x.client_name, "visits": 0, "no_shows": 0, "total_spent": 0, "last": None, "next": None})
+        if x.status == "completed":
+            c["visits"] += 1
+            c["total_spent"] += x.price
+            c["last"] = max(c["last"] or x.starts_at, x.starts_at)
+        elif x.status == "no_show":
+            c["no_shows"] += 1
+        elif x.status == "confirmed" and x.starts_at > now:
+            c["next"] = min(c["next"] or x.starts_at, x.starts_at)
+    items = []
+    for c in acc.values():
+        if not c["visits"] and not c["next"]:
+            continue
+        lapsed = not c["next"] and c["last"] is not None and (now.date() - c["last"].date()).days > LAPSED_DAYS
+        items.append({
+            **{k: c[k] for k in ("phone", "name", "visits", "no_shows", "total_spent")},
+            "last_visit_at": to_iso(c["last"]) if c["last"] else None,
+            "next_visit_at": to_iso(c["next"]) if c["next"] else None,
+            "is_lapsed": lapsed,
+        })
+    items.sort(key=lambda c: c["last_visit_at"] or "", reverse=True)
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/services", response_model=Page[Service], summary="Услуги салона (включая выключенные)")
+def services(owner: CurrentOwner, session: SessionDep):
+    cat = Catalog(session)
+    items = [cat.service_out(s) for s in cat.services.values() if s.salon_id == owner.salon_id]
+    return {"items": items, "total": len(items)}
+
+
+def _service_masters(session: Session, ids: list[str]) -> list[models.Master]:
+    return list(session.scalars(select(models.Master).where(models.Master.id.in_(ids))))
+
+
+@router.post("/services", response_model=Service, status_code=status.HTTP_201_CREATED, summary="Новая услуга")
+def create_service(body: ServiceCreate, owner: CurrentOwner, session: SessionDep):
+    cat = Catalog(session)
+    _validate_service(body.name.model_dump(), body.price, body.duration_min, body.prepay_override, body.master_ids, {m.id for m in cat.salon_masters(owner.salon_id)})
+    ink = body.category in ("tattoo", "piercing")
+    svc = models.Service(
+        id=str(uuid.uuid4()), salon_id=owner.salon_id, category=body.category, name=body.name.model_dump(), description=body.description.model_dump(),
+        duration_min=body.duration_min, price=body.price, prepay_override=body.prepay_override, price_unit="service", requires_consultation=False,
+        consultation_service_id=None, min_age=18 if ink else None, minor_with_parent=body.category == "piercing", needs_reference=ink, is_active=True,
+    )
+    svc.masters = _service_masters(session, body.master_ids)
+    session.add(svc)
+    session.commit()
+    return Catalog(session).service_out(svc)
+
+
+@router.patch("/services/{service_id}", response_model=Service, summary="Изменить услугу")
+def update_service(service_id: str, body: ServicePatch, owner: CurrentOwner, session: SessionDep):
+    svc = session.get(models.Service, service_id)
+    if not svc or svc.salon_id != owner.salon_id:
+        raise fail(404, "Услуга не найдена")
+    patch = body.model_dump(exclude_unset=True)
+    cat = Catalog(session)
+    merged = {**cat.service_out(svc), **patch}
+    _validate_service(merged["name"], merged["price"], merged["duration_min"], merged["prepay_override"], merged["master_ids"], {m.id for m in cat.salon_masters(owner.salon_id)})
+    for k, v in patch.items():
+        if k == "master_ids":
+            svc.masters = _service_masters(session, v)
+        else:
+            setattr(svc, k, v)
+    session.commit()
+    return Catalog(session).service_out(svc)
+
+
+@router.put("/masters/{master_id}/schedule", response_model=Schedule, summary="Расписание мастера")
+def update_schedule(master_id: str, body: Schedule, owner: CurrentOwner, session: SessionDep):
+    m = session.get(models.Master, master_id)
+    if not m or m.salon_id != owner.salon_id or body.master_id != master_id:
+        raise fail(404, "Мастер не найден")
+    if not body.working_days or not set(body.working_days) <= set(range(1, 8)):
+        raise fail(422, "Выберите хотя бы один рабочий день")
+    if hhmm_to_min(body.working_hours.start) >= hhmm_to_min(body.working_hours.end):
+        raise fail(422, "Начало рабочего дня должно быть раньше конца")
+    if body.break_hours and hhmm_to_min(body.break_hours.start) >= hhmm_to_min(body.break_hours.end):
+        raise fail(422, "Перерыв указан неверно")
+    m.working_days = sorted(set(body.working_days))
+    m.working_hours = body.working_hours.model_dump()
+    m.break_hours = body.break_hours.model_dump() if body.break_hours else None
+    session.commit()
+    return body
+
+
+@router.get("/prepay-policy", response_model=PrepayPolicy, summary="Правило предоплаты салона")
+def get_prepay_policy(owner: CurrentOwner, session: SessionDep):
+    return session.get(models.Salon, owner.salon_id).prepay_policy
+
+
+@router.put("/prepay-policy", response_model=PrepayPolicy, summary="Изменить правило предоплаты")
+def put_prepay_policy(body: PrepayPolicy, owner: CurrentOwner, session: SessionDep):
+    if body.mode == "fixed" and not 500 <= body.amount <= 20000:
+        raise fail(422, "Фиксированная предоплата — от 500 до 20 000 ₸")
+    if body.mode == "percent" and not 10 <= body.percent <= 50:
+        raise fail(422, "Процент предоплаты — от 10 до 50")
+    session.get(models.Salon, owner.salon_id).prepay_policy = body.model_dump()
+    session.commit()
+    return body
+
+
+MAX_PHOTO_BYTES = 1_500_000
+
+
+@router.get("/photos", response_model=list[str], summary="Фото салона, загруженные владельцем")
+def get_photos(owner: CurrentOwner, session: SessionDep):
+    return session.get(models.Salon, owner.salon_id).uploaded_photos or []
+
+
+@router.put("/photos", response_model=list[str], summary="Заменить фото салона (до 4)")
+def put_photos(body: list[str], owner: CurrentOwner, session: SessionDep):
+    if len(body) > 4:
+        raise fail(422, "Можно загрузить до 4 фото")
+    for p in body:
+        if not (p.startswith("data:image/") or p.startswith("https://")):
+            raise fail(422, "Фото — data:image/… или https-ссылка")
+        if len(p) > MAX_PHOTO_BYTES:
+            raise fail(422, "Фото слишком большое — до 1 МБ")
+    session.get(models.Salon, owner.salon_id).uploaded_photos = body
+    session.commit()
+    return body
+
+
+@router.post("/hot-slots", response_model=Created, status_code=status.HTTP_201_CREATED, summary="Горящее окно со скидкой")
+def post_hot_slot(body: HotSlotIn, owner: CurrentOwner, session: SessionDep):
+    svc = session.get(models.Service, body.service_id)
+    m = session.get(models.Master, body.master_id)
+    if not svc or svc.salon_id != owner.salon_id or not m or m.salon_id != owner.salon_id:
+        raise fail(404, "Услуга или мастер не найдены")
+    starts = parse_iso(body.starts_at)
+    if starts < now_local():
+        raise fail(422, "Окно уже в прошлом")
+    h = models.HotSlot(id=str(uuid.uuid4()), salon_id=owner.salon_id, master_id=m.id, service_id=svc.id, starts_at=starts, discount_pct=body.discount_pct, price=body.price, created_at=now_local())
+    session.add(h)
+    session.commit()
+    return {"id": h.id}
+
+
+@router.post("/reminders", response_model=Queued, status_code=status.HTTP_202_ACCEPTED, summary="Напомнить клиентам о себе (очередь)")
+def remind(body: RemindIn, owner: CurrentOwner, session: SessionDep):
+    known = {x.phone for x in _salon_bookings(session, owner.salon_id)}
+    phones = [p for p in dict.fromkeys(body.phones) if p in known]
+    if not phones:
+        raise fail(422, "Нет клиентов салона с такими номерами")
+    session.add(models.Reminder(id=str(uuid.uuid4()), salon_id=owner.salon_id, phones=phones, status="queued", created_at=now_local()))
+    session.commit()
+    return {"queued": len(phones)}

@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from app import timeutil
-from tests.conftest import NOW
+from tests.conftest import NOW, OWNER_PHONE, login
 
 SAYA = "a0000000-0000-4000-8000-000000000002"
 
@@ -13,6 +13,11 @@ def free_slot(client, salon=SAYA, date="2026-10-23", category=None, pick=0):
     slots = client.get("/slots", params={"service_id": svc["id"], "date": date}).json()["slots"]
     assert slots, "в тестовых данных должно быть свободное окно"
     return svc, slots[pick]
+
+
+def tok(b):
+    """Гость управляет записью по секрету из ответа POST /bookings."""
+    return {"X-Booking-Token": b["manage_token"]}
 
 
 def book(client, svc, slot, **extra):
@@ -37,9 +42,10 @@ def test_pay_later_then_pay(client):
     svc, slot = free_slot(client)
     b = book(client, svc, slot, prepay=False).json()
     assert b["payment_status"] == "pending" and b["prepaid_amount"] == 0
-    paid = client.post(f"/bookings/{b['id']}/pay", json={"method": "card"}).json()
+    assert client.post(f"/bookings/{b['id']}/pay", json={"method": "card"}).status_code == 403  # без секрета
+    paid = client.post(f"/bookings/{b['id']}/pay", json={"method": "card"}, headers=tok(b)).json()
     assert paid["payment_status"] == "paid" and paid["payment_method"] == "card"
-    assert client.post(f"/bookings/{b['id']}/pay", json={"method": "card"}).status_code == 409
+    assert client.post(f"/bookings/{b['id']}/pay", json={"method": "card"}, headers=tok(b)).status_code == 409
 
 
 def test_same_slot_twice_is_conflict(client):
@@ -99,9 +105,9 @@ def test_tattoo_requires_age_and_deposit(client):
 def test_cancel_early_refunds_deposit(client):
     svc, slot = free_slot(client, date="2026-10-24")
     b = book(client, svc, slot).json()
-    r = client.post(f"/bookings/{b['id']}/cancel").json()
+    r = client.post(f"/bookings/{b['id']}/cancel", headers=tok(b)).json()
     assert r["deposit_refunded"] is True and r["booking"]["payment_status"] == "refunded"
-    assert client.post(f"/bookings/{b['id']}/cancel").status_code == 409
+    assert client.post(f"/bookings/{b['id']}/cancel", headers=tok(b)).status_code == 409
     # окно снова свободно
     assert book(client, svc, slot, phone="+7 701 000 00 02").status_code == 201
 
@@ -109,7 +115,7 @@ def test_cancel_early_refunds_deposit(client):
 def test_cancel_late_keeps_deposit(client):
     svc, slot = free_slot(client, date="2026-10-21", pick=-1)
     b = book(client, svc, slot).json()
-    r = client.post(f"/bookings/{b['id']}/cancel").json()
+    r = client.post(f"/bookings/{b['id']}/cancel", headers=tok(b)).json()
     assert r["deposit_refunded"] is False and r["booking"]["payment_status"] == "kept"
 
 
@@ -117,9 +123,9 @@ def test_reschedule_once(client):
     svc, slot = free_slot(client)
     b = book(client, svc, slot).json()
     other = next(s for s in client.get("/slots", params={"service_id": svc["id"], "date": "2026-10-24", "master_id": b["master_id"]}).json()["slots"])
-    r = client.patch(f"/bookings/{b['id']}", json={"starts_at": other["starts_at"]})
+    r = client.patch(f"/bookings/{b['id']}", json={"starts_at": other["starts_at"]}, headers=tok(b))
     assert r.status_code == 200 and r.json()["starts_at"] == other["starts_at"] and r.json()["reschedule_count"] == 1
-    again = client.patch(f"/bookings/{b['id']}", json={"starts_at": slot["starts_at"]})
+    again = client.patch(f"/bookings/{b['id']}", json={"starts_at": slot["starts_at"]}, headers=tok(b))
     assert again.status_code == 409 and "перенос" in again.json()["detail"]
 
 
@@ -128,25 +134,41 @@ def test_reschedule_to_taken_time(client):
     first = book(client, svc, slot).json()
     nxt = next(s for s in client.get("/slots", params={"service_id": svc["id"], "date": "2026-10-23", "master_id": first["master_id"]}).json()["slots"])
     second = book(client, svc, nxt, phone="+7 701 000 00 03").json()
-    r = client.patch(f"/bookings/{second['id']}", json={"starts_at": first["starts_at"]})
+    r = client.patch(f"/bookings/{second['id']}", json={"starts_at": first["starts_at"]}, headers=tok(second))
     assert r.status_code == 409
 
 
-def test_visit_marks(client):
+def test_visit_marks_only_by_salon(client):
     svc, slot = free_slot(client, date="2026-10-21")
     b = book(client, svc, slot).json()
-    assert client.patch(f"/bookings/{b['id']}", json={"status": "no_show"}).status_code == 409  # ещё не началось
+    # клиент сам себе визит не отмечает
+    assert client.patch(f"/bookings/{b['id']}", json={"status": "completed"}, headers=tok(b)).status_code == 403
+    owner = login(client, OWNER_PHONE)
+    assert client.patch(f"/bookings/{b['id']}", json={"status": "no_show"}, headers=owner).status_code == 409  # ещё не началось
     timeutil.freeze(NOW.replace(hour=22))
-    r = client.patch(f"/bookings/{b['id']}", json={"status": "no_show"}).json()
+    r = client.patch(f"/bookings/{b['id']}", json={"status": "no_show"}, headers=owner).json()
     assert r["status"] == "no_show" and r["payment_status"] == "kept"
     timeutil.freeze(NOW)
 
 
-def test_list_by_phone(client):
+def test_my_bookings_after_login(client):
     svc, slot = free_slot(client)
-    book(client, svc, slot, phone="8 (705) 111-22-33")
-    mine = client.get("/bookings", params={"phone": "+77051112233"}).json()
-    assert mine["total"] == 1 and mine["items"][0]["phone"] == "+77051112233"
-    demo = client.get("/bookings", params={"phone": "+77015550101"}).json()
-    assert demo["total"] > 0
-    assert client.get("/bookings/missing").status_code == 404
+    b = book(client, svc, slot, phone="8 (705) 111-22-33").json()
+    assert client.get("/bookings").status_code == 401
+    me = login(client, "+7 705 111 22 33")
+    mine = client.get("/bookings", headers=me).json()
+    assert mine["total"] == 1 and mine["items"][0]["id"] == b["id"]
+    # вошедший клиент управляет своей записью и без секрета
+    assert client.get(f"/bookings/{b['id']}", headers=me).status_code == 200
+    stranger = login(client, "+7 705 999 99 99")
+    assert client.get(f"/bookings/{b['id']}", headers=stranger).status_code == 403
+    assert client.post(f"/bookings/{b['id']}/cancel", headers=stranger).status_code == 403
+    assert client.get("/bookings/missing", headers=me).status_code == 404
+
+
+def test_manage_token_is_not_stored_in_plain_text(client):
+    svc, slot = free_slot(client)
+    b = book(client, svc, slot).json()
+    assert "manage_token_hash" not in b
+    again = client.get(f"/bookings/{b['id']}", headers=tok(b)).json()
+    assert "manage_token" not in again

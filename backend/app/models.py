@@ -44,6 +44,8 @@ class Salon(Base):
     # {"enabled": bool, "mode": "fixed"|"percent", "amount": int, "percent": int}
     prepay_policy: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[str] = mapped_column(String(32))
+    # фото, загруженные владельцем в кабинете (до 4); заменяют иллюстрации на сайте
+    uploaded_photos: Mapped[list] = mapped_column(JSON, default=list)
 
     masters: Mapped[list["Master"]] = relationship(back_populates="salon")
 
@@ -153,5 +155,102 @@ class Booking(Base):
     price: Mapped[int] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(12), default="genesis")
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    # хэш секрета, который получает гость при записи: им можно отменить, перенести и оплатить запись без входа
+    manage_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     __table_args__ = (Index("ix_bookings_master_time", "master_id", "starts_at"),)
+
+
+# ---------------------------------------------------------------- вход и кабинет
+
+
+class User(Base):
+    """Пользователь — это номер телефона. Владелец салона видит кабинет своего салона."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    phone: Mapped[str] = mapped_column(String(16), unique=True)
+    name: Mapped[str] = mapped_column(String(80), default="")
+    # client | owner
+    role: Mapped[str] = mapped_column(String(10), default="client")
+    salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class AuthCode(Base):
+    """Одноразовый код входа. Хранится только хэш; живёт 5 минут, 5 попыток."""
+
+    __tablename__ = "auth_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    phone: Mapped[str] = mapped_column(String(16), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class AuthSession(Base):
+    """Сессия входа: клиент присылает токен в заголовке Authorization: Bearer …; в базе — его хэш."""
+
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    # salon | master
+    kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+    target_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Lead(Base):
+    """Заявка на подключение с лендинга «Для бизнеса»."""
+
+    __tablename__ = "leads"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(16))
+    # salon | private | home
+    kind: Mapped[str] = mapped_column(String(10))
+    masters_count: Mapped[int] = mapped_column(Integer)
+    district: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class HotSlot(Base):
+    """Горящее окно со скидкой, выставленное салоном."""
+
+    __tablename__ = "hot_slots"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id"), index=True)
+    master_id: Mapped[str] = mapped_column(ForeignKey("masters.id"))
+    service_id: Mapped[str] = mapped_column(ForeignKey("services.id"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime)
+    discount_pct: Mapped[int] = mapped_column(Integer)
+    price: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Reminder(Base):
+    """Напоминание клиентам, которые давно не приходили. Отправка — через провайдера WhatsApp/SMS (пока очередь)."""
+
+    __tablename__ = "reminders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id"), index=True)
+    phones: Mapped[list] = mapped_column(JSON)
+    # queued | sent
+    status: Mapped[str] = mapped_column(String(10), default="queued")
+    created_at: Mapped[datetime] = mapped_column(DateTime)

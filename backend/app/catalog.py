@@ -68,8 +68,13 @@ class Catalog:
     # ---------- сериализация (поля как в src/types) ----------
     def salon_out(self, s: models.Salon) -> dict:
         own = self.active_services(salon_id=s.id)
+        data = {c.key: getattr(s, c.key) for c in models.Salon.__table__.columns if c.key != "uploaded_photos"}
+        # фото, загруженные владельцем, заменяют иллюстрации (подписи и градиенты остаются для подложки)
+        if s.uploaded_photos:
+            base = s.photos or [{"id": s.id, "url": None, "gradient": ["#3E7BFA", "#7C5CFF"], "caption": {"ru": "", "kk": "", "en": ""}}]
+            data["photos"] = [{**(base[i] if i < len(base) else base[0]), "id": f"{s.id}-up-{i}", "url": url} for i, url in enumerate(s.uploaded_photos)]
         return {
-            **{c.key: getattr(s, c.key) for c in models.Salon.__table__.columns},
+            **data,
             "min_price": min((x.price for x in own), default=0),
             "masters_count": len(self.salon_masters(s.id)),
         }

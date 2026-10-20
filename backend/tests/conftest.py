@@ -53,3 +53,13 @@ def client(tmp_path, template_db):
     app.dependency_overrides.clear()
     timeutil.freeze(None)
     engine.dispose()
+
+
+OWNER_PHONE = "+77010000002"
+
+
+def login(client, phone: str) -> dict:
+    """Вход по коду (в демо код приходит в ответе) → заголовок Authorization."""
+    code = client.post("/auth/code", json={"phone": phone}).json()["demo_code"]
+    token = client.post("/auth/verify", json={"phone": phone, "code": code}).json()["token"]
+    return {"Authorization": f"Bearer {token}"}

@@ -13,12 +13,14 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
-from . import models
+import uuid
+
+from . import config, models
 from .database import Base, SessionLocal, engine
-from .timeutil import parse_iso, today
+from .timeutil import now_local, parse_iso, today
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "seed.json.gz"
 
@@ -66,15 +68,53 @@ def seed(session: Session, data: dict | None = None, on: date | None = None) -> 
             )
         )
     session.commit()
+    ensure_demo_owner(session)
     return {k: len(data[k]) for k in ("salons", "masters", "services", "reviews", "bookings")}
 
 
+def add_missing_columns() -> list[str]:
+    """
+    Простейшая миграция: добавляет в существующие таблицы колонки, появившиеся в моделях
+    (база, созданная прошлой версией, продолжает работать). Для продакшена — Alembic.
+    """
+    added = []
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                kind = col.type.compile(dialect=engine.dialect)
+                default = " DEFAULT '[]'" if kind.upper() in ("JSON", "JSONB") else ""
+                conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {kind}{default}'))
+                added.append(f"{table.name}.{col.name}")
+    return added
+
+
+def ensure_demo_owner(session: Session) -> None:
+    """Владелец демо-салона «Сая Beauty Room»: вход в кабинет по номеру config.DEMO_OWNER_PHONE."""
+    saya = session.scalar(select(models.Salon.id).where(models.Salon.name == "Сая Beauty Room"))
+    if not saya:
+        return
+    user = session.scalar(select(models.User).where(models.User.phone == config.DEMO_OWNER_PHONE))
+    if user is None:
+        session.add(models.User(id=str(uuid.uuid4()), phone=config.DEMO_OWNER_PHONE, name="Владелец Сая Beauty Room", role="owner", salon_id=saya, created_at=now_local()))
+    elif user.role != "owner":
+        user.role, user.salon_id = "owner", saya
+    session.commit()
+
+
 def ensure_seeded() -> dict | None:
-    """Создаёт таблицы; если салонов нет — загружает демо-данные."""
+    """Создаёт таблицы (и недостающие колонки); если салонов нет — загружает демо-данные."""
     Base.metadata.create_all(engine)
+    add_missing_columns()
     with SessionLocal() as session:
         if session.scalar(select(models.Salon.id).limit(1)) is None:
             return seed(session)
+        ensure_demo_owner(session)
     return None
 
 

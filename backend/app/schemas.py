@@ -223,6 +223,10 @@ class BookingExpanded(Booking):
     salon: Salon | None
 
 
+class BookingCreated(BookingExpanded):
+    manage_token: str = Field(description="секрет для управления записью без входа (заголовок X-Booking-Token). Показывается один раз.")
+
+
 class BookingCreate(BaseModel):
     service_id: str
     master_id: str = Field(description='id мастера или "any" — любой свободный')

@@ -28,6 +28,28 @@ uvicorn app.main:app --reload
 | `DATABASE_URL` | `sqlite:///./genesis.db` | база; PostgreSQL: `postgresql+psycopg://user:pass@host/genesis` (`pip install "psycopg[binary]"`) |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | адреса сайта, которым разрешены запросы |
 | `SEED_ON_START` | `1` | загружать демо-данные в пустую базу при старте |
+| `DEMO_AUTH` | `1` | код входа возвращается в ответе (`demo_code`), пока не подключён SMS-провайдер; в продакшене — `0` |
+| `DEMO_OWNER_PHONE` | `+77010000002` | номер владельца демо-салона «Сая Beauty Room» |
+
+## Вход и роли
+
+1. `POST /auth/code {"phone": "+7 701 000 00 02"}` — отправить код (в демо он приходит в ответе в поле `demo_code`).
+2. `POST /auth/verify {"phone": …, "code": "1234"}` — получить токен; дальше заголовок `Authorization: Bearer <token>`.
+
+- Код живёт 5 минут, 5 попыток, повторная отправка — через 30 секунд. В базе хранятся только хэши кодов и токенов.
+- **Клиент** — любой номер: видит свои записи (`GET /bookings`), избранное.
+- **Владелец салона** (`role = owner`) — кабинет `/business/*` своего салона. Демо: `+7 701 000 00 02`.
+- Записаться можно **без входа**: в ответе `POST /bookings` приходит `manage_token` — с ним (заголовок `X-Booking-Token`)
+  гость открывает, переносит, оплачивает и отменяет свою запись. Секрет показывается один раз, в базе — хэш.
+- Отметить визит (`completed` / `no_show`) может только салон.
+
+Пример через curl — вход владельца и статистика салона:
+
+```bash
+CODE=$(curl -s -X POST localhost:8000/auth/code -H 'Content-Type: application/json' -d '{"phone":"+77010000002"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["demo_code"])')
+TOKEN=$(curl -s -X POST localhost:8000/auth/verify -H 'Content-Type: application/json' -d "{\"phone\":\"+77010000002\",\"code\":\"$CODE\"}" | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+curl -s "localhost:8000/business/stats?from=2026-10-01&to=2026-10-20" -H "Authorization: Bearer $TOKEN"
+```
 
 ## Что есть
 
@@ -43,12 +65,29 @@ uvicorn app.main:app --reload
 | GET | `/slots?service_id=&master_id=any\|{id}&date=` | свободные окна на день |
 | GET | `/slots/days?service_id=&master_id=&from=&days=` | число окон по дням (лента дат) |
 | GET | `/slots/nearest?master_id=\|salon_id=` | ближайшее окно |
-| POST | `/bookings` | записаться |
-| GET | `/bookings?phone=` | записи клиента |
-| GET | `/bookings/{id}` | запись |
-| PATCH | `/bookings/{id}` | перенос (`starts_at`) или отметка визита (`status`) |
+| POST | `/bookings` | записаться (можно без входа; в ответе `manage_token`) |
+| GET | `/bookings` | мои записи 🔑 |
+| GET | `/bookings/{id}` | запись 🔑 или `X-Booking-Token` |
+| PATCH | `/bookings/{id}` | перенос (`starts_at`) — клиент; отметка визита (`status`) — салон |
 | POST | `/bookings/{id}/pay` | предоплата (демо, деньги не списываются) |
 | POST | `/bookings/{id}/cancel` | отмена с правилами предоплаты |
+| POST | `/auth/code`, `/auth/verify` | вход по номеру телефона |
+| GET / POST | `/auth/me`, `/auth/logout` | кто вошёл / выйти 🔑 |
+| GET | `/me/favorites` | избранное 🔑 |
+| PUT / DELETE | `/me/favorites/{salon\|master}/{id}` | добавить / убрать 🔑 |
+| POST | `/leads` | заявка на подключение с лендинга «Для бизнеса» |
+| GET | `/business/me` | мой салон и мастера 👑 |
+| GET | `/business/bookings?from=&to=&master_id=&status=` | записи салона 👑 |
+| GET | `/business/stats?from=&to=` | доход, записи, неявки, сохранённые депозиты, по дням, топ услуг 👑 |
+| GET | `/business/clients` | клиенты: визиты, сумма, последний и следующий визит, «давно не был» 👑 |
+| GET / POST / PATCH | `/business/services[/{id}]` | услуги салона 👑 |
+| PUT | `/business/masters/{id}/schedule` | расписание мастера (сразу меняет окна на сайте) 👑 |
+| GET / PUT | `/business/prepay-policy` | правило предоплаты 👑 |
+| GET / PUT | `/business/photos` | фото салона, до 4 (заменяют иллюстрации) 👑 |
+| POST | `/business/hot-slots` | горящее окно со скидкой 👑 |
+| POST | `/business/reminders` | напомнить клиентам (очередь; только клиентам салона) 👑 |
+
+🔑 — нужен вход, 👑 — владелец салона.
 
 ## Правила записи
 
@@ -78,10 +117,14 @@ npm run seed:export        # из корня репозитория → backend/
 python -m app.seed --reset
 ```
 
+## Обновление со старой версии
+
+Новые таблицы и колонки добавляются при старте автоматически (`app/seed.py: add_missing_columns`).
+Для продакшена вместо этого стоит подключить миграции Alembic.
+
 ## Пока не сделано
 
-- Кабинет салона: статистика, клиенты, редактирование услуг и расписания, фото, горящие окна.
-- Вход по номеру телефона с кодом из SMS. До него `GET /bookings?phone=` и `PATCH status` доступны без входа —
-  в продакшене так оставлять нельзя.
 - Подключение сайта к API вместо моков, Docker.
+- Отправка SMS (`app/sms.py`) и напоминаний WhatsApp — сейчас код входа в ответе, напоминания в очереди.
+- Кабинет частного мастера (роль для мастера без салона).
 - Настоящие Kaspi / карта, SMS, WhatsApp — нужны договоры с провайдерами.

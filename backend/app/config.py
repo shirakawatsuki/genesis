@@ -9,3 +9,10 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5
 
 # загружать демо-данные при первом запуске, если база пустая
 SEED_ON_START = os.getenv("SEED_ON_START", "1") == "1"
+
+# Без SMS-провайдера код входа возвращается в ответе (demo_code) — только для демо и разработки.
+# В продакшене: DEMO_AUTH=0 и подключённый провайдер в app/sms.py.
+DEMO_AUTH = os.getenv("DEMO_AUTH", "1") == "1"
+
+# владелец демо-салона «Сая Beauty Room» — вход в кабинет по этому номеру
+DEMO_OWNER_PHONE = os.getenv("DEMO_OWNER_PHONE", "+77010000002")
