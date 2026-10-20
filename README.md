@@ -42,7 +42,9 @@ uvicorn app.main:app --reload
 npm run dev:api
 ```
 
-Или всё сразу в Docker — PostgreSQL, API и собранный сайт за nginx:
+Проще всего — двойной клик по `start.bat` (Windows) или `start.command` (Mac): файл проверит Docker Desktop, запустит всё и откроет сайт.
+
+Или всё сразу в Docker вручную — PostgreSQL, API и собранный сайт за nginx:
 
 ```bash
 docker compose up --build      # сайт http://localhost:8080, API http://localhost:8000/docs
