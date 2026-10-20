@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from . import config
 from .database import Base, engine
-from .routers import catalog, slots
+from .routers import bookings, catalog, slots
 from .seed import ensure_seeded
 
 
@@ -48,3 +48,4 @@ def health():
 
 app.include_router(catalog.router)
 app.include_router(slots.router)
+app.include_router(bookings.router)
