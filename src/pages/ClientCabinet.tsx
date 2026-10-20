@@ -5,6 +5,9 @@ import { Link } from 'react-router-dom';
 import { api, FREE_CANCEL_HOURS, FREE_RESCHEDULES, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
+import { useAuth } from '@/hooks/useAuth';
+import { PhoneLogin } from '@/components/auth/PhoneLogin';
+import { displayPhone } from '@/lib/phone';
 import { Page } from '@/components/layout/Page';
 import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, useToast, type BadgeTone } from '@/components/ui';
 import { MasterCard } from '@/components/cards/MasterCard';
@@ -26,8 +29,10 @@ export default function ClientCabinet() {
   const toast = useToast();
   const cp = useCityPath();
   const [tab, setTab] = useState<Tab>('upcoming');
-  const res = useAsync(() => api.bookings.listMine(), []);
-  const favs = useAsync(() => api.favorites.list(), [tab]);
+  const user = useAuth();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const res = useAsync(() => api.bookings.listMine(), [user?.id]);
+  const favs = useAsync(() => api.favorites.list(), [tab, user?.id]);
   const [cancelling, setCancelling] = useState<BookingExpanded | null>(null);
   const [moving, setMoving] = useState<BookingExpanded | null>(null);
   const [paying, setPaying] = useState<BookingExpanded | null>(null);
@@ -98,8 +103,26 @@ export default function ClientCabinet() {
       <div className="wrap">
         <div className={s.top}>
           <h1>{t('me.title')}</h1>
-          <p>{t('me.subtitle', { name: api.bookings.demoClient().name })}</p>
+          {!api.auth.required && <p>{t('me.subtitle', { name: api.bookings.demoClient().name })}</p>}
+          {api.auth.required && user && (
+            <p className={s.authRow}>
+              {t('auth.loggedAs', { phone: displayPhone(user.phone) })}
+              <Button variant="link" onClick={() => api.auth.logout()}>{t('auth.logout')}</Button>
+            </p>
+          )}
         </div>
+        {api.auth.required && !user && (
+          <div className={s.authBox}>
+            {loginOpen ? (
+              <PhoneLogin title={t('auth.meTitle')} text={t('auth.meText')} onDone={() => setLoginOpen(false)} />
+            ) : (
+              <p className={s.authRow}>
+                {t('auth.meText')}
+                <Button variant="outline" size="sm" onClick={() => setLoginOpen(true)}>{t('auth.meShow')}</Button>
+              </p>
+            )}
+          </div>
+        )}
         <div className={s.tabs}>
           <Tabs
             aria-label={t('me.title')}

@@ -43,6 +43,19 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   'Цена — целое число тенге больше нуля': { kk: 'Баға — нөлден үлкен бүтін теңге', en: 'Price must be a whole number of tenge above zero' },
   'Длительность — от 15 минут, шаг 15 минут': { kk: 'Ұзақтығы — 15 минуттан, қадамы 15 минут', en: 'Duration: at least 15 minutes, in 15-minute steps' },
   'Назначьте хотя бы одного мастера': { kk: 'Кемінде бір шеберді тағайындаңыз', en: 'Assign at least one specialist' },
+  "Войдите по номеру телефона": { kk: "Телефон нөмірі арқылы кіріңіз", en: "Please sign in with your phone number" },
+  "Сессия истекла. Войдите заново.": { kk: "Сессия аяқталды. Қайта кіріңіз.", en: "Your session has expired. Please sign in again." },
+  "Кабинет доступен только владельцу салона": { kk: "Кабинет тек салон иесіне қолжетімді", en: "The dashboard is available to the salon owner only" },
+  "Нет доступа к этой записи. Войдите по номеру, на который она сделана.": { kk: "Бұл жазылуға рұқсат жоқ. Жазылу жасалған нөмірмен кіріңіз.", en: "No access to this booking. Sign in with the number it was made for." },
+  "Отметить визит может только салон": { kk: "Келуді тек салон белгілей алады", en: "Only the salon can mark a visit" },
+  "Код уже отправлен. Повторно — через 30 секунд.": { kk: "Код жіберілді. Қайта — 30 секундтан кейін.", en: "A code has already been sent. Try again in 30 seconds." },
+  "Код истёк. Запросите новый.": { kk: "Кодтың мерзімі өтті. Жаңасын сұраңыз.", en: "The code has expired. Please request a new one." },
+  "Слишком много попыток. Запросите новый код.": { kk: "Тым көп әрекет. Жаңа код сұраңыз.", en: "Too many attempts. Please request a new code." },
+  "Неверный код": { kk: "Код қате", en: "Wrong code" },
+  "Фото слишком большое — до 1 МБ": { kk: "Фото тым үлкен — 1 МБ-қа дейін", en: "The photo is too large — up to 1 MB" },
+  "Окно уже в прошлом": { kk: "Бұл уақыт өтіп кетті", en: "This slot is already in the past" },
+  "Нет клиентов салона с такими номерами": { kk: "Мұндай нөмірлі салон клиенттері жоқ", en: "No salon clients with these numbers" },
+  "Мастер не из этого салона": { kk: "Шебер бұл салоннан емес", en: "This specialist is not from this salon" },
 };
 
 /** Перевод текста ошибки на текущий язык (если перевода нет — исходный текст) */

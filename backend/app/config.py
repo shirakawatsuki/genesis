@@ -4,8 +4,9 @@ import os
 # SQLite по умолчанию; для PostgreSQL: postgresql+psycopg://user:pass@host/genesis
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./genesis.db")
 
-# адреса фронтенда, которым разрешены запросы (CORS), через запятую
-CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+# адреса фронтенда, которым разрешены запросы (CORS), через запятую; плюс любой порт localhost для разработки
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", r"http://(localhost|127\.0\.0\.1)(:\d+)?")
 
 # загружать демо-данные при первом запуске, если база пустая
 SEED_ON_START = os.getenv("SEED_ON_START", "1") == "1"

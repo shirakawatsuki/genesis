@@ -1,13 +1,14 @@
 /**
  * Базовые утилиты api-слоя.
- * Сейчас все функции работают на моках с искусственной задержкой.
- * При подключении FastAPI достаточно заменить реализации в src/api/*.ts на вызовы http().
+ * VITE_USE_MOCKS=false + VITE_API_URL — данные с Python-бэкенда (backend/, реализации в src/api/remote/),
+ * иначе — моки с искусственной задержкой (артефакт и демо-файл работают без сервера).
  */
 import type { ApiError } from '@/types';
 import { apiMessage } from './messages';
 import { currentLang } from '@/lib/locale';
+import { storage } from '@/lib/storage';
 
-export const API_URL: string = import.meta.env?.VITE_API_URL ?? 'http://localhost:8000/api/v1';
+export const API_URL: string = import.meta.env?.VITE_API_URL ?? 'http://localhost:8000';
 export const USE_MOCKS: boolean = (import.meta.env?.VITE_USE_MOCKS ?? 'true') !== 'false';
 
 /** Ошибка в формате FastAPI: { detail: string } + HTTP-статус */
@@ -39,16 +40,28 @@ export function fail(status: number, detail: string): Promise<never> {
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
-/** Будущий HTTP-клиент к бэкенду. Пока не используется (USE_MOCKS = true). */
-export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, opts: { query?: Query; body?: unknown } = {}): Promise<T> {
+/** Токен входа (POST /auth/verify) — уходит в заголовке Authorization */
+const TOKEN_KEY = 'auth_token';
+export const authToken = {
+  get: (): string | null => storage.get<string>(TOKEN_KEY) ?? null,
+  set: (t: string | null) => (t ? storage.set(TOKEN_KEY, t) : storage.remove(TOKEN_KEY)),
+};
+
+/** HTTP-клиент к бэкенду. Ошибки — HttpError с detail на языке интерфейса. */
+export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, opts: { query?: Query; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const url = new URL(API_URL.replace(/\/$/, '') + path);
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
   let res: Response;
   try {
     res = await fetch(url, {
       method,
-      headers: { 'Accept-Language': currentLang(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      headers: {
+        'Accept-Language': currentLang(),
+        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(authToken.get() ? { Authorization: `Bearer ${authToken.get()}` } : {}),
+        ...opts.headers,
+      },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
     throw new HttpError(0, apiMessage('Нет соединения с сервером'));
@@ -62,7 +75,9 @@ export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE
     } catch {
       /* not json */
     }
-    throw new HttpError(res.status, detail);
+    // сессия истекла — забываем токен, экран попросит войти заново
+    if (res.status === 401) authToken.set(null);
+    throw new HttpError(res.status, apiMessage(detail));
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }

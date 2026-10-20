@@ -1,7 +1,9 @@
 /**
  * Единая точка доступа к данным. Компоненты импортируют только `api` отсюда.
  * Каждая функция возвращает Promise и при ошибке отклоняется объектом { detail: string } (как FastAPI).
- * Чтобы подключить Python-бэкенд — замените тела функций в этих модулях на http('GET', '/salons', …) из ./client.
+ *
+ * VITE_USE_MOCKS=false — данные с Python-бэкенда (backend/, реализации в ./remote), иначе — моки.
+ * Поиск по фото и ИИ-помощник пока считают на моках в браузере в обоих режимах (данные те же — из одного сида).
  */
 import { salons } from './salons';
 import { masters } from './masters';
@@ -15,10 +17,20 @@ import { business } from './business';
 import { meta } from './meta';
 import { photoSearch } from './photoSearch';
 import { agent } from './agent';
+import { USE_MOCKS } from './client';
+import * as remote from './remote/catalog';
+import { bookings as remoteBookings } from './remote/bookings';
+import { favorites as remoteFavorites } from './remote/favorites';
+import { business as remoteBusiness } from './remote/business';
+import { auth } from './remote/auth';
 
-export const api = { salons, masters, services, reviews, slots, search, bookings, favorites, business, meta, photoSearch, agent };
+const mocks = { salons, masters, services, reviews, slots, search, bookings, favorites, business };
+const server: typeof mocks = { ...remote, bookings: remoteBookings, favorites: remoteFavorites, business: remoteBusiness };
+
+export const api = { ...(USE_MOCKS ? mocks : server), meta, photoSearch, agent, auth };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
+export type { AuthUser } from './remote/auth';
 export { FREE_CANCEL_HOURS, FREE_RESCHEDULES, servicePriceTotal } from './bookings';
 export { DEMO_SALON_ID } from './business';
 export type { SalonDetails } from './salons';

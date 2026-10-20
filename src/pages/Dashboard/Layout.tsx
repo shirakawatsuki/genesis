@@ -3,6 +3,8 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { api } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
+import { useAuth } from '@/hooks/useAuth';
+import { PhoneLogin } from '@/components/auth/PhoneLogin';
 import { useViewMode } from '@/hooks/useViewMode';
 import { Page } from '@/components/layout/Page';
 import { Button, ErrorState, Icon, Modal, Skeleton, useToast, type IconName } from '@/components/ui';
@@ -20,6 +22,29 @@ const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: 
 ];
 
 export default function DashboardLayout() {
+  const user = useAuth();
+  // с бэкендом кабинет открывается только владельцу салона (вход по номеру)
+  if (api.auth.required && user?.role !== 'owner') return <OwnerLogin wrongRole={!!user} />;
+  return <Dashboard />;
+}
+
+function OwnerLogin({ wrongRole }: { wrongRole: boolean }) {
+  const { t } = useT();
+  return (
+    <Page sand>
+      <div className="wrap" style={{ paddingBlock: 32 }}>
+        <PhoneLogin
+          title={t('auth.dashTitle')}
+          text={wrongRole ? t('auth.notOwner') : t('auth.dashText')}
+          defaultPhone="+77010000002"
+          onDone={() => undefined}
+        />
+      </div>
+    </Page>
+  );
+}
+
+function Dashboard() {
   const { t } = useT();
   const toast = useToast();
   const { mode, setMode } = useViewMode();
@@ -55,17 +80,22 @@ export default function DashboardLayout() {
       <div className="wrap">
         <div className={s.head}>
           <h1>{t('dash.title')}{me.data ? ` · ${me.data.salon.name}` : ''}</h1>
-          {me.data && <p className={s.demoNote}><Icon name="info" size={16} /> {t('dash.demo', { name: me.data.salon.name })}</p>}
+          {me.data && <p className={s.demoNote}><Icon name="info" size={16} /> {t(api.auth.required ? 'dash.server' : 'dash.demo', { name: me.data.salon.name })}</p>}
           <nav className={s.mobileNav} aria-label={t('dash.sections')}>{links}</nav>
           <div className={s.mobileReset}>
-            <Button variant="link" onClick={() => setResetOpen(true)}>{t('dash.reset')}</Button>
+            {/* с бэкендом данные живут на сервере — сбрасывать нечего, вместо этого выход */}
+            {api.auth.required ? <Button variant="link" onClick={() => api.auth.logout()}>{t('auth.logout')}</Button> : <Button variant="link" onClick={() => setResetOpen(true)}>{t('dash.reset')}</Button>}
           </div>
         </div>
         <div className={s.shell}>
           <nav className={s.side} aria-label={t('dash.sections')}>
             {links}
             <div className={s.sideFoot}>
-              <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)} leading={<Icon name="refresh" size={16} />}>{t('dash.reset')}</Button>
+              {api.auth.required ? (
+                <Button variant="ghost" size="sm" onClick={() => api.auth.logout()} leading={<Icon name="user" size={16} />}>{t('auth.logout')}</Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)} leading={<Icon name="refresh" size={16} />}>{t('dash.reset')}</Button>
+              )}
             </div>
           </nav>
           <div>

@@ -30,7 +30,7 @@ app = FastAPI(
     "Время — Алматы (+05:00), цены — целые тенге. Ошибки — {\"detail\": \"текст\"}.",
     lifespan=lifespan,
 )
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_origin_regex=config.CORS_ORIGIN_REGEX or None, allow_methods=["*"], allow_headers=["*"])
 
 
 @app.exception_handler(RequestValidationError)
