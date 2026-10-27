@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..timeutil import now_local
 from .prompt import MASTER_RULES, RULES, context_block
-from .tools import EXECUTORS, TOOLS
+from .tools import EXECUTORS, Ctx, tools_for
 
 log = logging.getLogger("genesis.agent")
 
@@ -52,7 +52,7 @@ def _system(role: str, ctx: str) -> list[dict]:
     return [{"type": "text", "text": rules, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": ctx}]
 
 
-def run(session: Session, *, history: list[dict], role: str, city: str, lang: str, user_phone: str | None, llm=None) -> AgentReply:
+def run(session: Session, *, history: list[dict], role: str, city: str, lang: str, user_phone: str | None, ctx: Ctx | None = None, llm=None) -> AgentReply:
     """history — [{role: user|assistant, content: str}], последняя реплика — пользователя."""
     if llm is None:
         if not config.AGENT_ENABLED:
@@ -62,6 +62,8 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
     system = _system(role, context_block(today=now.date().isoformat(), now_time=now.strftime("%H:%M"), city=city, role=role, lang=lang, user_phone=user_phone))
     messages: list[dict] = [{"role": m["role"], "content": m["content"]} for m in history[-MAX_HISTORY:]]
     reply = AgentReply(text="")
+    ctx = ctx or Ctx(user_phone=user_phone)
+    tools = tools_for(role, ctx)
 
     for _ in range(MAX_STEPS):
         try:
@@ -69,7 +71,7 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
                 model=config.AGENT_MODEL,
                 max_tokens=16000,
                 system=system,
-                tools=TOOLS,
+                tools=tools,
                 messages=messages,
                 # быстрые ответы в чате; глубина рассуждения настраивается
                 output_config={"effort": config.AGENT_EFFORT},
@@ -102,14 +104,14 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
         for tu in tool_uses:
             reply.tools_used.append(tu.name)
             try:
-                out = EXECUTORS[tu.name](session, dict(tu.input))
+                out = EXECUTORS[tu.name](session, dict(tu.input), ctx) if tu.name in EXECUTORS else {"error": "unknown_tool"}
                 is_error = "error" in out
             except Exception as e:  # noqa: BLE001 — ошибка инструмента уходит модели, а не пользователю
                 log.exception("tool %s failed", tu.name)
                 out, is_error = {"error": "tool_failed", "detail": str(e)[:200]}, True
             if tu.name == "find_slots" and not is_error:
                 reply.options = out["options"]
-            if tu.name == "propose_booking" and not is_error:
+            if not is_error and out.get("proposal"):
                 reply.proposal = out["proposal"]
             results.append({"type": "tool_result", "tool_use_id": tu.id, "content": json.dumps(out, ensure_ascii=False), "is_error": is_error})
         # все результаты — одним сообщением

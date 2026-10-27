@@ -1,16 +1,29 @@
 """
-Инструменты помощника: читают реальные данные (каталог, свободные окна) и ничего не меняют.
-Записать, перенести или отменить помощник не может — только предложить (propose_booking),
-подтверждает клиент кнопкой на сайте через обычный POST /bookings.
+Инструменты помощника: читают реальные данные (каталог, окна, записи, статистику) и ничего не меняют.
+Записать, перенести, отменить, выставить горящее окно или напомнить клиентам помощник не может —
+только подготовить предложение (proposal); подтверждает человек кнопкой на сайте, и сайт вызывает
+обычный API (POST /bookings, PATCH /bookings/{id}, POST /business/hot-slots …) с его правами.
 """
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
+from sqlalchemy import select
+
 from .. import models
+from ..auth import Workspace
 from ..catalog import Busy, Catalog, compute_slots
-from ..prepay import price_total
-from ..timeutil import hhmm_to_min, minutes_of, now_local, parse_iso, weekday
+from ..prepay import FREE_CANCEL_HOURS, FREE_RESCHEDULES, price_total
+from ..timeutil import hhmm_to_min, minutes_of, now_local, parse_iso, to_iso, weekday
+
+
+@dataclass(frozen=True)
+class Ctx:
+    """Кто пишет: телефон вошедшего клиента и кабинет (салон / частный мастер), если есть."""
+
+    user_phone: str | None = None
+    workspace: Workspace | None = None
 
 CATEGORIES = ["hair", "nails", "brows", "makeup", "face", "epilation", "barber", "tattoo", "piercing"]
 DISTRICTS = ["almaly", "bostandyk", "medeu", "auezov", "zhetysu", "turksib", "nauryzbay", "alatau", "astana_almaty", "baikonyr", "esil", "saryarka", "nura"]
@@ -103,7 +116,7 @@ def _matches(svc: models.Service, query: str) -> bool:
     return all(w[: max(4, len(w) - 2)] in hay for w in words)
 
 
-def find_slots(session: Session, args: dict) -> dict:
+def find_slots(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
     cat = Catalog(session)
     city = args.get("city", "almaty")
     start = date.fromisoformat(args["date_from"]) if args.get("date_from") else now_local().date()
@@ -154,7 +167,7 @@ def find_slots(session: Session, args: dict) -> dict:
     return {"options": options, "searched": {"from": start.isoformat(), "days": days, "services_matched": len(services)}}
 
 
-def salon_info(session: Session, args: dict) -> dict:
+def salon_info(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
     cat = Catalog(session)
     q = args["name_or_id"].strip().lower()
     salon = next((s for s in cat.salons.values() if s.id == q or s.name.lower() == q or q in s.name.lower()), None)
@@ -181,7 +194,7 @@ def salon_info(session: Session, args: dict) -> dict:
     }
 
 
-def propose_booking(session: Session, args: dict) -> dict:
+def propose_booking(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
     cat = Catalog(session)
     svc = cat.services.get(args["service_id"])
     m = cat.masters.get(args["master_id"])
@@ -195,7 +208,249 @@ def propose_booking(session: Session, args: dict) -> dict:
     slot = next((s for s in day["slots"] if parse_iso(s["starts_at"]) == starts), None)
     if not slot:
         return {"error": "slot_taken", "hint": "this time is no longer free; call find_slots for the nearest alternative"}
-    return {"proposal": _option(cat, svc, m, slot["starts_at"]), "needs_user_confirmation": True}
+    return {"proposal": {"kind": "booking", **_option(cat, svc, m, slot["starts_at"])}, "needs_user_confirmation": True}
 
 
-EXECUTORS = {"find_slots": find_slots, "salon_info": salon_info, "propose_booking": propose_booking}
+# ---------------------------------------------------------------- записи вошедшего клиента
+
+CLIENT_TOOLS = [
+    {
+        "name": "my_bookings",
+        "description": "Upcoming active bookings of the signed-in client: booking_id, service, specialist, salon, time, prepayment status, how many free reschedules are left and hours until the visit.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "reschedule_options",
+        "description": "Free times with the same specialist and service for moving one of the client's bookings (one free reschedule per booking).",
+        "input_schema": {
+            "type": "object",
+            "properties": {"booking_id": {"type": "string"}, "date_from": {"type": "string", "description": "YYYY-MM-DD"}, "days": {"type": "integer", "minimum": 1, "maximum": 14}},
+            "required": ["booking_id"],
+        },
+    },
+    {
+        "name": "propose_reschedule",
+        "description": "Check a new time from reschedule_options and prepare the move for the client's confirmation. Does NOT move anything by itself.",
+        "input_schema": {"type": "object", "properties": {"booking_id": {"type": "string"}, "starts_at": {"type": "string"}}, "required": ["booking_id", "starts_at"]},
+    },
+    {
+        "name": "propose_cancel",
+        "description": f"Prepare cancelling one of the client's bookings and tell whether the prepayment is refunded (more than {FREE_CANCEL_HOURS} h before the visit) or kept. Does NOT cancel by itself.",
+        "input_schema": {"type": "object", "properties": {"booking_id": {"type": "string"}}, "required": ["booking_id"]},
+    },
+]
+
+
+def _my_booking(session: Session, ctx: Ctx | None, booking_id: str) -> models.Booking | dict:
+    if not ctx or not ctx.user_phone:
+        return {"error": "not_signed_in", "hint": "ask the user to sign in with their phone on the My bookings page"}
+    b = session.get(models.Booking, booking_id)
+    if not b or b.phone != ctx.user_phone:
+        return {"error": "not_found", "hint": "call my_bookings and use its booking_id"}
+    if b.status != "confirmed" or b.starts_at < now_local():
+        return {"error": "not_active", "hint": "only upcoming active bookings can be changed"}
+    return b
+
+
+def _booking_brief(cat: Catalog, b: models.Booking) -> dict:
+    svc, m = cat.services[b.service_id], cat.masters[b.master_id]
+    salon = cat.salons.get(b.salon_id) if b.salon_id else None
+    return {
+        "booking_id": b.id, "service": svc.name, "service_id": svc.id, "master": m.name, "master_id": m.id,
+        "salon": salon.name if salon else None, "starts_at": to_iso(b.starts_at), "price": b.price,
+        "payment_status": b.payment_status, "prepaid_amount": b.prepaid_amount,
+        "free_reschedules_left": max(0, FREE_RESCHEDULES - b.reschedule_count),
+        "hours_until_visit": round((b.starts_at - now_local()).total_seconds() / 3600, 1),
+    }
+
+
+def my_bookings(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    if not ctx or not ctx.user_phone:
+        return {"error": "not_signed_in", "hint": "ask the user to sign in with their phone on the My bookings page"}
+    cat = Catalog(session)
+    rows = session.scalars(
+        select(models.Booking).where(models.Booking.phone == ctx.user_phone, models.Booking.status == "confirmed", models.Booking.starts_at >= now_local()).order_by(models.Booking.starts_at)
+    ).all()
+    return {"bookings": [_booking_brief(cat, b) for b in rows]}
+
+
+def reschedule_options(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    b = _my_booking(session, ctx, args["booking_id"])
+    if isinstance(b, dict):
+        return b
+    if b.reschedule_count >= FREE_RESCHEDULES:
+        return {"error": "free_reschedule_used", "hint": "the free reschedule is used; the client can cancel or contact the salon"}
+    cat = Catalog(session)
+    svc = cat.services[b.service_id]
+    start = max(date.fromisoformat(args["date_from"]) if args.get("date_from") else now_local().date(), now_local().date())
+    days = min(int(args.get("days") or 7), MAX_DAYS)
+    busy = Busy(session, [b.master_id], start, days)
+    out: list[str] = []
+    for i in range(days):
+        for sl in compute_slots(cat, busy, svc, b.master_id, start + timedelta(days=i), exclude=b.id)["slots"]:
+            # варианты через полтора часа, чтобы они отличались
+            if out and (parse_iso(sl["starts_at"]) - parse_iso(out[-1])).total_seconds() < 90 * 60:
+                continue
+            out.append(sl["starts_at"])
+            if len(out) >= 5:
+                return {"booking": _booking_brief(cat, b), "free_times": out}
+    return {"booking": _booking_brief(cat, b), "free_times": out}
+
+
+def propose_reschedule(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    b = _my_booking(session, ctx, args["booking_id"])
+    if isinstance(b, dict):
+        return b
+    if b.reschedule_count >= FREE_RESCHEDULES:
+        return {"error": "free_reschedule_used"}
+    cat = Catalog(session)
+    try:
+        starts = parse_iso(args["starts_at"])
+    except ValueError:
+        return {"error": "invalid_time"}
+    day = compute_slots(cat, Busy(session, [b.master_id], starts.date(), 1), cat.services[b.service_id], b.master_id, starts.date(), exclude=b.id)
+    if not any(parse_iso(x["starts_at"]) == starts for x in day["slots"]):
+        return {"error": "slot_taken", "hint": "call reschedule_options again"}
+    return {"proposal": {"kind": "reschedule", **_booking_brief(cat, b), "new_starts_at": to_iso(starts)}, "needs_user_confirmation": True}
+
+
+def propose_cancel(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    b = _my_booking(session, ctx, args["booking_id"])
+    if isinstance(b, dict):
+        return b
+    cat = Catalog(session)
+    paid = b.payment_status == "paid"
+    refunded = not paid or (b.starts_at - now_local()).total_seconds() / 3600 >= FREE_CANCEL_HOURS
+    return {"proposal": {"kind": "cancel", **_booking_brief(cat, b), "deposit_refunded": refunded}, "needs_user_confirmation": True}
+
+
+# ---------------------------------------------------------------- кабинет салона / частного мастера
+
+MASTER_TOOLS = [
+    {
+        "name": "business_summary",
+        "description": "Revenue, bookings, completed visits, no-shows, average check, deposits kept on no-shows, most popular services and the busiest / quietest day for the last N days (1 = today).",
+        "input_schema": {"type": "object", "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 90}}, "required": ["days"]},
+    },
+    {
+        "name": "empty_windows",
+        "description": "Free gaps in the schedule of the dashboard's specialists on a date (YYYY-MM-DD; default today), with the service used to measure them.",
+        "input_schema": {"type": "object", "properties": {"date": {"type": "string"}}},
+    },
+    {
+        "name": "propose_hot_slot",
+        "description": "Prepare a discounted 'hot slot' for a free window from empty_windows. Does NOT publish it: the owner confirms with a button.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"master_id": {"type": "string"}, "service_id": {"type": "string"}, "starts_at": {"type": "string"}, "discount_pct": {"type": "integer", "minimum": 5, "maximum": 50}},
+            "required": ["master_id", "service_id", "starts_at"],
+        },
+    },
+    {
+        "name": "lapsed_clients",
+        "description": "Clients who have not visited for more than 45 days and have no upcoming booking — to suggest a reminder. The owner confirms sending with a button.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
+]
+
+
+def _ws(ctx: Ctx | None) -> Workspace | dict:
+    if not ctx or not ctx.workspace:
+        return {"error": "no_dashboard", "hint": "available only in the salon or specialist dashboard"}
+    return ctx.workspace
+
+
+def _ws_masters(cat: Catalog, ws: Workspace) -> list[models.Master]:
+    return cat.salon_masters(ws.salon_id) if ws.kind == "salon" else [cat.masters[ws.master_id]]
+
+
+def business_summary(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    from ..routers import business  # здесь — чтобы не было цикла импортов
+
+    ws = _ws(ctx)
+    if isinstance(ws, dict):
+        return ws
+    days = max(1, min(int(args.get("days") or 7), 90))
+    to = now_local().date()
+    st = business.stats(ws, session, (to - timedelta(days=days - 1)).isoformat(), to.isoformat())
+    by_day = [d for d in st["by_day"]]
+    busiest = max(by_day, key=lambda d: d["bookings"]) if by_day else None
+    quietest = min(by_day, key=lambda d: d["bookings"]) if by_day else None
+    top = sorted(st["top_services"], key=lambda t: -t["count"])[:3]
+    return {k: st[k] for k in ("period_from", "period_to", "bookings_total", "bookings_completed", "bookings_cancelled", "bookings_no_show", "revenue", "avg_check", "prepay_saved")} | {
+        "no_show_rate_pct": round(st["no_show_rate"] * 100, 1),
+        "top_services": [{"name": t["name"], "count": t["count"], "revenue": t["revenue"]} for t in top],
+        "busiest_day": busiest, "quietest_day": quietest,
+    }
+
+
+def empty_windows(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    ws = _ws(ctx)
+    if isinstance(ws, dict):
+        return ws
+    cat = Catalog(session)
+    d = date.fromisoformat(args["date"]) if args.get("date") else now_local().date()
+    masters = _ws_masters(cat, ws)
+    busy = Busy(session, [m.id for m in masters], d, 1)
+    out = []
+    for m in masters:
+        own = [cat.services[sid] for sid in cat.master_services.get(m.id, [])]
+        if not own:
+            continue
+        svc = max(own, key=lambda s: s.price)
+        starts: list[str] = []
+        for sl in compute_slots(cat, busy, svc, m.id, d)["slots"]:
+            # начала свободных промежутков, а не каждые 30 минут
+            if not starts or (parse_iso(sl["starts_at"]) - parse_iso(starts[-1])).total_seconds() >= 120 * 60:
+                starts.append(sl["starts_at"])
+        if starts:
+            out.append({"master_id": m.id, "master": m.name, "service_id": svc.id, "service": svc.name, "price": svc.price, "free_starts": starts[:4]})
+    return {"date": d.isoformat(), "windows": out}
+
+
+def propose_hot_slot(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    ws = _ws(ctx)
+    if isinstance(ws, dict):
+        return ws
+    cat = Catalog(session)
+    m, svc = cat.masters.get(args["master_id"]), cat.services.get(args["service_id"])
+    if not m or m not in _ws_masters(cat, ws) or not svc or m.id not in cat.service_masters.get(svc.id, []):
+        return {"error": "invalid_option", "hint": "use master_id and service_id from empty_windows"}
+    try:
+        starts = parse_iso(args["starts_at"])
+    except ValueError:
+        return {"error": "invalid_time"}
+    day = compute_slots(cat, Busy(session, [m.id], starts.date(), 1), svc, m.id, starts.date())
+    if not any(parse_iso(x["starts_at"]) == starts for x in day["slots"]):
+        return {"error": "slot_taken", "hint": "call empty_windows again"}
+    pct = int(args.get("discount_pct") or 15)
+    total = price_total(svc.price, svc.price_unit, svc.duration_min)
+    return {"proposal": {"kind": "hot_slot", "master_id": m.id, "master": m.name, "service_id": svc.id, "service": svc.name, "starts_at": to_iso(starts),
+                         "discount_pct": pct, "price": total, "hot_price": round(total * (100 - pct) / 100 / 100) * 100}, "needs_user_confirmation": True}
+
+
+def lapsed_clients(session: Session, args: dict, ctx: Ctx | None = None) -> dict:
+    from ..routers import business
+
+    ws = _ws(ctx)
+    if isinstance(ws, dict):
+        return ws
+    items = [c for c in business.clients(ws, session)["items"] if c["is_lapsed"]]
+    if not items:
+        return {"lapsed": 0}
+    return {"lapsed": len(items), "examples": [{"name": c["name"], "last_visit_at": c["last_visit_at"]} for c in items[:3]],
+            "proposal": {"kind": "remind", "phones": [c["phone"] for c in items], "count": len(items)}, "needs_user_confirmation": True}
+
+
+EXECUTORS = {
+    "find_slots": find_slots, "salon_info": salon_info, "propose_booking": propose_booking,
+    "my_bookings": my_bookings, "reschedule_options": reschedule_options, "propose_reschedule": propose_reschedule, "propose_cancel": propose_cancel,
+    "business_summary": business_summary, "empty_windows": empty_windows, "propose_hot_slot": propose_hot_slot, "lapsed_clients": lapsed_clients,
+}
+
+
+def tools_for(role: str, ctx: Ctx) -> list[dict]:
+    """Клиенту — каталог и его записи; кабинету — статистика и окна. Набор стабилен для одной роли (кэш)."""
+    if role == "master":
+        return [*MASTER_TOOLS, TOOLS[1]]
+    return [*TOOLS, *CLIENT_TOOLS]

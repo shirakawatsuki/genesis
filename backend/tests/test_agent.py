@@ -116,3 +116,61 @@ def test_chat_endpoint_with_fake_claude(client, monkeypatch):
 def test_master_chat_requires_login(client):
     r = client.post("/agent/chat", json={"messages": [{"role": "user", "content": "Мой доход"}], "role": "master"})
     assert r.status_code == 403
+
+
+# ---------- записи вошедшего клиента и кабинет ----------
+from app.agent.tools import Ctx  # noqa: E402
+from app.auth import Workspace  # noqa: E402
+
+DEMO_PHONE = "+77015550101"  # демо-клиент с записями
+
+
+def test_my_bookings_and_cancel_proposal(client):
+    s = session_of(client)
+    assert tools.my_bookings(s, {}, Ctx())["error"] == "not_signed_in"
+    mine = tools.my_bookings(s, {}, Ctx(user_phone=DEMO_PHONE))["bookings"]
+    assert mine and all(b["starts_at"] >= "2026-10-21" for b in mine)
+    p = tools.propose_cancel(s, {"booking_id": mine[0]["booking_id"]}, Ctx(user_phone=DEMO_PHONE))["proposal"]
+    assert p["kind"] == "cancel" and p["booking_id"] == mine[0]["booking_id"] and isinstance(p["deposit_refunded"], bool)
+    # чужую запись — нельзя
+    assert tools.propose_cancel(s, {"booking_id": mine[0]["booking_id"]}, Ctx(user_phone="+77000000000"))["error"] == "not_found"
+    # ничего не отменено
+    assert tools.my_bookings(s, {}, Ctx(user_phone=DEMO_PHONE))["bookings"] == mine
+
+
+def test_reschedule_options_and_proposal(client):
+    s = session_of(client)
+    ctx = Ctx(user_phone=DEMO_PHONE)
+    b = tools.my_bookings(s, {}, ctx)["bookings"][0]
+    opts = tools.reschedule_options(s, {"booking_id": b["booking_id"]}, ctx)
+    assert opts["free_times"]
+    p = tools.propose_reschedule(s, {"booking_id": b["booking_id"], "starts_at": opts["free_times"][0]}, ctx)["proposal"]
+    assert p["kind"] == "reschedule" and p["new_starts_at"] == opts["free_times"][0]
+
+
+def test_master_tools(client):
+    s = session_of(client)
+    ws = Workspace("salon", salon_id=SAYA)
+    assert tools.business_summary(s, {"days": 7}, Ctx())["error"] == "no_dashboard"
+    st = tools.business_summary(s, {"days": 7}, Ctx(workspace=ws))
+    assert st["bookings_total"] > 0 and st["revenue"] > 0 and len(st["top_services"]) <= 3
+    counts = [t["count"] for t in st["top_services"]]
+    assert counts == sorted(counts, reverse=True)
+    win = tools.empty_windows(s, {"date": "2026-10-23"}, Ctx(workspace=ws))["windows"]
+    assert win
+    w = win[0]
+    hot = tools.propose_hot_slot(s, {"master_id": w["master_id"], "service_id": w["service_id"], "starts_at": w["free_starts"][0]}, Ctx(workspace=ws))["proposal"]
+    assert hot["kind"] == "hot_slot" and hot["hot_price"] < hot["price"]
+    # мастер чужого кабинета — нельзя
+    other = Workspace("private", master_id="b0000000-0000-4000-8000-000000000032")
+    assert tools.propose_hot_slot(s, {"master_id": w["master_id"], "service_id": w["service_id"], "starts_at": w["free_starts"][0]}, Ctx(workspace=other))["error"] == "invalid_option"
+    lap = tools.lapsed_clients(s, {}, Ctx(workspace=ws))
+    assert lap["lapsed"] == 0 or lap["proposal"]["kind"] == "remind"
+
+
+def test_role_tool_sets(client):
+    client_names = {t["name"] for t in tools.tools_for("client", Ctx())}
+    master_names = {t["name"] for t in tools.tools_for("master", Ctx())}
+    assert {"find_slots", "propose_booking", "my_bookings", "propose_cancel"} <= client_names
+    assert "business_summary" in master_names and "propose_booking" not in master_names
+    assert client_names | master_names <= set(tools.EXECUTORS)

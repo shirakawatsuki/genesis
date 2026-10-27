@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..agent.runner import AgentUnavailable, run
-from ..auth import OptionalUser
+from ..agent.tools import Ctx
+from ..auth import OptionalUser, workspace_of
 from ..database import get_session
 from ..errors import fail
 from ..schemas import City, Lang
@@ -29,7 +30,7 @@ class ChatIn(BaseModel):
 class ChatOut(BaseModel):
     text: str
     options: list[dict] = Field(description="найденные свободные окна — сайт показывает их карточками")
-    proposal: dict | None = Field(description="вариант, подготовленный к записи; клиент подтверждает кнопкой (POST /bookings)")
+    proposal: dict | None = Field(description="подготовленное действие (kind: booking | reschedule | cancel | hot_slot | remind); человек подтверждает кнопкой, сайт вызывает обычный API")
     tools_used: list[str]
     refused: bool
 
@@ -41,7 +42,8 @@ def chat(body: ChatIn, session: Annotated[Session, Depends(get_session)], user: 
     if body.role == "master" and not (user and user.role in ("owner", "master")):
         raise fail(403, "Помощник кабинета доступен после входа салона или мастера")
     try:
-        r = run(session, history=[t.model_dump() for t in body.messages], role=body.role, city=body.city, lang=body.lang, user_phone=user.phone if user else None)
+        ctx = Ctx(user_phone=user.phone if user else None, workspace=workspace_of(user) if body.role == "master" else None)
+        r = run(session, history=[t.model_dump() for t in body.messages], role=body.role, city=body.city, lang=body.lang, user_phone=ctx.user_phone, ctx=ctx)
     except AgentUnavailable as e:
         raise fail(503, f"ИИ-помощник на сервере недоступен: {e}")
     return {"text": r.text, "options": r.options, "proposal": r.proposal, "tools_used": r.tools_used, "refused": r.refused}
