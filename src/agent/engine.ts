@@ -11,6 +11,7 @@ import { ru as ruDict } from '@/i18n/ru';
 import { kk as kkDict } from '@/i18n/kk';
 import { en as enDict } from '@/i18n/en';
 import { at, tidy } from './texts';
+import type { ServerOption, ServerReply } from '@/api/remote/agent';
 import { detectLang } from './lang';
 import { parse, type Parsed } from './parse';
 
@@ -32,7 +33,7 @@ export type ChatAction =
   | { t: 'send'; text: string }
   | { t: 'contact'; salonId?: string | null }
   | { t: 'hot'; masterId: string; serviceId: string; startsAt: string }
-  | { t: 'confirmHot'; masterId: string; serviceId: string; startsAt: string }
+  | { t: 'confirmHot'; masterId: string; serviceId: string; startsAt: string; pct?: number }
   | { t: 'remind' }
   | { t: 'confirmRemind'; phones: string[] }
   | { t: 'copy'; text: string };
@@ -521,7 +522,8 @@ export async function respondAction(a: ChatAction, ctx: Ctx): Promise<Reply | nu
       return hotConfirm(lang, a.masterId, a.serviceId, a.startsAt);
     case 'confirmHot': {
       const svc = (await api.business.services()).items.find((s) => s.id === a.serviceId);
-      await api.business.postHotSlot({ master_id: a.masterId, service_id: a.serviceId, starts_at: a.startsAt, discount_pct: 15, price: Math.round(((svc?.price ?? 0) * 0.85) / 100) * 100 });
+      const pct = a.pct ?? 15;
+      await api.business.postHotSlot({ master_id: a.masterId, service_id: a.serviceId, starts_at: a.startsAt, discount_pct: pct, price: Math.round(((svc?.price ?? 0) * (100 - pct)) / 100 / 100) * 100 });
       const d = at(lang, 'hotDone', { when: fmtWhen(a.startsAt, lang) });
       return { draft: d, msg: msg(lang, d) };
     }
@@ -545,3 +547,44 @@ export function factsFor(r: Reply): string {
 }
 
 export { formatNumber };
+
+// ----------------------------------------------------------------------------------- ответ серверного помощника
+
+function serverCard(o: ServerOption, city: City, lang: Lang): ChatCard {
+  const ref: CardRef = { master_id: o.master_id, salon_id: o.salon_id, service_id: o.service_id, starts_at: o.starts_at, city };
+  return {
+    id: `${o.master_id}-${o.starts_at}`,
+    title: N(o.salon ?? o.master, lang),
+    sub: `${loc(o.service, lang)} · ${N(o.master, lang)}`,
+    meta: o.district ? D[lang][`district.${o.district}`] : undefined,
+    price: price(o.price),
+    when: fmtWhen(o.starts_at, lang),
+    rating: o.rating,
+    cover: { theme: o.category as Category, seed: o.salon_id ?? o.master_id },
+    action: { label: at(lang, 'btn.choose'), action: { t: 'pick', ref } },
+  };
+}
+
+/**
+ * Ответ Claude с сервера → сообщение чата. Текст уже написан моделью по правилам (без polish);
+ * карточки — найденные сервером окна, кнопка «Подтвердить» — обычное действие сайта с правами пользователя.
+ * null — ответ пустой или отказ: тогда отвечает сценарий сайта.
+ */
+export function fromServer(r: ServerReply, ctx: Ctx, lang: Lang): Reply | null {
+  if (r.refused || !r.text.trim()) return null;
+  const p = r.proposal;
+  // предложен конкретный вариант — показываем только его, чтобы было ясно, что подтверждается
+  const cards = p?.kind === 'booking' ? [{ ...serverCard(p, ctx.city, lang), action: undefined }] : r.options.map((o) => serverCard(o, ctx.city, lang));
+  const buttons: ChatButton[] = [];
+  const confirm = (action: ChatAction) => buttons.push({ label: at(lang, 'btn.confirm'), action, primary: true });
+  if (p?.kind === 'booking') {
+    confirm({ t: 'confirmBook', ref: { master_id: p.master_id, salon_id: p.salon_id, service_id: p.service_id, starts_at: p.starts_at, city: ctx.city } });
+    buttons.push({ label: at(lang, 'btn.change'), action: { t: 'send', text: loc({ ru: 'Другое время', kk: 'Басқа уақыт', en: 'Another time' }, lang) } });
+  } else if (p?.kind === 'reschedule') confirm({ t: 'confirmResched', bookingId: p.booking_id, startsAt: p.new_starts_at });
+  else if (p?.kind === 'cancel') confirm({ t: 'confirmCancel', bookingId: p.booking_id });
+  else if (p?.kind === 'hot_slot') confirm({ t: 'confirmHot', masterId: p.master_id, serviceId: p.service_id, startsAt: p.starts_at, pct: p.discount_pct });
+  else if (p?.kind === 'remind') confirm({ t: 'confirmRemind', phones: p.phones });
+  const salonIds = [...new Set(r.options.map((o) => o.salon_id).filter((x): x is string => !!x))];
+  const text = tidy(r.text);
+  return { draft: text, msg: msg(lang, text, { cards: cards.length ? cards : undefined, buttons: buttons.length ? buttons : undefined, salonIds, salonId: r.options[0]?.salon_id ?? null }) };
+}

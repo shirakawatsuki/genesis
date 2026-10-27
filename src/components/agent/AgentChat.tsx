@@ -7,7 +7,8 @@ import { Icon, PhotoBox, useToast } from '@/components/ui';
 import { compressImage } from '@/lib/image';
 import { storage } from '@/lib/storage';
 import { cx } from '@/lib/cx';
-import { factsFor, MASTER_QUICK, respondAction, respondText, type ChatAction, type ChatButton, type ChatMsg, type Reply, type Role } from '@/agent/engine';
+import { factsFor, fromServer, MASTER_QUICK, respondAction, respondText, type ChatAction, type ChatButton, type ChatMsg, type Reply, type Role } from '@/agent/engine';
+import { serverChat } from '@/api/remote/agent';
 import { polish } from '@/agent/llm';
 import { at } from '@/agent/texts';
 import type { Lang } from '@/types';
@@ -81,9 +82,10 @@ export function AgentChat({ role, variant, onClose }: Props) {
     [role, city, messages, pageSalonId],
   );
 
-  const deliver = async (reply: Reply | null, userText: string, history: ChatMsg[]) => {
+  const deliver = async (reply: Reply | null, userText: string, history: ChatMsg[], fromClaude = false) => {
     if (!reply) return;
-    const textOut = await polish({ draft: reply.draft, facts: factsFor(reply), userText, lang: reply.msg.lang, role, history });
+    // ответ серверного Claude уже написан по правилам — второй раз не переписываем
+    const textOut = fromClaude ? reply.msg.text : await polish({ draft: reply.draft, facts: factsFor(reply), userText, lang: reply.msg.lang, role, history });
     setMessages((m) => [...m, { ...reply.msg, text: textOut }]);
     if (reply.navigate) {
       navigate(reply.navigate);
@@ -101,6 +103,13 @@ export function AgentChat({ role, variant, onClose }: Props) {
     setText('');
     setTyping(true);
     try {
+      // с бэкендом сначала — помощник на сервере (Claude на реальных данных); фото и недоступный сервер — сценарии сайта
+      if (!image) {
+        const turns = history.filter((m) => m.text).slice(-20).map((m) => ({ role: m.from === 'user' ? ('user' as const) : ('assistant' as const), content: m.text }));
+        const server = await serverChat({ messages: turns, role, city, lang });
+        const reply = server && fromServer(server, ctx(lang), lang);
+        if (reply) return await deliver(reply, value, history, true);
+      }
       await deliver(await respondText(value, ctx(lang), image), value, history);
     } catch {
       setMessages((m) => [...m, { id: String(Date.now()), from: 'agent', text: at(lang, 'unknown'), lang }]);
