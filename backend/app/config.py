@@ -17,3 +17,9 @@ DEMO_AUTH = os.getenv("DEMO_AUTH", "1") == "1"
 
 # владелец демо-салона «Сая Beauty Room» — вход в кабинет по этому номеру
 DEMO_OWNER_PHONE = os.getenv("DEMO_OWNER_PHONE", "+77010000002")
+
+# ИИ-помощник на сервере (Claude). Без ключа POST /agent/chat отвечает 503 и сайт работает на своих сценариях.
+AGENT_ENABLED = bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
+AGENT_MODEL = os.getenv("AGENT_MODEL", "claude-opus-5-5")
+# low — быстрые ответы в чате; medium / high — глубже, но дольше и дороже
+AGENT_EFFORT = os.getenv("AGENT_EFFORT", "low")
