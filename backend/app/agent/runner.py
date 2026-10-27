@@ -34,6 +34,8 @@ class AgentReply:
     proposal: dict | None = None
     tools_used: list[str] = field(default_factory=list)
     refused: bool = False
+    # что вызывал и что получил — для проверочных диалогов (app/agent/eval.py) и отладки
+    trace: list[dict] = field(default_factory=list)
 
 
 _client: anthropic.Anthropic | None = None
@@ -111,6 +113,7 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
                 out, is_error = {"error": "tool_failed", "detail": str(e)[:200]}, True
             if tu.name == "find_slots" and not is_error:
                 reply.options = out["options"]
+            reply.trace.append({"tool": tu.name, "input": dict(tu.input), "output": out})
             if not is_error and out.get("proposal"):
                 reply.proposal = out["proposal"]
             results.append({"type": "tool_result", "tool_use_id": tu.id, "content": json.dumps(out, ensure_ascii=False), "is_error": is_error})
