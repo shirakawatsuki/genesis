@@ -524,7 +524,7 @@ export async function respondAction(a: ChatAction, ctx: Ctx): Promise<Reply | nu
       const svc = (await api.business.services()).items.find((s) => s.id === a.serviceId);
       const pct = a.pct ?? 15;
       await api.business.postHotSlot({ master_id: a.masterId, service_id: a.serviceId, starts_at: a.startsAt, discount_pct: pct, price: Math.round(((svc?.price ?? 0) * (100 - pct)) / 100 / 100) * 100 });
-      const d = at(lang, 'hotDone', { when: fmtWhen(a.startsAt, lang) });
+      const d = at(lang, 'hotDone', { when: fmtWhen(a.startsAt, lang), pct });
       return { draft: d, msg: msg(lang, d) };
     }
     case 'remind':

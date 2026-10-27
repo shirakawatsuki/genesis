@@ -57,7 +57,8 @@ function brief(b: Awaited<ReturnType<typeof api.bookings.listMine>>['items'][num
 }
 
 function buildTools(ctx: PageCtx, out: { options: ServerOption[]; proposal: ServerProposal | null }): Tool[] {
-  const upcoming = async () => (await api.bookings.listMine()).items.filter((b) => b.status === 'confirmed' && isoToMs(b.starts_at) > Date.now());
+  // от ближайшей — как на сервере, чтобы «ближайшая запись» была первой
+  const upcoming = async () => (await api.bookings.listMine()).items.filter((b) => b.status === 'confirmed' && isoToMs(b.starts_at) > Date.now()).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const client: Tool[] = [
     {
       name: 'find_slots',
