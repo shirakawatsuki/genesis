@@ -17,5 +17,5 @@ until curl -s http://localhost:8000/health >/dev/null 2>&1; do sleep 2; done
 open http://localhost:8080 2>/dev/null || xdg-open http://localhost:8080 2>/dev/null || true
 echo
 echo "Готово: сайт http://localhost:8080, API http://localhost:8000/docs"
-echo "Кабинет салона: +7 701 000 00 02 (код подставится сам)"
+echo "Кабинет салона: +7 701 000 00 02, кабинет мастера: +7 701 555 10 31 (код подставится сам)"
 echo "Остановить: docker compose down"

@@ -19,7 +19,12 @@ export default function Schedule() {
   return (
     <div>
       <p className="muted" style={{ marginBottom: 16, fontSize: 14 }}>
-        {t('dash.sch.text')} <Link to={`/${salon.city}/salon/${salon.id}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{salon.name} →</Link>
+        {t('dash.sch.text')}{' '}
+        {salon ? (
+          <Link to={`/${salon.city}/salon/${salon.id}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{salon.name} →</Link>
+        ) : masters[0] && (
+          <Link to={`/${masters[0].city}/master/${masters[0].id}`} style={{ color: 'var(--accent-dark)', fontWeight: 700 }}>{masters[0].name} →</Link>
+        )}
       </p>
       <div className={s.schGrid}>
         {masters.map((m) => <MasterSchedule key={m.id} master={m} />)}

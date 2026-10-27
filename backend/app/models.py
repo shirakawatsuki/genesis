@@ -165,16 +165,20 @@ class Booking(Base):
 
 
 class User(Base):
-    """Пользователь — это номер телефона. Владелец салона видит кабинет своего салона."""
+    """
+    Пользователь — это номер телефона. Владелец салона (role=owner, salon_id) видит кабинет салона,
+    частный мастер (role=master, master_id) — свой кабинет, остальные — клиенты.
+    """
 
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     phone: Mapped[str] = mapped_column(String(16), unique=True)
     name: Mapped[str] = mapped_column(String(80), default="")
-    # client | owner
+    # client | owner | master
     role: Mapped[str] = mapped_column(String(10), default="client")
     salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True)
+    master_id: Mapped[str | None] = mapped_column(ForeignKey("masters.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
 
@@ -234,7 +238,8 @@ class HotSlot(Base):
     __tablename__ = "hot_slots"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id"), index=True)
+    # у частного мастера салона нет
+    salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True, index=True)
     master_id: Mapped[str] = mapped_column(ForeignKey("masters.id"))
     service_id: Mapped[str] = mapped_column(ForeignKey("services.id"))
     starts_at: Mapped[datetime] = mapped_column(DateTime)
@@ -249,7 +254,9 @@ class Reminder(Base):
     __tablename__ = "reminders"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id"), index=True)
+    salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True, index=True)
+    # напоминание от частного мастера
+    master_id: Mapped[str | None] = mapped_column(ForeignKey("masters.id"), nullable=True)
     phones: Mapped[list] = mapped_column(JSON)
     # queued | sent
     status: Mapped[str] = mapped_column(String(10), default="queued")

@@ -8,7 +8,7 @@
 - один бесплатный перенос; неявка — предоплата остаётся у мастера.
 Оплата — демо: деньги не списываются, статус меняется сразу.
 
-Доступ: свои записи видит клиент, вошедший по номеру телефона; запись салона — его владелец.
+Доступ: свои записи видит клиент, вошедший по номеру телефона; запись салона — его владелец, запись частного мастера — сам мастер.
 Гость (записался без входа) управляет записью по секрету manage_token из ответа POST /bookings —
 в заголовке X-Booking-Token. Отметить визит (completed / no_show) может только владелец салона.
 """
@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import CurrentUser, OptionalUser, new_token, same, sha
+from ..auth import CurrentUser, OptionalUser, new_token, same, sha, workspace_of
 from ..catalog import Busy, Catalog, compute_slots
 from ..database import get_session
 from ..errors import fail
@@ -63,7 +63,10 @@ def _get(session: Session, booking_id: str, user: models.User | None, token: str
 
 
 def can_manage(b: models.Booking, user: models.User | None, token: str | None) -> bool:
-    if user and (user.phone == b.phone or (user.role == "owner" and user.salon_id and user.salon_id == b.salon_id)):
+    if user and user.phone == b.phone:
+        return True
+    ws = workspace_of(user)
+    if ws and ws.owns_booking(b):
         return True
     return bool(token and b.manage_token_hash and same(b.manage_token_hash, sha(token)))
 
@@ -186,8 +189,9 @@ def update_booking(booking_id: str, body: BookingUpdate, session: SessionDep, us
             session.commit()
         return booking_out(cat, b)
 
-    if not (user and user.role == "owner" and user.salon_id == b.salon_id):
-        raise fail(403, "Отметить визит может только салон")
+    ws = workspace_of(user)
+    if not (ws and ws.owns_booking(b)):
+        raise fail(403, "Отметить визит может только салон или мастер")
     if body.status == "cancelled":
         raise fail(422, "Для отмены — POST /bookings/{id}/cancel: там учитываются правила предоплаты")
     if body.status in ("completed", "no_show") and b.starts_at > now:

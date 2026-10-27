@@ -5,8 +5,10 @@ export interface AuthUser {
   id: string;
   phone: string;
   name: string;
-  role: 'client' | 'owner';
+  /** owner — владелец салона, master — частный мастер */
+  role: 'client' | 'owner' | 'master';
   salon_id: string | null;
+  master_id: string | null;
 }
 
 type Listener = (u: AuthUser | null) => void;

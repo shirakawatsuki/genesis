@@ -2,7 +2,11 @@ import { createContext, useContext } from 'react';
 import type { Master, Salon } from '@/types';
 
 export interface DashCtx {
-  salon: Salon;
+  /** salon — кабинет салона, private — частного мастера (тогда salon = null) */
+  kind: 'salon' | 'private';
+  salon: Salon | null;
+  /** название кабинета: салон или имя мастера */
+  name: string;
   masters: Master[];
   /** фиксированный порядок цветов мастеров (проверен валидатором палитры на CVD и контраст) */
   colorOf: (masterId: string) => string;

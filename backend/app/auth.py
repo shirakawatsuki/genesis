@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import secrets
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
 
@@ -45,7 +46,13 @@ def get_or_create_user(session: Session, phone: str) -> models.User:
     if user is None:
         user = models.User(id=str(uuid.uuid4()), phone=phone, role="client", created_at=now_local())
         session.add(user)
-        session.flush()
+    # номер частного мастера из каталога — вход сразу в его кабинет
+    if user.role == "client":
+        master = session.scalar(select(models.Master).where(models.Master.phone == phone, models.Master.salon_id.is_(None)))
+        if master:
+            user.role, user.master_id = "master", master.id
+            user.name = user.name or master.name
+    session.flush()
     return user
 
 
@@ -82,12 +89,35 @@ def current_user(user: Annotated[models.User | None, Depends(optional_user)]) ->
     return user
 
 
-def current_owner(user: Annotated[models.User, Depends(current_user)]) -> models.User:
-    if user.role != "owner" or not user.salon_id:
-        raise fail(403, "Кабинет доступен только владельцу салона")
-    return user
+@dataclass(frozen=True)
+class Workspace:
+    """Чей кабинет: салона (salon_id) или частного мастера (master_id)."""
+
+    kind: str  # salon | private
+    salon_id: str | None = None
+    master_id: str | None = None
+
+    def owns_booking(self, b: models.Booking) -> bool:
+        if self.kind == "salon":
+            return b.salon_id == self.salon_id
+        return b.salon_id is None and b.master_id == self.master_id
+
+
+def workspace_of(user: models.User | None) -> Workspace | None:
+    if user and user.role == "owner" and user.salon_id:
+        return Workspace("salon", salon_id=user.salon_id)
+    if user and user.role == "master" and user.master_id:
+        return Workspace("private", master_id=user.master_id)
+    return None
+
+
+def current_workspace(user: Annotated[models.User, Depends(current_user)]) -> Workspace:
+    ws = workspace_of(user)
+    if ws is None:
+        raise fail(403, "Кабинет доступен только владельцу салона или частному мастеру")
+    return ws
 
 
 OptionalUser = Annotated[models.User | None, Depends(optional_user)]
 CurrentUser = Annotated[models.User, Depends(current_user)]
-CurrentOwner = Annotated[models.User, Depends(current_owner)]
+CurrentWorkspace = Annotated[Workspace, Depends(current_workspace)]

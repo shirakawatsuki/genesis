@@ -56,6 +56,11 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   "Окно уже в прошлом": { kk: "Бұл уақыт өтіп кетті", en: "This slot is already in the past" },
   "Нет клиентов салона с такими номерами": { kk: "Мұндай нөмірлі салон клиенттері жоқ", en: "No salon clients with these numbers" },
   "Мастер не из этого салона": { kk: "Шебер бұл салоннан емес", en: "This specialist is not from this salon" },
+  "Кабинет доступен только владельцу салона или частному мастеру": { kk: "Кабинет тек салон иесіне немесе жеке шеберге қолжетімді", en: "The dashboard is available to salon owners and independent specialists only" },
+  "Отметить визит может только салон или мастер": { kk: "Келуді тек салон немесе шебер белгілей алады", en: "Only the salon or the specialist can mark a visit" },
+  "Мастер не из этого кабинета": { kk: "Шебер бұл кабинеттен емес", en: "This specialist does not belong to this dashboard" },
+  "Нет клиентов с такими номерами": { kk: "Мұндай нөмірлі клиенттер жоқ", en: "No clients with these numbers" },
+  "Фото салона загружает только салон": { kk: "Салон фотосын тек салон жүктейді", en: "Only a salon can upload salon photos" },
 };
 
 /** Перевод текста ошибки на текущий язык (если перевода нет — исходный текст) */

@@ -28,9 +28,10 @@ function expandAll(salonId: string) {
 
 export const business = {
   /** GET /business/me */
-  async me(): Promise<{ salon: Salon; masters: Master[] }> {
+  /** kind: salon — кабинет салона, private — частного мастера (только с бэкендом; в демо — всегда салон) */
+  async me(): Promise<{ kind: 'salon' | 'private'; salon: Salon | null; masters: Master[] }> {
     const salon = db.salons().find((s) => s.id === DEMO_SALON_ID)!;
-    return delay({ salon, masters: db.masters().filter((m) => m.salon_id === DEMO_SALON_ID) });
+    return delay({ kind: 'salon' as const, salon, masters: db.masters().filter((m) => m.salon_id === DEMO_SALON_ID) });
   },
 
   /** GET /business/bookings?from=&to=&master_id=&status= */

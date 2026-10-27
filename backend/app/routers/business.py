@@ -1,7 +1,7 @@
 """
-Кабинет салона: записи, статистика, клиенты, услуги, расписание мастеров, предоплата, фото,
-горящие окна и напоминания. Доступ — владелец салона (вход по телефону, роль owner);
-салон берётся из пользователя, а не из запроса.
+Кабинет: записи, статистика, клиенты, услуги, расписание, предоплата, фото, горящие окна и напоминания.
+Два вида кабинета (auth.Workspace): салона — у владельца (роль owner), частного мастера — у самого мастера
+(роль master). Чей кабинет, берётся из пользователя, а не из запроса.
 """
 import uuid
 from collections import defaultdict
@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import CurrentOwner
+from ..auth import CurrentWorkspace, Workspace
 from ..catalog import Catalog
 from ..database import get_session
 from ..errors import fail
@@ -30,7 +30,8 @@ LAPSED_DAYS = 45
 # ---------- схемы кабинета ----------
 
 class BusinessMe(BaseModel):
-    salon: Salon
+    kind: str = Field(description="salon — кабинет салона, private — частного мастера")
+    salon: Salon | None
     masters: list[Master]
 
 
@@ -123,8 +124,11 @@ class Queued(BaseModel):
 
 # ---------- helpers ----------
 
-def _salon_bookings(session: Session, salon_id: str, start: date | None = None, end: date | None = None) -> list[models.Booking]:
-    q = select(models.Booking).where(models.Booking.salon_id == salon_id)
+def _ws_bookings(session: Session, ws: Workspace, start: date | None = None, end: date | None = None) -> list[models.Booking]:
+    if ws.kind == "salon":
+        q = select(models.Booking).where(models.Booking.salon_id == ws.salon_id)
+    else:
+        q = select(models.Booking).where(models.Booking.master_id == ws.master_id, models.Booking.salon_id.is_(None))
     if start:
         q = q.where(models.Booking.starts_at >= parse_iso(f"{start.isoformat()}T00:00:00"))
     if end:
@@ -142,6 +146,25 @@ def _period(from_: str, to: str) -> tuple[date, date]:
     return a, b
 
 
+def _ws_masters(cat: Catalog, ws: Workspace) -> list[models.Master]:
+    if ws.kind == "salon":
+        return cat.salon_masters(ws.salon_id)
+    return [cat.masters[ws.master_id]] if ws.master_id in cat.masters else []
+
+
+def _owns_service(cat: Catalog, ws: Workspace, svc: models.Service | None) -> bool:
+    if not svc:
+        return False
+    if ws.kind == "salon":
+        return svc.salon_id == ws.salon_id
+    return svc.salon_id is None and ws.master_id in cat.service_masters.get(svc.id, [])
+
+
+def _policy_holder(session: Session, ws: Workspace) -> models.Salon | models.Master:
+    """Правило предоплаты хранится у салона или у частного мастера."""
+    return session.get(models.Salon, ws.salon_id) if ws.kind == "salon" else session.get(models.Master, ws.master_id)
+
+
 def _validate_service(name: dict, price: int, duration: int, prepay_override: int | None, master_ids: list[str], salon_masters: set[str]) -> None:
     if not any(v.strip() for v in name.values()):
         raise fail(422, "Укажите название услуги")
@@ -154,20 +177,21 @@ def _validate_service(name: dict, price: int, duration: int, prepay_override: in
     if not master_ids:
         raise fail(422, "Назначьте хотя бы одного мастера")
     if not set(master_ids) <= salon_masters:
-        raise fail(422, "Мастер не из этого салона")
+        raise fail(422, "Мастер не из этого кабинета")
 
 
 # ---------- endpoints ----------
 
-@router.get("/me", response_model=BusinessMe, summary="Мой салон и мастера")
-def me(owner: CurrentOwner, session: SessionDep):
+@router.get("/me", response_model=BusinessMe, summary="Мой кабинет: салон и мастера (или сам частный мастер)")
+def me(ws: CurrentWorkspace, session: SessionDep):
     cat = Catalog(session)
-    return {"salon": cat.salon_out(cat.salons[owner.salon_id]), "masters": [cat.master_out(m) for m in cat.salon_masters(owner.salon_id)]}
+    salon = cat.salon_out(cat.salons[ws.salon_id]) if ws.kind == "salon" else None
+    return {"kind": ws.kind, "salon": salon, "masters": [cat.master_out(m) for m in _ws_masters(cat, ws)]}
 
 
 @router.get("/bookings", response_model=Page[BookingExpanded], summary="Записи салона за период")
 def bookings(
-    owner: CurrentOwner,
+    ws: CurrentWorkspace,
     session: SessionDep,
     from_: Annotated[str, Query(alias="from", examples=["2026-10-20"])],
     to: Annotated[str, Query(examples=["2026-10-26"])],
@@ -176,20 +200,20 @@ def bookings(
 ):
     a, b = _period(from_, to)
     cat = Catalog(session)
-    rows = [x for x in _salon_bookings(session, owner.salon_id, a, b) if (not master_id or x.master_id == master_id) and (not status_ or x.status == status_)]
+    rows = [x for x in _ws_bookings(session, ws, a, b) if (not master_id or x.master_id == master_id) and (not status_ or x.status == status_)]
     return {"items": [booking_out(cat, x) for x in rows], "total": len(rows)}
 
 
 @router.get("/stats", response_model=BusinessStats, summary="Статистика за период")
 def stats(
-    owner: CurrentOwner,
+    ws: CurrentWorkspace,
     session: SessionDep,
     from_: Annotated[str, Query(alias="from")],
     to: str,
 ):
     a, b = _period(from_, to)
     cat = Catalog(session)
-    rows = _salon_bookings(session, owner.salon_id, a, b)
+    rows = _ws_bookings(session, ws, a, b)
     completed = [x for x in rows if x.status == "completed"]
     no_show = [x for x in rows if x.status == "no_show"]
     cancelled = [x for x in rows if x.status == "cancelled"]
@@ -226,10 +250,10 @@ def stats(
 
 
 @router.get("/clients", response_model=Page[Client], summary="Клиенты салона")
-def clients(owner: CurrentOwner, session: SessionDep):
+def clients(ws: CurrentWorkspace, session: SessionDep):
     now = now_local()
     acc: dict[str, dict] = {}
-    for x in _salon_bookings(session, owner.salon_id):
+    for x in _ws_bookings(session, ws):
         c = acc.setdefault(x.phone, {"phone": x.phone, "name": x.client_name, "visits": 0, "no_shows": 0, "total_spent": 0, "last": None, "next": None})
         if x.status == "completed":
             c["visits"] += 1
@@ -255,9 +279,9 @@ def clients(owner: CurrentOwner, session: SessionDep):
 
 
 @router.get("/services", response_model=Page[Service], summary="Услуги салона (включая выключенные)")
-def services(owner: CurrentOwner, session: SessionDep):
+def services(ws: CurrentWorkspace, session: SessionDep):
     cat = Catalog(session)
-    items = [cat.service_out(s) for s in cat.services.values() if s.salon_id == owner.salon_id]
+    items = [cat.service_out(s) for s in cat.services.values() if _owns_service(cat, ws, s)]
     return {"items": items, "total": len(items)}
 
 
@@ -266,12 +290,12 @@ def _service_masters(session: Session, ids: list[str]) -> list[models.Master]:
 
 
 @router.post("/services", response_model=Service, status_code=status.HTTP_201_CREATED, summary="Новая услуга")
-def create_service(body: ServiceCreate, owner: CurrentOwner, session: SessionDep):
+def create_service(body: ServiceCreate, ws: CurrentWorkspace, session: SessionDep):
     cat = Catalog(session)
-    _validate_service(body.name.model_dump(), body.price, body.duration_min, body.prepay_override, body.master_ids, {m.id for m in cat.salon_masters(owner.salon_id)})
+    _validate_service(body.name.model_dump(), body.price, body.duration_min, body.prepay_override, body.master_ids, {m.id for m in _ws_masters(cat, ws)})
     ink = body.category in ("tattoo", "piercing")
     svc = models.Service(
-        id=str(uuid.uuid4()), salon_id=owner.salon_id, category=body.category, name=body.name.model_dump(), description=body.description.model_dump(),
+        id=str(uuid.uuid4()), salon_id=ws.salon_id, category=body.category, name=body.name.model_dump(), description=body.description.model_dump(),
         duration_min=body.duration_min, price=body.price, prepay_override=body.prepay_override, price_unit="service", requires_consultation=False,
         consultation_service_id=None, min_age=18 if ink else None, minor_with_parent=body.category == "piercing", needs_reference=ink, is_active=True,
     )
@@ -282,14 +306,14 @@ def create_service(body: ServiceCreate, owner: CurrentOwner, session: SessionDep
 
 
 @router.patch("/services/{service_id}", response_model=Service, summary="Изменить услугу")
-def update_service(service_id: str, body: ServicePatch, owner: CurrentOwner, session: SessionDep):
+def update_service(service_id: str, body: ServicePatch, ws: CurrentWorkspace, session: SessionDep):
     svc = session.get(models.Service, service_id)
-    if not svc or svc.salon_id != owner.salon_id:
+    cat = Catalog(session)
+    if not _owns_service(cat, ws, svc):
         raise fail(404, "Услуга не найдена")
     patch = body.model_dump(exclude_unset=True)
-    cat = Catalog(session)
     merged = {**cat.service_out(svc), **patch}
-    _validate_service(merged["name"], merged["price"], merged["duration_min"], merged["prepay_override"], merged["master_ids"], {m.id for m in cat.salon_masters(owner.salon_id)})
+    _validate_service(merged["name"], merged["price"], merged["duration_min"], merged["prepay_override"], merged["master_ids"], {m.id for m in _ws_masters(cat, ws)})
     for k, v in patch.items():
         if k == "master_ids":
             svc.masters = _service_masters(session, v)
@@ -300,9 +324,10 @@ def update_service(service_id: str, body: ServicePatch, owner: CurrentOwner, ses
 
 
 @router.put("/masters/{master_id}/schedule", response_model=Schedule, summary="Расписание мастера")
-def update_schedule(master_id: str, body: Schedule, owner: CurrentOwner, session: SessionDep):
+def update_schedule(master_id: str, body: Schedule, ws: CurrentWorkspace, session: SessionDep):
     m = session.get(models.Master, master_id)
-    if not m or m.salon_id != owner.salon_id or body.master_id != master_id:
+    mine = m is not None and (m.salon_id == ws.salon_id if ws.kind == "salon" else m.id == ws.master_id)
+    if not mine or body.master_id != master_id:
         raise fail(404, "Мастер не найден")
     if not body.working_days or not set(body.working_days) <= set(range(1, 8)):
         raise fail(422, "Выберите хотя бы один рабочий день")
@@ -318,17 +343,17 @@ def update_schedule(master_id: str, body: Schedule, owner: CurrentOwner, session
 
 
 @router.get("/prepay-policy", response_model=PrepayPolicy, summary="Правило предоплаты салона")
-def get_prepay_policy(owner: CurrentOwner, session: SessionDep):
-    return session.get(models.Salon, owner.salon_id).prepay_policy
+def get_prepay_policy(ws: CurrentWorkspace, session: SessionDep):
+    return _policy_holder(session, ws).prepay_policy
 
 
 @router.put("/prepay-policy", response_model=PrepayPolicy, summary="Изменить правило предоплаты")
-def put_prepay_policy(body: PrepayPolicy, owner: CurrentOwner, session: SessionDep):
+def put_prepay_policy(body: PrepayPolicy, ws: CurrentWorkspace, session: SessionDep):
     if body.mode == "fixed" and not 500 <= body.amount <= 20000:
         raise fail(422, "Фиксированная предоплата — от 500 до 20 000 ₸")
     if body.mode == "percent" and not 10 <= body.percent <= 50:
         raise fail(422, "Процент предоплаты — от 10 до 50")
-    session.get(models.Salon, owner.salon_id).prepay_policy = body.model_dump()
+    _policy_holder(session, ws).prepay_policy = body.model_dump()
     session.commit()
     return body
 
@@ -337,12 +362,16 @@ MAX_PHOTO_BYTES = 1_500_000
 
 
 @router.get("/photos", response_model=list[str], summary="Фото салона, загруженные владельцем")
-def get_photos(owner: CurrentOwner, session: SessionDep):
-    return session.get(models.Salon, owner.salon_id).uploaded_photos or []
+def get_photos(ws: CurrentWorkspace, session: SessionDep):
+    if ws.kind != "salon":
+        return []
+    return session.get(models.Salon, ws.salon_id).uploaded_photos or []
 
 
 @router.put("/photos", response_model=list[str], summary="Заменить фото салона (до 4)")
-def put_photos(body: list[str], owner: CurrentOwner, session: SessionDep):
+def put_photos(body: list[str], ws: CurrentWorkspace, session: SessionDep):
+    if ws.kind != "salon":
+        raise fail(422, "Фото салона загружает только салон")
     if len(body) > 4:
         raise fail(422, "Можно загрузить до 4 фото")
     for p in body:
@@ -350,32 +379,33 @@ def put_photos(body: list[str], owner: CurrentOwner, session: SessionDep):
             raise fail(422, "Фото — data:image/… или https-ссылка")
         if len(p) > MAX_PHOTO_BYTES:
             raise fail(422, "Фото слишком большое — до 1 МБ")
-    session.get(models.Salon, owner.salon_id).uploaded_photos = body
+    session.get(models.Salon, ws.salon_id).uploaded_photos = body
     session.commit()
     return body
 
 
 @router.post("/hot-slots", response_model=Created, status_code=status.HTTP_201_CREATED, summary="Горящее окно со скидкой")
-def post_hot_slot(body: HotSlotIn, owner: CurrentOwner, session: SessionDep):
+def post_hot_slot(body: HotSlotIn, ws: CurrentWorkspace, session: SessionDep):
+    cat = Catalog(session)
     svc = session.get(models.Service, body.service_id)
     m = session.get(models.Master, body.master_id)
-    if not svc or svc.salon_id != owner.salon_id or not m or m.salon_id != owner.salon_id:
+    if not _owns_service(cat, ws, svc) or not m or m.id not in {x.id for x in _ws_masters(cat, ws)}:
         raise fail(404, "Услуга или мастер не найдены")
     starts = parse_iso(body.starts_at)
     if starts < now_local():
         raise fail(422, "Окно уже в прошлом")
-    h = models.HotSlot(id=str(uuid.uuid4()), salon_id=owner.salon_id, master_id=m.id, service_id=svc.id, starts_at=starts, discount_pct=body.discount_pct, price=body.price, created_at=now_local())
+    h = models.HotSlot(id=str(uuid.uuid4()), salon_id=ws.salon_id, master_id=m.id, service_id=svc.id, starts_at=starts, discount_pct=body.discount_pct, price=body.price, created_at=now_local())
     session.add(h)
     session.commit()
     return {"id": h.id}
 
 
 @router.post("/reminders", response_model=Queued, status_code=status.HTTP_202_ACCEPTED, summary="Напомнить клиентам о себе (очередь)")
-def remind(body: RemindIn, owner: CurrentOwner, session: SessionDep):
-    known = {x.phone for x in _salon_bookings(session, owner.salon_id)}
+def remind(body: RemindIn, ws: CurrentWorkspace, session: SessionDep):
+    known = {x.phone for x in _ws_bookings(session, ws)}
     phones = [p for p in dict.fromkeys(body.phones) if p in known]
     if not phones:
-        raise fail(422, "Нет клиентов салона с такими номерами")
-    session.add(models.Reminder(id=str(uuid.uuid4()), salon_id=owner.salon_id, phones=phones, status="queued", created_at=now_local()))
+        raise fail(422, "Нет клиентов с такими номерами")
+    session.add(models.Reminder(id=str(uuid.uuid4()), salon_id=ws.salon_id, master_id=ws.master_id, phones=phones, status="queued", created_at=now_local()))
     session.commit()
     return {"queued": len(phones)}

@@ -38,8 +38,9 @@ class UserOut(BaseModel):
     id: str
     phone: str
     name: str
-    role: str
+    role: str = Field(description="client | owner (владелец салона) | master (частный мастер)")
     salon_id: str | None
+    master_id: str | None
 
 
 class TokenOut(BaseModel):
@@ -48,7 +49,7 @@ class TokenOut(BaseModel):
 
 
 def user_out(u: models.User) -> dict:
-    return {"id": u.id, "phone": u.phone, "name": u.name, "role": u.role, "salon_id": u.salon_id}
+    return {"id": u.id, "phone": u.phone, "name": u.name, "role": u.role, "salon_id": u.salon_id, "master_id": u.master_id}
 
 
 @router.post("/code", response_model=CodeSent, summary="Отправить код входа")

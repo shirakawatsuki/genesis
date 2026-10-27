@@ -74,7 +74,8 @@ export default function Services() {
   return (
     <div>
       <PrepayPolicyCard onSaved={res.reload} />
-      <SalonPhotosCard theme={salon.categories[0]} />
+      {/* фото загружает салон; у частного мастера — портфолио (пока иллюстрации) */}
+      {salon && <SalonPhotosCard theme={salon.categories[0]} />}
       <div className={s.toolbar}>
         <span className={s.grow} />
         <Button onClick={() => open('new')} leading={<Icon name="plus" size={18} />}>{t('dash.svc.add')}</Button>

@@ -56,12 +56,15 @@ export default function Calendar() {
         <Button size="sm" variant="secondary" iconOnly aria-label={t('dash.nextP')} onClick={() => shift(1)}><Icon name="chevronRight" size={18} /></Button>
         <span className={s.dateLabel} aria-live="polite">{label}</span>
         <span className={s.grow} />
-        <div className={s.selectSm}>
-          <Select label={t('dash.master')} hideLabel value={masterId} onChange={(e) => setMasterId(e.target.value)}>
-            {!isMobile && <option value="">{t('dash.allMasters')}</option>}
-            {masters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </Select>
-        </div>
+        {/* у частного мастера выбирать некого */}
+        {masters.length > 1 && (
+          <div className={s.selectSm}>
+            <Select label={t('dash.master')} hideLabel value={masterId} onChange={(e) => setMasterId(e.target.value)}>
+              {!isMobile && <option value="">{t('dash.allMasters')}</option>}
+              {masters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </Select>
+          </div>
+        )}
       </div>
 
       {!masterId && (

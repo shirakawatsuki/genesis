@@ -7,11 +7,11 @@ import { bookingL, masterL, salonL } from './l10n';
 
 type ServiceEditable = Pick<Service, 'name' | 'price' | 'duration_min' | 'prepay_override' | 'is_active' | 'master_ids' | 'category' | 'description'>;
 
-/** Кабинет салона на бэкенде. Нужен вход владельца (api.auth). */
+/** Кабинет на бэкенде: салона (вход владельца) или частного мастера (вход мастера) — api.auth. */
 export const business = {
-  async me(): Promise<{ salon: Salon; masters: Master[] }> {
-    const r = await http<{ salon: Salon; masters: Master[] }>('GET', '/business/me');
-    return { salon: salonL(r.salon), masters: r.masters.map(masterL) };
+  async me(): Promise<{ kind: 'salon' | 'private'; salon: Salon | null; masters: Master[] }> {
+    const r = await http<{ kind: 'salon' | 'private'; salon: Salon | null; masters: Master[] }>('GET', '/business/me');
+    return { kind: r.kind, salon: r.salon ? salonL(r.salon) : null, masters: r.masters.map(masterL) };
   },
   async bookings(params: { from: string; to: string; master_id?: string; status?: BookingStatus }): Promise<{ items: BookingExpanded[]; total: number }> {
     const r = await http<{ items: BookingExpanded[]; total: number }>('GET', '/business/bookings', { query: params });

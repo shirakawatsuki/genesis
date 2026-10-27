@@ -135,3 +135,64 @@ def test_leads(client):
     r = client.post("/leads", json={"name": "Студия Лотос", "phone": "+7 701 555 44 33", "kind": "salon", "masters_count": 4, "district": "medeu"})
     assert r.status_code == 201 and r.json()["id"]
     assert client.post("/leads", json={"name": "Л", "phone": "+77015554433", "kind": "salon"}).status_code == 422
+
+
+# ---------- кабинет частного мастера ----------
+AIZHAN = "b0000000-0000-4000-8000-000000000032"  # Айжан Сейтказы, частный мастер маникюра
+AIZHAN_PHONE = "+77015551031"
+
+
+def test_private_master_login_opens_own_workspace(client):
+    h = login(client, AIZHAN_PHONE)
+    me = client.get("/auth/me", headers=h).json()
+    assert me["role"] == "master" and me["master_id"] == AIZHAN and me["name"] == "Айжан Сейтказы"
+    ws = client.get("/business/me", headers=h).json()
+    assert ws["kind"] == "private" and ws["salon"] is None and [m["id"] for m in ws["masters"]] == [AIZHAN]
+    # салон «Сая» — в другом кабинете
+    assert client.get("/business/me", headers=login(client, OWNER_PHONE)).json()["kind"] == "salon"
+
+
+def test_private_master_sees_only_own_bookings_and_services(client):
+    h = login(client, AIZHAN_PHONE)
+    bk = client.get("/business/bookings", params={"from": "2026-10-01", "to": "2026-10-31"}, headers=h).json()["items"]
+    assert bk and all(b["master_id"] == AIZHAN and b["salon_id"] is None for b in bk)
+    svcs = client.get("/business/services", headers=h).json()["items"]
+    assert svcs and all(s["salon_id"] is None and AIZHAN in s["master_ids"] for s in svcs)
+    st = client.get("/business/stats", params={"from": "2026-10-01", "to": "2026-10-20"}, headers=h).json()
+    assert st["bookings_total"] > 0
+    assert client.get("/business/clients", headers=h).json()["total"] > 0
+
+
+def test_private_master_edits_service_schedule_and_prepay(client):
+    h = login(client, AIZHAN_PHONE)
+    svc = client.get("/business/services", headers=h).json()["items"][0]
+    r = client.patch(f"/business/services/{svc['id']}", json={"price": svc["price"] + 1000}, headers=h)
+    assert r.status_code == 200 and r.json()["price"] == svc["price"] + 1000
+    # чужую услугу (салона) — нельзя
+    saya_svc = client.get("/services", params={"salon_id": SAYA}).json()["items"][0]
+    assert client.patch(f"/business/services/{saya_svc['id']}", json={"price": 1}, headers=h).status_code == 404
+    new = client.post("/business/services", json={"name": {"ru": "Снятие покрытия", "kk": "Жабынды алу", "en": "Gel removal"}, "category": "nails",
+                                                   "description": {"ru": "", "kk": "", "en": ""}, "price": 2000, "duration_min": 30, "master_ids": [AIZHAN]}, headers=h)
+    assert new.status_code == 201 and new.json()["salon_id"] is None
+    assert any(s["id"] == new.json()["id"] for s in client.get("/services", params={"master_id": AIZHAN}).json()["items"])
+    sch = {"master_id": AIZHAN, "working_days": [1, 2, 3], "working_hours": {"start": "10:00", "end": "19:00"}, "break_hours": None}
+    assert client.put(f"/business/masters/{AIZHAN}/schedule", json=sch, headers=h).status_code == 200
+    other = client.get(f"/salons/{SAYA}").json()["masters"][0]["id"]
+    assert client.put(f"/business/masters/{other}/schedule", json={**sch, "master_id": other}, headers=h).status_code == 404
+    pol = {"enabled": True, "mode": "fixed", "amount": 3000, "percent": 20}
+    assert client.put("/business/prepay-policy", json=pol, headers=h).json() == pol
+    assert client.get("/masters/" + AIZHAN).json()["master"]["prepay_policy"] == pol
+    assert client.put("/business/photos", json=[], headers=h).status_code == 422
+
+
+def test_private_master_marks_visits(client):
+    from app import timeutil
+    from tests.conftest import NOW
+    svc = client.get("/services", params={"master_id": AIZHAN}).json()["items"][0]
+    slot = client.get("/slots", params={"service_id": svc["id"], "date": "2026-10-21"}).json()["slots"][0]
+    b = client.post("/bookings", json={"service_id": svc["id"], "master_id": AIZHAN, "starts_at": slot["starts_at"], "client_name": "Клиент", "phone": "+77050000001", "prepay": True}).json()
+    timeutil.freeze(NOW.replace(hour=23))
+    assert client.patch(f"/bookings/{b['id']}", json={"status": "completed"}, headers=login(client, OWNER_PHONE)).status_code == 403  # не её салон
+    r = client.patch(f"/bookings/{b['id']}", json={"status": "completed"}, headers=login(client, AIZHAN_PHONE))
+    timeutil.freeze(NOW)
+    assert r.status_code == 200 and r.json()["status"] == "completed"

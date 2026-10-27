@@ -43,12 +43,14 @@ export default function Bookings() {
             <option value="past">{t('dash.filter.past')}</option>
           </Select>
         </div>
-        <div className={s.selectSm}>
-          <Select label={t('dash.master')} value={masterId} onChange={(e) => setMasterId(e.target.value)}>
-            <option value="">{t('dash.allMasters')}</option>
-            {masters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </Select>
-        </div>
+        {masters.length > 1 && (
+          <div className={s.selectSm}>
+            <Select label={t('dash.master')} value={masterId} onChange={(e) => setMasterId(e.target.value)}>
+              <option value="">{t('dash.allMasters')}</option>
+              {masters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </Select>
+          </div>
+        )}
         <div className={s.selectSm}>
           <Select label={t('dash.filter.status')} value={status} onChange={(e) => setStatus(e.target.value as UiStatus | '')}>
             <option value="">{t('dash.filter.allStatus')}</option>

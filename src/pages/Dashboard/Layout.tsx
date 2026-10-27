@@ -23,8 +23,8 @@ const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: 
 
 export default function DashboardLayout() {
   const user = useAuth();
-  // с бэкендом кабинет открывается только владельцу салона (вход по номеру)
-  if (api.auth.required && user?.role !== 'owner') return <OwnerLogin wrongRole={!!user} />;
+  // с бэкендом кабинет открывается владельцу салона или частному мастеру (вход по номеру)
+  if (api.auth.required && user?.role !== 'owner' && user?.role !== 'master') return <OwnerLogin wrongRole={!!user} />;
   return <Dashboard />;
 }
 
@@ -58,7 +58,8 @@ function Dashboard() {
   const value = useMemo(() => {
     if (!me.data) return null;
     const ids = me.data.masters.map((m) => m.id);
-    return { ...me.data, colorOf: (id: string) => MASTER_COLORS[Math.max(0, ids.indexOf(id)) % MASTER_COLORS.length], reload: me.reload };
+    const name = me.data.salon?.name ?? me.data.masters[0]?.name ?? '';
+    return { ...me.data, name, colorOf: (id: string) => MASTER_COLORS[Math.max(0, ids.indexOf(id)) % MASTER_COLORS.length], reload: me.reload };
   }, [me.data, me.reload]);
 
   const reset = async () => {
@@ -79,8 +80,8 @@ function Dashboard() {
     <Page sand>
       <div className="wrap">
         <div className={s.head}>
-          <h1>{t('dash.title')}{me.data ? ` · ${me.data.salon.name}` : ''}</h1>
-          {me.data && <p className={s.demoNote}><Icon name="info" size={16} /> {t(api.auth.required ? 'dash.server' : 'dash.demo', { name: me.data.salon.name })}</p>}
+          <h1>{t(value?.kind === 'private' ? 'dash.titleMaster' : 'dash.title')}{value ? ` · ${value.name}` : ''}</h1>
+          {value && <p className={s.demoNote}><Icon name="info" size={16} /> {t(!api.auth.required ? 'dash.demo' : value.kind === 'private' ? 'dash.serverMaster' : 'dash.server', { name: value.name })}</p>}
           <nav className={s.mobileNav} aria-label={t('dash.sections')}>{links}</nav>
           <div className={s.mobileReset}>
             {/* с бэкендом данные живут на сервере — сбрасывать нечего, вместо этого выход */}
