@@ -13,7 +13,7 @@ type SampleFn = ((input: string | Array<{ role: 'user' | 'assistant'; content: s
 let samplePromise: Promise<SampleFn> | null = null;
 let disabled = false;
 
-function getSample(): Promise<SampleFn> {
+export function getSample(): Promise<SampleFn> {
   if (disabled) return Promise.resolve(null);
   if (!samplePromise) {
     const c = (window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;

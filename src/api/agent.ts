@@ -79,7 +79,101 @@ function findOptions(q: OptionQuery): AgentOption[] {
   return [...uniq, ...out.filter((o) => !uniq.includes(o))].slice(0, q.limit ?? 3);
 }
 
+/** Параметры поиска окон для ИИ-помощника — как у инструмента find_slots на сервере */
+export interface FindQuery {
+  city: City;
+  category?: string;
+  service_query?: string;
+  date_from?: string;
+  days?: number;
+  time_from?: string;
+  time_to?: string;
+  district?: string;
+  price_max?: number;
+  salon_or_master?: string;
+  limit?: number;
+}
+
+/** Окно в том же виде, что отдаёт сервер (src/api/remote/agent.ts → ServerOption) */
+export interface FoundOption {
+  service_id: string;
+  master_id: string;
+  starts_at: string;
+  service: Service['name'];
+  category: string;
+  duration_min: number;
+  price: number;
+  prepay: number;
+  master: string;
+  salon: string | null;
+  salon_id: string | null;
+  district: string | null;
+  rating: number;
+}
+
+const hhmm = (t?: string) => (t && /^\d{1,2}:\d{2}$/.test(t) ? Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]) : undefined);
+
+function toFound(svc: Service, m: Master, salon: Salon | null, starts_at: string): FoundOption {
+  return {
+    service_id: svc.id, master_id: m.id, starts_at, service: svc.name, category: svc.category, duration_min: svc.duration_min,
+    price: servicePriceTotal(svc), prepay: svc.prepay_amount, master: m.name, salon: salon?.name ?? null, salon_id: salon?.id ?? null,
+    district: m.district ?? salon?.district ?? null, rating: salon?.rating ?? m.rating,
+  };
+}
+
+function findSlots(q: FindQuery): FoundOption[] {
+  const today = todayKey();
+  const start = q.date_from && q.date_from > today ? q.date_from : today;
+  const days = Math.min(Math.max(Number(q.days) || 3, 1), 14);
+  const from = hhmm(q.time_from);
+  const to = hhmm(q.time_to);
+  const who = (q.salon_or_master ?? '').trim().toLowerCase();
+  // грубая основа слова: маникюра → маникю
+  const words = (q.service_query ?? '').toLowerCase().split(/\s+/).filter((w) => w.length > 1).map((w) => w.slice(0, Math.max(4, w.length - 2)));
+  const salons = db.salons();
+  const found = new Map<string, FoundOption>();
+  for (const svc of db.services().filter((s) => s.is_active)) {
+    if (q.category && svc.category !== q.category) continue;
+    if (words.length && !words.every((w) => Object.values(svc.name).join(' ').toLowerCase().includes(w))) continue;
+    if (q.price_max && servicePriceTotal(svc) > q.price_max) continue;
+    for (const mid of svc.master_ids) {
+      const m = db.masters().find((x) => x.id === mid);
+      if (!m || m.city !== q.city) continue;
+      const salon = m.salon_id ? salons.find((x) => x.id === m.salon_id) ?? null : null;
+      if (q.district && (m.district ?? salon?.district) !== q.district) continue;
+      if (who && ![m.name.toLowerCase(), m.id, salon?.name.toLowerCase(), salon?.id].includes(who)) continue;
+      for (let d = 0; d < days; d++) {
+        const ok = db.computeSlots(svc, m.id, addDays(start, d)).slots.filter((s) => {
+          const min = parseIso(s.starts_at).minutes;
+          return (from === undefined || min >= from) && (to === undefined || min + svc.duration_min <= to);
+        });
+        if (ok.length) {
+          const cur = found.get(m.id);
+          if (!cur || ok[0].starts_at < cur.starts_at) found.set(m.id, toFound(svc, m, salon, ok[0].starts_at));
+          break;
+        }
+      }
+    }
+  }
+  return [...found.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at) || b.rating - a.rating).slice(0, Math.min(Number(q.limit) || 4, 6));
+}
+
 export const agent = {
+  /** Свободные окна для ИИ-помощника на странице (инструмент find_slots) */
+  async find(q: FindQuery): Promise<FoundOption[]> {
+    return delay(findSlots(q), 80);
+  },
+
+  /** Окно ещё свободно? — перед предложением записи */
+  async stillFree(serviceId: string, masterId: string, startsAt: string): Promise<FoundOption | null> {
+    const svc = db.services().find((s) => s.id === serviceId && s.is_active);
+    const m = db.masters().find((x) => x.id === masterId);
+    if (!svc || !m || !svc.master_ids.includes(m.id)) return null;
+    const slot = db.computeSlots(svc, m.id, parseIso(startsAt).date).slots.find((s) => isoToMs(s.starts_at) === isoToMs(startsAt));
+    const salon = m.salon_id ? db.salons().find((x) => x.id === m.salon_id) ?? null : null;
+    return slot ? toFound(svc, m, salon, slot.starts_at) : null;
+  },
+
   /** GET /agent/options — варианты записи под запрос (для ИИ-консьержа). Только существующие окна. */
   async options(q: OptionQuery): Promise<AgentOption[]> {
     return delay(findOptions(q), 150);

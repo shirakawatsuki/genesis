@@ -9,6 +9,7 @@ import { storage } from '@/lib/storage';
 import { cx } from '@/lib/cx';
 import { factsFor, fromServer, MASTER_QUICK, respondAction, respondText, type ChatAction, type ChatButton, type ChatMsg, type Reply, type Role } from '@/agent/engine';
 import { serverChat } from '@/api/remote/agent';
+import { pageChat } from '@/agent/pageAgent';
 import { polish } from '@/agent/llm';
 import { at } from '@/agent/texts';
 import type { Lang } from '@/types';
@@ -103,11 +104,12 @@ export function AgentChat({ role, variant, onClose }: Props) {
     setText('');
     setTyping(true);
     try {
-      // с бэкендом сначала — помощник на сервере (Claude на реальных данных); фото и недоступный сервер — сценарии сайта
+      // сначала Claude с инструментами; фото и недоступный Claude — сценарии сайта
       if (!image) {
         const turns = history.filter((m) => m.text).slice(-20).map((m) => ({ role: m.from === 'user' ? ('user' as const) : ('assistant' as const), content: m.text }));
-        const server = await serverChat({ messages: turns, role, city, lang });
-        const reply = server && fromServer(server, ctx(lang), lang);
+        // с бэкендом — помощник на сервере; в артефакте Claude — помощник с функциями страницы
+        const answer = (await serverChat({ messages: turns, role, city, lang })) ?? (await pageChat(turns, { role, city, lang }));
+        const reply = answer && fromServer(answer, ctx(lang), lang);
         if (reply) return await deliver(reply, value, history, true);
       }
       await deliver(await respondText(value, ctx(lang), image), value, history);
