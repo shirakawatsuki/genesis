@@ -50,16 +50,30 @@
 
 /* офлайн-схема улиц; глобальное svg { max-width: 100% } сжимает SVG-рендерер Leaflet до 0 */
 .gx-map .leaflet-overlay-pane svg { max-width: none !important; max-height: none !important; }
-.gx-map.offline { background-image: none; background-color: #EFEAE1; }
-.gx-street, .gx-district { background: none; border: none; }
-.gx-street span, .gx-district span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; }
-.gx-street span { font-size: 11px; font-weight: 700; color: #6B6457; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; }
-.gx-street.avenue span, .gx-street.street span { display: none; }
-.gx-map.gx-z13 .gx-street.avenue span, .gx-map.gx-z14 .gx-street.street span { display: block; }
-.gx-street.river span, .gx-street.stream span { color: #4F7DB3; font-style: italic; }
-.gx-street.stream span { display: none; }
-.gx-map.gx-z13 .gx-street.stream span { display: block; }
-.gx-peak { background: none; border: none; }
-.gx-peak span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(70, 64, 56, 0.55); }
-.gx-district span { font-size: 12px; display: block; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(27, 34, 51, 0.32); }
+.gx-map.offline { background-image: none; background-color: #F3F0EA; }
+/* подписи офлайн-карты: появляются по мере приближения, как у тайловых карт */
+.gx-lbl { background: none; border: none; }
+.gx-lbl span {
+  position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); white-space: nowrap; pointer-events: none;
+  font-size: 11px; font-weight: 600; color: #5E584D; letter-spacing: 0.01em;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 5px rgba(255, 255, 255, 0.8);
+  display: none;
+}
+.gx-lbl.district span { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(60, 56, 70, 0.42); }
+.gx-map.gx-z15 .gx-lbl.district span { display: none; }
+/* класс дороги задаёт, с какого масштаба она подписана, уровень lvN — насколько часто */
+.gx-map.gx-z12 .gx-lbl.highway.lv13 span, .gx-map.gx-z13 .gx-lbl.avenue.lv13 span, .gx-map.gx-z14 .gx-lbl.street.lv13 span,
+.gx-map.gx-z14 .gx-lbl.highway.lv14 span, .gx-map.gx-z14 .gx-lbl.avenue.lv14 span, .gx-map.gx-z15 .gx-lbl.street.lv14 span,
+.gx-map.gx-z15 .gx-lbl.road.lv15 span { display: block; }
+.gx-map.gx-z15 .gx-lbl.road span { font-size: 12px; }
+.gx-lbl.road.highway span { font-weight: 700; color: #7A5A18; }
+.gx-lbl.road.avenue span { font-weight: 700; color: #4F4A41; }
+.gx-map.gx-z13 .gx-lbl.water span { display: block; color: #3F78B5; font-style: italic; font-weight: 600; }
+.gx-map.gx-z14 .gx-lbl.park span { display: block; color: #3E7A3A; font-style: italic; font-size: 10.5px; }
+.gx-lbl.place span { font-size: 11px; font-weight: 700; color: #6A5E52; }
+.gx-map.gx-z12 .gx-lbl.place.airport span, .gx-map.gx-z12 .gx-lbl.place.station span, .gx-map.gx-z13 .gx-lbl.place span { display: block; }
+.gx-lbl.place.airport span, .gx-lbl.place.station span { color: #4D5A78; }
+.gx-lbl.place.mall span { color: #8A4F8F; }
+.gx-lbl.place.peak span { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(90, 102, 74, 0.6); }
+.gx-map.gx-z14 .gx-lbl.place.peak span { display: none; }
 .gx-offline { max-width: 240px; padding: 6px 10px; border-radius: 10px; background: rgba(251, 249, 245, 0.92); color: var(--ink-soft); font-size: 11px; font-weight: 600; line-height: 1.35; box-shadow: var(--sh-sm); }

@@ -7,13 +7,11 @@ import '../map.css';
 import type { MapHandle, MapMarker, MapProviderProps } from '../types';
 import { categoryIconSvg } from '@/components/icons/categoryIcons';
 
-import { DISTRICTS } from '@/data/districts';
 import { useT, type TKey } from '@/i18n';
-import { localize } from '@/lib/locale';
-import { DISTRICT_AREAS, MOUNTAINS, PEAKS, SCHEMATIC } from './schematic';
+import { offlineBasemap } from './basemap/render';
 
 /**
- * Подложки по приоритету: 2GIS → CARTO Voyager → OpenStreetMap → Esri World Street Map → офлайн-схема.
+ * Подложки по приоритету: 2GIS → CARTO Voyager → OpenStreetMap → Esri World Street Map → офлайн-карта (basemap/).
  * Переключаемся, если слой не отдал ни одного тайла (ошибка или таймаут).
  */
 const BASEMAPS = [
@@ -23,30 +21,6 @@ const BASEMAPS = [
   { id: 'esri', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', subdomains: 'abc', maxZoom: 19, attribution: 'Tiles &copy; Esri' },
 ] as const;
 const TILE_TIMEOUT_MS = 5000;
-
-/** Офлайн-подложка (внешние тайлы недоступны): районы, горы на юге, реки и главные проспекты */
-function schematicLayer(t: (k: TKey) => string) {
-  const g = L.layerGroup();
-  const label = (at: [number, number], text: string, cls: string) => {
-    const span = document.createElement('span');
-    span.textContent = text;
-    L.marker(at, { icon: L.divIcon({ className: cls, html: span.outerHTML, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(g);
-  };
-  MOUNTAINS.forEach((ring, i) => L.polygon(ring, { stroke: false, fillColor: ['#C9C1B2', '#B4AC9F', '#9C978F'][i], fillOpacity: 0.55, interactive: false }).addTo(g));
-  for (const a of DISTRICT_AREAS) {
-    L.polygon(a.path, { color: a.color, weight: 1.2, opacity: 0.45, dashArray: '4 4', fillColor: a.color, fillOpacity: 0.07, interactive: false }).addTo(g);
-  }
-  for (const line of SCHEMATIC) {
-    const water = line.kind === 'river' || line.kind === 'stream';
-    const w = line.kind === 'avenue' ? 5 : line.kind === 'river' ? 7 : line.kind === 'stream' ? 2.5 : 3.5;
-    if (!water) L.polyline(line.path, { color: '#D3CBBC', weight: w + 2, interactive: false }).addTo(g);
-    L.polyline(line.path, { color: water ? '#9EC0E6' : '#FFFFFF', weight: w, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(g);
-    label(line.path[Math.min(1, line.path.length - 1)], localize(line.name), `gx-street ${line.kind}`);
-  }
-  for (const d of DISTRICTS) label(d.center, t(`district.${d.id}` as TKey), 'gx-district');
-  for (const p of PEAKS) label(p.at, localize(p.name), 'gx-peak');
-  return g;
-}
 
 function pinIcon(m: MapMarker, hl: boolean, sel: boolean) {
   const cls = ['gx-pin', m.variant === 'private' ? 'private' : '', hl ? 'hl' : '', sel ? 'sel' : ''].join(' ');
@@ -95,7 +69,9 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
       window.clearTimeout(timer);
       const bm = BASEMAPS[i];
       if (!bm) {
-        schematicLayer(tRef.current).addTo(m);
+        // внешние тайлы недоступны (артефакт Claude, нет сети) — своя векторная карта города
+        m.setMaxZoom(17);
+        offlineBasemap(m, (id) => tRef.current(`district.${id}` as TKey)).addTo(m);
         // класс ставим напрямую: className этого div React не трогает после монтирования, а Leaflet добавляет свои классы
         m.getContainer().classList.add('offline');
         m.invalidateSize();
@@ -128,13 +104,6 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
     };
     applyBasemap(0);
     m.on('click', () => cb.current.onMapClick?.());
-    // подписи улиц офлайн-схемы — только при достаточном приближении, иначе они наезжают друг на друга
-    const zoomClass = () => {
-      el.current?.classList.toggle('gx-z13', m.getZoom() >= 13);
-      el.current?.classList.toggle('gx-z14', m.getZoom() >= 14);
-    };
-    m.on('zoomend', zoomClass);
-    zoomClass();
     map.current = m;
     layer.current = cluster
       ? L.markerClusterGroup({
