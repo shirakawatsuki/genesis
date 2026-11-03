@@ -49,7 +49,8 @@ export const authToken = {
 
 /** HTTP-клиент к бэкенду. Ошибки — HttpError с detail на языке интерфейса. */
 export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, opts: { query?: Query; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
-  const url = new URL(API_URL.replace(/\/$/, '') + path);
+  // адрес API может быть относительным (/api — сайт и сервер по одному адресу)
+  const url = new URL(API_URL.replace(/\/$/, '') + path, window.location.origin);
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
   let res: Response;
   try {

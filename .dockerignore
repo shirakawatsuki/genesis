@@ -4,5 +4,8 @@ dist-demo
 dist-api
 deliverables
 legacy
-backend
 .git
+backend/.venv
+backend/**/__pycache__
+backend/*.db
+backend/tests

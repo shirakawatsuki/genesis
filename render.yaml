@@ -1,0 +1,15 @@
+# Render Blueprint: render.com → New → Blueprint → репозиторий bullsturan/sal.
+# Создаёт один бесплатный сервис: сайт + API + база с демо-данными по одной ссылке.
+services:
+  - type: web
+    name: genesis
+    runtime: docker
+    plan: free
+    branch: claude/genesis-booking-platform-7cph6b
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: SEED_ON_START
+        value: "1"
+      - key: DEMO_AUTH
+        value: "1"
