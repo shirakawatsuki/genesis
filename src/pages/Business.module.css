@@ -68,3 +68,23 @@
 .done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; }
 .doneIcon { width: 64px; height: 64px; border-radius: 50%; background: var(--success-tint); color: var(--success); display: grid; place-items: center; }
 @media (max-width: 899px) { .toggleSeg button { min-height: 44px; } }
+
+/* «Почему Genesis» и «Для салонов и мастеров» (раньше были на главной) */
+.why { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 960px) { .why { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .why { grid-template-columns: 1fr; } }
+.whyIcon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--gradient); color: #fff; margin-bottom: 14px; }
+.why h3 { font-size: 18px; margin-bottom: 6px; }
+.why p { font-size: var(--fs-sm); color: var(--ink-soft); line-height: 1.6; }
+.biz { background: var(--bg-black); position: relative; overflow: hidden; border-radius: var(--r-xl); padding: clamp(28px, 5vw, 56px); color: var(--ink-on-dark); display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: center; }
+.biz::before { content: ''; position: absolute; width: 600px; height: 600px; right: -200px; top: -300px; background: radial-gradient(circle, rgba(124,92,255,0.45), transparent 65%); pointer-events: none; }
+.biz > * { position: relative; }
+.biz h2 { color: var(--ink-on-dark); font-size: clamp(26px, 3.2vw, 38px); }
+.biz p { color: var(--muted-on-dark); margin-top: 12px; max-width: 520px; }
+.bizActions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.bizStats { display: grid; gap: 12px; }
+.bizStats > div { padding: 18px 20px; }
+.bizStats b { font-family: var(--font-serif); font-size: 30px; font-weight: 500; display: block; color: var(--ink-on-dark); }
+.bizStats span { color: var(--muted-on-dark); font-size: var(--fs-sm); }
+@media (max-width: 860px) { .biz { grid-template-columns: 1fr; } .bizStats { grid-template-columns: repeat(3, 1fr); } .bizStats > div { padding: 14px; } .bizStats b { font-size: 22px; } }
+@media (max-width: 480px) { .bizStats { grid-template-columns: 1fr; } }

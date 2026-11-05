@@ -8,7 +8,7 @@ import { Section, SectionHead } from '@/components/layout/Page';
 import { CityPrompt } from '@/components/layout/CityPrompt';
 import { CategoryIcon } from '@/components/icons';
 import { CATEGORY_PHOTOS } from '@/data/categoryPhotos';
-import { Button, Card, Chip, DateField, ErrorState, Icon, Input, Rail, RailArrows, Select, Skeleton, useRail, type IconName } from '@/components/ui';
+import { Button, Chip, DateField, ErrorState, Icon, Input, Rail, RailArrows, Select, Skeleton, useRail } from '@/components/ui';
 import { ProviderCard, ProviderCardSkeleton, providerBookHref, providerHref } from '@/components/cards/ProviderCard';
 import { MasterCard, MasterCardSkeleton } from '@/components/cards/MasterCard';
 import { parseIso, todayKey, minToHHMM } from '@/lib/dates';
@@ -181,39 +181,6 @@ export default function Home() {
         </ol>
       </Section>
 
-      <Section sand>
-        <SectionHead title={t('home.why.title')} />
-        <ul className={s.why}>
-          {(['home', 'clock', 'shield', 'globe'] as IconName[]).map((ic, i) => (
-            <li key={ic} style={{ display: 'flex' }}>
-              <Card variant="white">
-                <div className={s.whyIcon}><Icon name={ic} size={22} /></div>
-                <h3>{t(`home.why.${i + 1}.t` as TKey)}</h3>
-                <p>{t(`home.why.${i + 1}.d` as TKey)}</p>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section>
-        <div className={`${s.biz} on-dark`}>
-          <div>
-            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8FB1FF' }}>{t('home.biz.eyebrow')}</span>
-            <h2 style={{ marginTop: 10 }}>{t('home.biz.title')}</h2>
-            <p>{t('home.biz.text')}</p>
-            <div className={s.bizActions}>
-              <Button to="/business#connect">{t('home.biz.cta')}</Button>
-              <Button to="/business" variant="glass">{t('home.biz.more')}</Button>
-            </div>
-          </div>
-          <div className={s.bizStats}>
-            <Card variant="glass"><b>−60%</b><span>{t('home.biz.s1')}</span></Card>
-            <Card variant="glass"><b>15 {t('common.min')}</b><span>{t('home.biz.s2')}</span></Card>
-            <Card variant="glass"><b>0 ₸</b><span>{t('home.biz.s3')}</span></Card>
-          </div>
-        </div>
-      </Section>
     </>
   );
 }

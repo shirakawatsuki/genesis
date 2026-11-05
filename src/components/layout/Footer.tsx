@@ -12,7 +12,7 @@ export function Footer() {
         <div className={s.grid}>
           <div>
             <Link to={cp('/')} className={s.logo}>
-              Genesis<span>.</span>
+              Genesis
             </Link>
             <p className={s.about}>{t('footer.about')}</p>
           </div>

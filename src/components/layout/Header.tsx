@@ -75,7 +75,7 @@ export function Header() {
           <span className={s.screenTitle}>{screenTitle}</span>
         ) : (
           <Link to={home} className={s.logo} aria-label="Genesis">
-            Genesis<span className={s.dot}>.</span>
+            Genesis
             {mode === 'master' && <span className={s.logoBadge}>Business</span>}
           </Link>
         )}

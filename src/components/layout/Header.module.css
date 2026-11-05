@@ -13,7 +13,6 @@
   color: var(--ink-on-dark);
 }
 .logo { font-family: var(--font-serif); font-size: 20px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; display: inline-flex; align-items: center; min-height: var(--tap); }
-.logo .dot { color: var(--glow-a); }
 .logoBadge { font-family: var(--font-sans); font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: var(--gradient); color: #fff; }
 .links { display: flex; gap: 2px; margin-left: 12px; }
 .links a {
