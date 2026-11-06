@@ -79,3 +79,19 @@ ul, ol { list-style: none; }
   a[href^='tel:'] { display: inline-flex; align-items: center; min-height: 44px; }
   input, select, textarea { font-size: 16px; }
 }
+
+/* Полосы прокрутки в стиле сайта: тонкий градиентный «ползунок» без стрелок и фона */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(62, 123, 250, 0.45), rgba(124, 92, 255, 0.45)) padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--glow-a), var(--glow-b)) padding-box; border-width: 2px; }
+::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, var(--accent-dark), var(--glow-b)) padding-box; border-width: 2px; }
+/* Firefox (и браузеры без ::-webkit-scrollbar) — стандартные свойства */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(124, 92, 255, 0.5) transparent; }
+}

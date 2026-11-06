@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
+import { attachWheel } from './wheel';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import '../map.css';
 import type { MapHandle, MapMarker, MapProviderProps } from '../types';
@@ -56,13 +57,15 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
       zoomControl: false,
       attributionControl: true,
       dragging: interactive,
-      scrollWheelZoom: interactive,
+      // колёсико и тачпад обрабатываем сами (./wheel): свайп двигает карту, щипок и колёсико мыши — зум
+      scrollWheelZoom: false,
       doubleClickZoom: interactive,
       touchZoom: interactive,
       keyboard: interactive,
       boxZoom: interactive,
     });
     if (interactive) L.control.zoom({ position: 'bottomright' }).addTo(m);
+    const detachWheel = interactive ? attachWheel(m) : () => {};
     let timer = 0;
     let disposed = false;
     const applyBasemap = (i: number) => {
@@ -120,6 +123,7 @@ const LeafletMap = forwardRef<MapHandle, MapProviderProps>(function LeafletMap(p
       disposed = true;
       window.clearTimeout(timer);
       ro.disconnect();
+      detachWheel();
       m.remove();
       map.current = null;
       layer.current = null;
