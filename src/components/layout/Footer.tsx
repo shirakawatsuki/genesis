@@ -35,6 +35,7 @@ export function Footer() {
           <div>
             <h2>{t('footer.project')}</h2>
             <ul>
+              <li><Link to="/privacy">{t('footer.privacy')}</Link></li>
               <li><Link to="/ui">{t('footer.uikit')}</Link></li>
               <li><span>{t('footer.api')}</span></li>
               <li><span>{t('footer.city')}</span></li>

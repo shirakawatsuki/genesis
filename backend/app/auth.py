@@ -11,7 +11,7 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Header
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import models
@@ -54,6 +54,13 @@ def get_or_create_user(session: Session, phone: str) -> models.User:
             user.name = user.name or master.name
     session.flush()
     return user
+
+
+def purge_expired(session: Session) -> None:
+    """Просроченные коды и сессии не храним: удаляются при каждом новом входе."""
+    now = now_local()
+    session.execute(delete(models.AuthCode).where(models.AuthCode.expires_at < now))
+    session.execute(delete(models.AuthSession).where(models.AuthSession.expires_at < now))
 
 
 def start_session(session: Session, user: models.User) -> str:

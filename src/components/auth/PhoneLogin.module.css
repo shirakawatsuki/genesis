@@ -18,3 +18,4 @@
   .card { padding: 22px 16px; }
   .actions > * { flex: 1; }
 }
+.consent { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.5; }

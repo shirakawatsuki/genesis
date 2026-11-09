@@ -1,3 +1,4 @@
+import { Consent } from '@/components/legal/Consent';
 import { useState } from 'react';
 import { api, toApiError, type AuthUser } from '@/api';
 import { useT } from '@/i18n';
@@ -64,6 +65,7 @@ export function PhoneLogin({ title, text, defaultPhone, onDone }: Props) {
           {demoCode && <p className={s.demo}><Icon name="info" size={16} /> {t('auth.demoCode', { code: demoCode })}</p>}
         </>
       )}
+      {step === 'phone' && <Consent className={s.consent} text={t('auth.consent')} />}
       {err && <InlineError>{err}</InlineError>}
       <div className={s.actions}>
         {step === 'code' && <Button variant="ghost" type="button" onClick={() => { setStep('phone'); setCode(''); setErr(null); }}>{t('auth.changePhone')}</Button>}

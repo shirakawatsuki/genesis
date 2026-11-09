@@ -46,3 +46,7 @@
 .authRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); }
 .authBox { margin: 0 0 20px; }
 .authBox > .authRow { padding: 14px 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line, rgba(20, 24, 40, 0.08)); }
+.privacyRow { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); }
+.privacyLink { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
+.deleteLink { margin-left: auto; color: var(--danger) !important; }
+.privacyRow > span { flex: 1 1 220px; min-width: 0; }

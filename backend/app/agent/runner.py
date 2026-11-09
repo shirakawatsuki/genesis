@@ -54,6 +54,14 @@ def _system(role: str, ctx: str) -> list[dict]:
     return [{"type": "text", "text": rules, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": ctx}]
 
 
+def _for_model(out: dict) -> dict:
+    """Номера клиентов модели не нужны: они уходят сайту в proposal, а в запрос к ИИ — нет."""
+    prop = out.get("proposal")
+    if isinstance(prop, dict) and "phones" in prop:
+        return {**out, "proposal": {k: v for k, v in prop.items() if k != "phones"}}
+    return out
+
+
 def run(session: Session, *, history: list[dict], role: str, city: str, lang: str, user_phone: str | None, ctx: Ctx | None = None, llm=None) -> AgentReply:
     """history — [{role: user|assistant, content: str}], последняя реплика — пользователя."""
     if llm is None:
@@ -116,7 +124,7 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
             reply.trace.append({"tool": tu.name, "input": dict(tu.input), "output": out})
             if not is_error and out.get("proposal"):
                 reply.proposal = out["proposal"]
-            results.append({"type": "tool_result", "tool_use_id": tu.id, "content": json.dumps(out, ensure_ascii=False), "is_error": is_error})
+            results.append({"type": "tool_result", "tool_use_id": tu.id, "content": json.dumps(_for_model(out), ensure_ascii=False), "is_error": is_error})
         # все результаты — одним сообщением
         messages.append({"role": "user", "content": results})
 

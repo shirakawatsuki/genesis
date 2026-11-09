@@ -4,11 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .. import config, models, sms
-from ..auth import CODE_ATTEMPTS, CODE_RESEND, CODE_TTL, CurrentUser, _bearer, get_or_create_user, new_code, same, sha, start_session
+from ..auth import CODE_ATTEMPTS, CODE_RESEND, CODE_TTL, CurrentUser, _bearer, get_or_create_user, new_code, purge_expired, same, sha, start_session
 from ..database import get_session
 from ..errors import fail
 from ..phone import normalize_phone, phone_error
@@ -58,6 +58,7 @@ def send_code(body: CodeRequest, session: SessionDep):
         raise fail(422, "Укажите телефон в формате +7 7XX XXX XX XX")
     phone = normalize_phone(body.phone)
     now = now_local()
+    purge_expired(session)
     last = session.scalar(select(models.AuthCode).where(models.AuthCode.phone == phone).order_by(models.AuthCode.created_at.desc()).limit(1))
     if last and now - last.created_at < CODE_RESEND:
         raise fail(429, "Код уже отправлен. Повторно — через 30 секунд.")
@@ -104,3 +105,37 @@ def logout(session: SessionDep, _: CurrentUser, authorization: Annotated[str | N
     if s:
         session.delete(s)
         session.commit()
+
+
+DELETED_NAME = "Удалённый клиент"
+DELETED_PHONE = "+70000000000"
+
+
+@router.delete(
+    "/me",
+    status_code=204,
+    summary="Удалить аккаунт и мои данные",
+    description="Удаляет пользователя, его сессии, коды входа и избранное. В прошедших записях имя, телефон, комментарий "
+    "и фото заменяются обезличенными значениями (салону остаётся только факт визита для учёта). "
+    "Если есть предстоящие записи — сначала их нужно отменить (409). Аккаунты салонов и мастеров удаляются через поддержку (403).",
+)
+def delete_me(session: SessionDep, user: CurrentUser):
+    if user.role != "client":
+        raise fail(403, "Аккаунт салона или мастера удаляется через поддержку: в нём записи и расписание других людей.")
+    now = now_local()
+    upcoming = session.scalar(
+        select(models.Booking.id).where(models.Booking.phone == user.phone, models.Booking.status == "confirmed", models.Booking.ends_at > now).limit(1)
+    )
+    if upcoming:
+        raise fail(409, "Сначала отмените предстоящие записи — мастер ждёт вас.")
+    session.execute(
+        update(models.Booking)
+        .where(models.Booking.phone == user.phone)
+        .values(client_name=DELETED_NAME, phone=DELETED_PHONE, comment="", reference_text="", reference_photos=[], manage_token_hash=None)
+    )
+    session.execute(delete(models.Favorite).where(models.Favorite.user_id == user.id))
+    session.execute(delete(models.AuthSession).where(models.AuthSession.user_id == user.id))
+    session.execute(delete(models.AuthCode).where(models.AuthCode.phone == user.phone))
+    session.execute(delete(models.Lead).where(models.Lead.phone == user.phone))
+    session.delete(user)
+    session.commit()

@@ -39,6 +39,8 @@ export default function ClientCabinet() {
   const [newSlot, setNewSlot] = useState<Slot | null>(null);
   const [busy, setBusy] = useState(false);
   const [modalErr, setModalErr] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = !api.auth.required || user?.role === 'client';
 
   const now = Date.now();
   const { upcoming, past } = useMemo(() => {
@@ -92,6 +94,22 @@ export default function ClientCabinet() {
       setPaying(null);
     } catch (e) {
       setModalErr(toApiError(e).detail);
+    }
+  };
+
+  const doDelete = async () => {
+    setBusy(true);
+    setModalErr(null);
+    try {
+      await api.account.deleteMe();
+      setDeleting(false);
+      toast.show(t('me.deleted'), 'success');
+      res.reload();
+      favs.reload();
+    } catch (e) {
+      setModalErr(toApiError(e).detail);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -222,7 +240,25 @@ export default function ClientCabinet() {
             )
           )}
         </TabPanel>
+
+        <p className={cx(s.authRow, s.privacyRow)}>
+          <Icon name="shield" size={16} />
+          <span>{t('me.privacyRow')} <Link to="/privacy" className={s.privacyLink}>{t('privacy.link')}</Link></span>
+          {canDelete && (
+            <Button variant="link" className={s.deleteLink} onClick={() => { setDeleting(true); setModalErr(null); }}>{t('me.deleteBtn')}</Button>
+          )}
+        </p>
       </div>
+
+      <Modal
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        title={t('me.deleteTitle')}
+        footer={<><Button variant="ghost" onClick={() => setDeleting(false)}>{t('common.cancel')}</Button><Button variant="danger" onClick={doDelete} loading={busy}>{t('me.deleteConfirm')}</Button></>}
+      >
+        <p>{api.auth.required ? t('me.deleteText') : t('me.deleteTextDemo')}</p>
+        {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
+      </Modal>
 
       <Modal
         open={!!cancelling}

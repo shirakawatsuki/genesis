@@ -29,7 +29,8 @@ MASTER_RULES = """You are talking to a salon owner or an independent specialist 
 
 def context_block(*, today: str, now_time: str, city: str, role: str, lang: str, user_phone: str | None) -> str:
     who = "a client" if role == "client" else "a salon owner / specialist"
-    signed = f"signed in with phone {user_phone}" if user_phone else "not signed in"
+    # номер модели не нужен: инструменты берут его из контекста на сервере, в запрос к ИИ он не уходит
+    signed = "signed in (their bookings are available via my_bookings)" if user_phone else "not signed in"
     return (
         f"Today is {today}, current time in Almaty {now_time} (UTC+5). City selected on the site: {city}. "
         f"You are talking to {who}, {signed}. Site interface language: {lang} (reply in the user's own language)."

@@ -23,6 +23,7 @@ const DashSchedule = lazy(() => import('@/pages/Dashboard/Schedule'));
 const DashStats = lazy(() => import('@/pages/Dashboard/Stats'));
 const DashAi = lazy(() => import('@/pages/Dashboard/AiAdmin'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
+const Privacy = lazy(() => import('@/pages/Privacy'));
 
 const wrap = (node: ReactNode) => <Suspense fallback={<div style={{ paddingTop: 140 }}><Spinner /></div>}>{node}</Suspense>;
 
@@ -55,6 +56,7 @@ export function AppRoutes() {
           <Route path="ai" element={wrap(<DashAi />)} />
         </Route>
         <Route path="ui" element={wrap(<UiKit />)} />
+        <Route path="privacy" element={wrap(<Privacy />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

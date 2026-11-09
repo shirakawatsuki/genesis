@@ -225,6 +225,23 @@ function addBooking(b: Booking) {
   bump();
 }
 
+/** id записей, созданных на этом устройстве */
+function createdBookingIds(): Set<string> {
+  return new Set((storage.get<Booking[]>(K.created, []) ?? []).map((b) => b.id));
+}
+
+/** Удалить записи, созданные на этом устройстве (удаление данных клиента) */
+function removeCreatedBookings(phones: Set<string>): Booking[] {
+  const created = storage.get<Booking[]>(K.created, []) ?? [];
+  const removed = created.filter((b) => phones.has(b.phone));
+  storage.set(K.created, created.filter((b) => !phones.has(b.phone)));
+  const patch = storage.get<Record<string, Partial<Booking>>>(K.patch, {}) ?? {};
+  removed.forEach((b) => delete patch[b.id]);
+  storage.set(K.patch, patch);
+  bump();
+  return removed;
+}
+
 function patchBooking(id: string, p: Partial<Booking>) {
   const patch = storage.get<Record<string, Partial<Booking>>>(K.patch, {}) ?? {};
   patch[id] = { ...(patch[id] ?? {}), ...p };
@@ -273,6 +290,8 @@ export const db = {
   computeSlots,
   nearestSlot,
   addBooking,
+  removeCreatedBookings,
+  createdBookingIds,
   patchBooking,
   patchService,
   addService,

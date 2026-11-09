@@ -1,3 +1,4 @@
+import { Consent } from '@/components/legal/Consent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MasterAvatar } from '@/components/cards/MasterAvatar';
 import { localize as l } from '@/lib/locale';
@@ -431,7 +432,7 @@ function Flow({ ctx, initial }: { ctx: Ctx; initial: { master: string | null; se
                   <PhoneInput id="bk-phone" label={t('booking.phone')} value={phone} onChange={setPhone} onBlur={() => setTouched((x) => ({ ...x, phone: true }))} hint={t('booking.phoneHint')} error={touched.phone ? phoneErr : null} required />
                   <Textarea label={t('booking.comment')} placeholder={t('booking.commentPh')} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} rows={3} />
                 </div>
-                <p className={s.consent}>{t('booking.consent')}</p>
+                <Consent className={s.consent} text={t('booking.consent')} />
                 <button type="submit" hidden />
               </form>
             )}
