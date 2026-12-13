@@ -118,6 +118,7 @@ export const en: Record<TKey, string> = {
   'footer.connect': 'List your salon',
   'footer.uikit': 'Design system',
   'footer.api': 'API contract — see README',
+  'footer.qr': 'Open Genesis on your phone — point the camera at the QR code',
   'footer.rights': '© 2026 Genesis. Demo version, all data is fictional.',
   'footer.city': '{city}, Kazakhstan',
 
