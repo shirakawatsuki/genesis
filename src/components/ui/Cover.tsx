@@ -228,7 +228,7 @@ export function Cover({ theme, seed, variant = 0 }: { theme: Category; seed: str
   const mirror = h % 2 === 1;
   const dx = (h % 5) * 6 - 12;
   const scale = 0.92 + ((h >> 3) % 3) * 0.05;
-  const circles = [0, 1, 2].map((k) => ({ x: ((h >> (k * 4)) % 280) + 20, y: ((h >> (k * 4 + 2)) % 160) + 20, r: 26 + ((h >> k) % 30) }));
+  const circles = [0, 1, 2].map((k) => ({ x: ((h >>> (k * 4)) % 280) + 20, y: ((h >>> (k * 4 + 2)) % 160) + 20, r: 26 + ((h >>> k) % 30) }));
   return (
     <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
       <defs>

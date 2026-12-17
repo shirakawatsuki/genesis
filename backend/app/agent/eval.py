@@ -1,14 +1,14 @@
 """
 Проверочные диалоги помощника на настоящем Claude.
 
-    ANTHROPIC_API_KEY=... python -m app.agent.eval            # все диалоги
-    ANTHROPIC_API_KEY=... python -m app.agent.eval kk_book    # только выбранные
+    ANTHROPIC_API_KEY=... AGENT_MODEL=... python -m app.agent.eval            # все диалоги
+    ANTHROPIC_API_KEY=... AGENT_MODEL=... python -m app.agent.eval kk_book    # только выбранные
 
 Диалоги идут на отдельной временной базе с демо-данными (рабочая база не меняется). Каждый ответ
 проверяется автоматически: язык, «только правда» (каждая цена и время в тексте есть в данных, которые
 вернули инструменты, или в сообщении пользователя), вопрос-подтверждение перед действием, никаких
 просьб о карте, длина и эмодзи, плюс ожидания конкретного диалога (какой инструмент, какое действие).
-Отчёт — в консоли и в eval-report.json. Один прогон — около 25 диалогов, порядка доллара на claude-opus-5-5.
+Отчёт — в консоли и в eval-report.json. Один прогон — около 25 диалогов, порядка доллара на старшей модели.
 """
 import json
 import re
@@ -179,7 +179,7 @@ def run_case(session, case: Case, llm=None) -> dict:
 
 def main(argv: list[str], llm=None) -> int:
     if llm is None and not config.AGENT_ENABLED:
-        print("Нужен ключ: ANTHROPIC_API_KEY=... python -m app.agent.eval")
+        print("Нужны ключ и модель: ANTHROPIC_API_KEY=... AGENT_MODEL=... python -m app.agent.eval")
         return 2
     picked = [c for c in CASES if not argv or c.id in argv]
     with tempfile.TemporaryDirectory() as tmp:

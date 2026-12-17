@@ -66,7 +66,7 @@ def run(session: Session, *, history: list[dict], role: str, city: str, lang: st
     """history — [{role: user|assistant, content: str}], последняя реплика — пользователя."""
     if llm is None:
         if not config.AGENT_ENABLED:
-            raise AgentUnavailable("ANTHROPIC_API_KEY не задан")
+            raise AgentUnavailable("ANTHROPIC_API_KEY или AGENT_MODEL не заданы")
         llm = client()
     now = now_local()
     system = _system(role, context_block(today=now.date().isoformat(), now_time=now.strftime("%H:%M"), city=city, role=role, lang=lang, user_phone=user_phone))
