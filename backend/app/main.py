@@ -1,6 +1,8 @@
 """
 Genesis API. Запуск: uvicorn app.main:app --reload  (документация — http://localhost:8000/docs)
 """
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -8,10 +10,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import config
+from . import config, jobs
 from .database import Base, engine
 from .routers import agent, analytics, promotions, auth, bookings, business, catalog, me, slots, notifications
 from .seed import ensure_seeded
+
+
+async def _jobs_loop() -> None:
+    """Напоминания о визитах и push — раз в JOBS_INTERVAL секунд, в отдельном потоке (работа с базой синхронная)."""
+    while True:
+        await asyncio.to_thread(jobs.run_in_new_session)
+        await asyncio.sleep(config.JOBS_INTERVAL)
 
 
 @asynccontextmanager
@@ -20,7 +29,12 @@ async def lifespan(_: FastAPI):
         ensure_seeded()
     else:
         Base.metadata.create_all(engine)
+    task = asyncio.create_task(_jobs_loop()) if config.JOBS_ENABLED else None
     yield
+    if task:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(

@@ -7,6 +7,8 @@ export interface NotifyPrefs {
   reminders: boolean;
   promotions: boolean;
   schedule: boolean;
+  /** дублировать уведомления push-ем в мобильное приложение */
+  push: boolean;
 }
 
 export interface AuthUser {

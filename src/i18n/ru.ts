@@ -1335,6 +1335,13 @@ export const ru = {
   "promo.f.weekdaysHint": "Ничего не выбрано — скидка в любой день.",
   "promo.onlyDays": "только {days}",
   "promo.linked": "Акция «{title}» {discount}: скидка применится при записи на визит с {from} по {to}.",
+  "profile.notify.push": "Push в мобильном приложении",
+  "profile.browser.text": "Уведомления браузера на этом устройстве — когда сайт открыт в фоне.",
+  "profile.browser.ask": "Включить",
+  "profile.browser.denied": "Уведомления для сайта запрещены в настройках браузера.",
+  "profile.browser.on": "Уведомления браузера на этом устройстве",
+  "notif.reminder.h24": "Завтра визит",
+  "notif.reminder.h2": "Визит через 2 часа",
 } as const;
 
 export type TKey = keyof typeof ru;

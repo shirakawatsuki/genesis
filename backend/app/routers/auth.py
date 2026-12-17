@@ -96,7 +96,7 @@ class ProfilePatch(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=80)
     email: str | None = Field(None, description="пустая строка — удалить e-mail")
     city: City | None = None
-    notify: dict[str, bool] | None = Field(None, description="какие уведомления присылать: bookings, reminders, promotions, schedule")
+    notify: dict[str, bool] | None = Field(None, description="какие уведомления присылать: bookings, reminders, promotions, schedule; push — дублировать в приложение")
 
 
 class PasswordChange(BaseModel):
@@ -133,7 +133,7 @@ class ActivityOut(BaseModel):
     created_at: datetime
 
 
-NOTIFY_DEFAULT = {"bookings": True, "reminders": True, "promotions": True, "schedule": True}
+NOTIFY_DEFAULT = {"bookings": True, "reminders": True, "promotions": True, "schedule": True, "push": True}
 
 
 def user_out(u: models.User) -> dict:

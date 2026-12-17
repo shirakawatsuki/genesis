@@ -23,3 +23,11 @@ AGENT_ENABLED = bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH
 AGENT_MODEL = os.getenv("AGENT_MODEL", "claude-opus-5-5")
 # low — быстрые ответы в чате; medium / high — глубже, но дольше и дороже
 AGENT_EFFORT = os.getenv("AGENT_EFFORT", "low")
+
+# Фоновые задачи: напоминания о визитах (за 24 ч и за 2 ч) и отправка push. Интервал — в секундах.
+JOBS_ENABLED = os.getenv("JOBS_ENABLED", "1") == "1"
+JOBS_INTERVAL = int(os.getenv("JOBS_INTERVAL", "60"))
+# Push через Expo Push Service (для приложений на Expo; токен доступа — по желанию, если включён в аккаунте Expo)
+PUSH_ENABLED = os.getenv("PUSH_ENABLED", "1") == "1"
+EXPO_PUSH_URL = os.getenv("EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send")
+EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN", "")

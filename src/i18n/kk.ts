@@ -1337,4 +1337,11 @@ export const kk: Record<TKey, string> = {
   "promo.f.weekdaysHint": "Ештеңе таңдалмаса — кез келген күні жеңілдік.",
   "promo.onlyDays": "тек {days}",
   "promo.linked": "«{title}» акциясы {discount}: {from} – {to} аралығындағы келуге жазылғанда жеңілдік қолданылады.",
+  "profile.notify.push": "Мобильді қосымшадағы push",
+  "profile.browser.text": "Осы құрылғыдағы браузер хабарламалары — сайт фонда ашық болғанда.",
+  "profile.browser.ask": "Қосу",
+  "profile.browser.denied": "Сайт хабарламаларына браузер баптауларында тыйым салынған.",
+  "profile.browser.on": "Осы құрылғыдағы браузер хабарламалары",
+  "notif.reminder.h24": "Ертең келу уақыты",
+  "notif.reminder.h2": "2 сағаттан кейін келу",
 };

@@ -7,7 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import CurrentUser, _bearer, sha
+from ..auth import CurrentAdmin, CurrentUser, _bearer, sha
 from ..database import get_session
 from ..timeutil import now_local, to_iso
 
@@ -37,6 +37,7 @@ class ReadRequest(BaseModel):
 class DeviceIn(BaseModel):
     token: str = Field(min_length=10, max_length=200, description="Expo push token: ExponentPushToken[…]")
     platform: Literal["ios", "android"]
+    lang: Literal["ru", "kk", "en"] = "ru"
 
 
 def _out(n: models.Notification) -> dict:
@@ -69,7 +70,7 @@ def register_device(body: DeviceIn, session: SessionDep, user: CurrentUser, auth
     if d is None:
         d = models.DeviceToken(token=body.token, created_at=now)
         session.add(d)
-    d.user_id, d.platform, d.last_seen_at = user.id, body.platform, now
+    d.user_id, d.platform, d.lang, d.last_seen_at = user.id, body.platform, body.lang, now
     d.session_hash = sha(_bearer(authorization) or "")
     session.commit()
 
@@ -80,3 +81,10 @@ def unregister_device(token: str, session: SessionDep, user: CurrentUser):
     if d and d.user_id == user.id:
         session.delete(d)
         session.commit()
+
+
+@router.post("/jobs/run", summary="Запустить напоминания и push сейчас (администратор; обычно — автоматически раз в минуту)")
+def run_jobs(session: SessionDep, admin: CurrentAdmin):
+    from .. import jobs
+
+    return jobs.run_once(session)

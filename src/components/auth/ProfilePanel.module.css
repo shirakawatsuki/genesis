@@ -29,3 +29,4 @@
   .grid { grid-template-columns: 1fr; }
   .card { padding: 20px 16px; }
 }
+.browser { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, rgba(20, 24, 40, 0.08)); }

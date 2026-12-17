@@ -35,6 +35,11 @@ uvicorn app.main:app --reload
 | `CORS_ORIGINS` | — | адреса сайта в продакшене, которым разрешены запросы (через запятую) |
 | `CORS_ORIGIN_REGEX` | любой порт `localhost` / `127.0.0.1` | для разработки; пустая строка — выключить |
 | `SEED_ON_START` | `1` | загружать демо-данные в пустую базу при старте |
+| `JOBS_ENABLED` | `1` | фоновые задачи: напоминания о визите за 24 ч и 2 ч, отправка push |
+| `JOBS_INTERVAL` | `60` | как часто запускать фоновые задачи, секунд |
+| `PUSH_ENABLED` | `1` | отправлять push через Expo Push API на устройства из `POST /notifications/devices` |
+| `EXPO_PUSH_URL` | `https://exp.host/--/api/v2/push/send` | адрес Expo Push API |
+| `EXPO_ACCESS_TOKEN` | — | токен Expo, если в проекте Expo включена защита push (только через переменную окружения) |
 | `DEMO_AUTH` | `1` | код входа возвращается в ответе (`demo_code`), пока не подключён SMS-провайдер; в продакшене — `0` |
 | `DEMO_OWNER_PHONE` | `+77010000002` | номер владельца демо-салона «Сая Beauty Room» |
 

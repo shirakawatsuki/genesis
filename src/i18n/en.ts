@@ -1353,4 +1353,11 @@ export const en: Record<TKey, string> = {
   "promo.f.weekdaysHint": "Nothing selected — the discount applies any day.",
   "promo.onlyDays": "only {days}",
   "promo.linked": "Promotion “{title}” {discount}: the discount applies when booking a visit {from} – {to}.",
+  "profile.notify.push": "Push in the mobile app",
+  "profile.browser.text": "Browser notifications on this device while the site is open in the background.",
+  "profile.browser.ask": "Turn on",
+  "profile.browser.denied": "Notifications for this site are blocked in the browser settings.",
+  "profile.browser.on": "Browser notifications on this device",
+  "notif.reminder.h24": "Your visit is tomorrow",
+  "notif.reminder.h2": "Your visit is in 2 hours",
 };

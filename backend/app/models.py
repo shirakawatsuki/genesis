@@ -378,6 +378,8 @@ class DeviceToken(Base):
     platform: Mapped[str] = mapped_column(String(10))
     # сессия, в которой токен прислали: при выходе на этом устройстве push туда больше не идут
     session_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    # язык приложения (ru | kk | en) — на нём приходят push
+    lang: Mapped[str] = mapped_column(String(2), default="ru")
     created_at: Mapped[datetime] = mapped_column(DateTime)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime)
 

@@ -9,6 +9,7 @@ from datetime import date, datetime
 # приложение не должно трогать рабочую базу: свой движок подменяется в фикстуре client
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SEED_ON_START"] = "0"
+os.environ["JOBS_ENABLED"] = "0"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

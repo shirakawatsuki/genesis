@@ -5,17 +5,46 @@ import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Button, Chip, EmptyState, ErrorState, Icon, InlineError, Input, Skeleton, Switch, useToast } from '@/components/ui';
 import { displayPhone } from '@/lib/phone';
+import { browserNotifyState, setBrowserNotify } from '@/components/notifications/NotificationBell';
 import { formatSlot } from '@/lib/format';
 import { toIsoLocal } from '@/lib/dates';
 import type { City } from '@/types';
 import s from './ProfilePanel.module.css';
 
-const NOTIFY_KEYS: Array<keyof NotifyPrefs> = ['bookings', 'reminders', 'promotions', 'schedule'];
+const NOTIFY_KEYS: Array<keyof NotifyPrefs> = ['bookings', 'reminders', 'promotions', 'schedule', 'push'];
 const KNOWN_ACTIONS = new Set([
   'register', 'login_password', 'login_code', 'logout', 'login_locked', 'password_reset', 'password_change', 'profile_update', 'master_phone',
   'booking_create', 'booking_cancel', 'booking_move', 'booking_pay', 'booking_confirm', 'booking_status', 'time_off_add', 'time_off_remove',
   'schedule_update', 'promotion_create', 'promotion_update',
 ]);
+
+/** Системные уведомления браузера на этом устройстве: запрос разрешения и выключатель */
+function BrowserNotify() {
+  const { t } = useT();
+  const [state, setState] = useState(browserNotifyState);
+  if (state === 'unsupported') return null;
+  const ask = async () => {
+    await Notification.requestPermission().catch(() => undefined);
+    if (Notification.permission === 'granted') setBrowserNotify(true);
+    setState(browserNotifyState());
+  };
+  return (
+    <div className={s.browser}>
+      {state === 'on' || state === 'off' ? (
+        <Switch
+          checked={state === 'on'}
+          onChange={(v) => { setBrowserNotify(v); setState(browserNotifyState()); }}
+          label={<span>{t('profile.browser.on')}</span>}
+        />
+      ) : (
+        <>
+          <span className={s.muted}>{t(state === 'denied' ? 'profile.browser.denied' : 'profile.browser.text')}</span>
+          {state === 'default' && <Button size="sm" variant="secondary" onClick={ask}>{t('profile.browser.ask')}</Button>}
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Профиль: личные данные, уведомления, пароль и журнал действий (только с сервером) */
 export function ProfilePanel({ user }: { user: AuthUser }) {
@@ -116,6 +145,7 @@ export function ProfilePanel({ user }: { user: AuthUser }) {
             </li>
           ))}
         </ul>
+        <BrowserNotify />
       </section>
 
       <section className={s.card} aria-labelledby="pf-pw">
