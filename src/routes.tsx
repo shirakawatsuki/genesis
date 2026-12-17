@@ -22,6 +22,7 @@ const DashServices = lazy(() => import('@/pages/Dashboard/Services'));
 const DashSchedule = lazy(() => import('@/pages/Dashboard/Schedule'));
 const DashStats = lazy(() => import('@/pages/Dashboard/Stats'));
 const DashAi = lazy(() => import('@/pages/Dashboard/AiAdmin'));
+const Admin = lazy(() => import('@/pages/Admin'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 
@@ -55,6 +56,7 @@ export function AppRoutes() {
           <Route path="stats" element={wrap(<DashStats />)} />
           <Route path="ai" element={wrap(<DashAi />)} />
         </Route>
+        <Route path="admin" element={wrap(<Admin />)} />
         <Route path="ui" element={wrap(<UiKit />)} />
         <Route path="privacy" element={wrap(<Privacy />)} />
         <Route path="*" element={<NotFound />} />

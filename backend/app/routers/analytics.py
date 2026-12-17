@@ -90,7 +90,11 @@ def finance(sc: ScopeDep, session: SessionDep, from_: From = None, to: To = None
     a, b = _period(from_, to)
     cat = Catalog(session)
     pa, pb = a - (b - a) - timedelta(days=1), a - timedelta(days=1)
-    return an.finance(_rows(session, cat, sc, a, b), _rows(session, cat, sc, pa, pb), cat, a, b, group)
+    out = an.finance(_rows(session, cat, sc, a, b), _rows(session, cat, sc, pa, pb), cat, a, b, group)
+    # прошлый период начинается раньше первой записи — сравнение неполное, об этом говорим прямо
+    first = min((x.starts_at.date() for x in _rows(session, cat, sc, pa, b)), default=None)
+    out["previous_partial"] = first is None or first > pa
+    return out
 
 
 @router.get("/clients", summary="Клиенты: новые и постоянные, частота визитов, отмены и неявки")

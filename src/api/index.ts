@@ -25,11 +25,12 @@ import { business as remoteBusiness } from './remote/business';
 import { auth } from './remote/auth';
 import { account } from './account';
 import { notifications } from './remote/notifications';
+import { analytics } from './remote/analytics';
 
 const mocks = { salons, masters, services, reviews, slots, search, bookings, favorites, business };
 const server: typeof mocks = { ...remote, bookings: remoteBookings, favorites: remoteFavorites, business: remoteBusiness };
 
-export const api = { ...(USE_MOCKS ? mocks : server), meta, photoSearch, agent, auth, account, notifications };
+export const api = { ...(USE_MOCKS ? mocks : server), meta, photoSearch, agent, auth, account, notifications, analytics };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
 export type { AppNotification, NotificationKind } from './remote/notifications';

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, toApiError, type AuthUser, type NotifyPrefs } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
@@ -79,6 +80,7 @@ export function ProfilePanel({ user }: { user: AuthUser }) {
     }
   };
 
+  const navigate = useNavigate();
   const roleLabel = user.is_admin ? t('profile.role.admin') : user.role === 'owner' ? t('profile.role.owner') : user.role === 'master' ? (user.salon_id ? t('profile.role.staff') : t('profile.role.master')) : t('profile.role.client');
 
   return (
@@ -87,7 +89,7 @@ export function ProfilePanel({ user }: { user: AuthUser }) {
         <h2 id="pf-data">{t('profile.data')}</h2>
         <dl className={s.facts}>
           <div><dt>{t('auth.phone')}</dt><dd>{displayPhone(user.phone)}</dd></div>
-          <div><dt>{t('profile.role')}</dt><dd>{roleLabel}</dd></div>
+          <div><dt>{t('profile.role')}</dt><dd>{roleLabel}{user.is_admin && <> · <Button variant="link" onClick={() => navigate('/admin')}>{t('admin.open')}</Button></>}</dd></div>
           {user.created_at && <div><dt>{t('profile.since')}</dt><dd>{formatSlot(toIsoLocal(user.created_at), t)}</dd></div>}
         </dl>
         <Input label={t('auth.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" />

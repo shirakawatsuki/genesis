@@ -43,6 +43,16 @@ def share(a: float, b: float) -> float:
     return round(a / b, 4) if b else 0.0
 
 
+def owner_of(cat: Catalog, svc: models.Service | None) -> str:
+    """Чья услуга: название салона или имя частного мастера (одинаковые названия услуг на платформе различимы)."""
+    if not svc:
+        return ""
+    if svc.salon_id and svc.salon_id in cat.salons:
+        return cat.salons[svc.salon_id].name
+    mids = cat.service_masters.get(svc.id) or []
+    return cat.masters[mids[0]].name if mids and mids[0] in cat.masters else ""
+
+
 def demand(b: models.Booking) -> bool:
     return b.status != "cancelled"
 
@@ -164,7 +174,7 @@ def finance(rows: list[models.Booking], prev: list[models.Booking], cat: Catalog
         if x.status != "completed":
             continue
         service = cat.services.get(x.service_id)
-        t = svc.setdefault(x.service_id, {"service_id": x.service_id, "name": service.name if service else {}, "category": service.category if service else "", "count": 0, "revenue": 0})
+        t = svc.setdefault(x.service_id, {"service_id": x.service_id, "name": service.name if service else {}, "owner": owner_of(cat, service), "category": service.category if service else "", "count": 0, "revenue": 0})
         t["count"] += 1
         t["revenue"] += x.price
         c = by_cat.setdefault(t["category"], {"category": t["category"], "count": 0, "revenue": 0})
@@ -561,7 +571,7 @@ def forecast(history: list[models.Booking], cap: Capacity, cat: Catalog) -> dict
     top = []
     for sid, cnt in sorted(last_w.items(), key=lambda kv: -kv[1])[:8]:
         svc = cat.services.get(sid)
-        top.append({"service_id": sid, "name": svc.name if svc else {}, "category": svc.category if svc else "",
+        top.append({"service_id": sid, "name": svc.name if svc else {}, "owner": owner_of(cat, svc), "category": svc.category if svc else "",
                     "window_days": win, "last": cnt, "prev": prev_w.get(sid, 0),
                     "growth": pct(cnt, prev_w[sid]) if prev_w.get(sid, 0) >= 3 else None,
                     "expected_30": round(share(cnt, total_w) * next30)})
@@ -703,6 +713,12 @@ def month_insights(mo: dict) -> list[dict]:
         evidence = [ev("weekend_avg", we, "num"), ev("weekday_avg", wd, "num"), ev("difference", ratio, "pct"), ev("source", src_we, "text")]
         if src_we == "month" and g["weekend"]["load_avg"] is not None and g["weekday"]["load_avg"] is not None:
             evidence += [ev("weekend_load", g["weekend"]["load_avg"], "pct"), ev("weekday_load", g["weekday"]["load_avg"], "pct")]
+        # в месяце с прошедшими днями решает и загрузка: в выходные часто работает меньше мастеров
+        load_ratio = None
+        if src_we == "month" and g["weekend"]["load_avg"] and g["weekday"]["load_avg"]:
+            load_ratio = pct(g["weekend"]["load_avg"], g["weekday"]["load_avg"])
+        if load_ratio is not None and abs(load_ratio) > abs(ratio or 0):
+            ratio = load_ratio
         if ratio is not None and ratio >= 0.2:
             out.append({"kind": "weekend_peak", "priority": 1, "action": "schedule", "params": {}, "evidence": evidence})
         elif ratio is not None and ratio <= -0.2:

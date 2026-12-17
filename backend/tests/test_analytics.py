@@ -113,3 +113,11 @@ def test_holiday_calendar():
     assert holidays.day_kind(date(2026, 12, 31)) == "pre_holiday"
     assert holidays.day_kind(date(2026, 12, 15)) == "pre_holiday"
     assert holidays.day_kind(date(2026, 12, 19)) == "weekend"
+
+
+def test_previous_partial_flag(client):
+    h = login(client, OWNER_PHONE)
+    short = client.get("/analytics/finance", params={"from": (SEED_DAY - timedelta(days=6)).isoformat(), "to": SEED_DAY.isoformat()}, headers=h).json()
+    assert short["previous_partial"] is False
+    long = client.get("/analytics/finance", params={"from": (SEED_DAY - timedelta(days=364)).isoformat(), "to": SEED_DAY.isoformat()}, headers=h).json()
+    assert long["previous_partial"] is True

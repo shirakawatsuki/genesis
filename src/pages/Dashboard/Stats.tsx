@@ -11,7 +11,15 @@ import type { BusinessStats } from '@/types';
 import s from './dash.module.css';
 import { cx } from '@/lib/cx';
 
-export default function Stats() {
+import AnalyticsPage from './Analytics';
+import { useDash } from './context';
+
+export default function StatsRoute() {
+  const { kind } = useDash();
+  return <AnalyticsPage staff={kind === 'staff'} fallback={<Stats />} />;
+}
+
+function Stats() {
   const { t, plural } = useT();
   const [period, setPeriod] = useState<'7' | '30'>('30');
   const today = todayKey();
