@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .. import models
+from .. import models, notify
 from ..auth import CatalogWorkspace, CurrentUser, CurrentWorkspace, Workspace, link_master, log
 from ..catalog import Catalog
 from ..database import get_session
@@ -332,7 +332,7 @@ def update_service(service_id: str, body: ServicePatch, ws: CatalogWorkspace, se
 
 
 @router.put("/masters/{master_id}/schedule", response_model=Schedule, summary="Расписание мастера")
-def update_schedule(master_id: str, body: Schedule, ws: CurrentWorkspace, session: SessionDep):
+def update_schedule(master_id: str, body: Schedule, ws: CurrentWorkspace, session: SessionDep, user: CurrentUser):
     m = session.get(models.Master, master_id)
     mine = m is not None and (m.salon_id == ws.salon_id if ws.kind == "salon" else m.id == ws.master_id)  # сотрудник — только своё
     if not mine or body.master_id != master_id:
@@ -346,6 +346,9 @@ def update_schedule(master_id: str, body: Schedule, ws: CurrentWorkspace, sessio
     m.working_days = sorted(set(body.working_days))
     m.working_hours = body.working_hours.model_dump()
     m.break_hours = body.break_hours.model_dump() if body.break_hours else None
+    log(session, user.id, "schedule_update", "master", m.id)
+    if ws.kind == "salon":
+        _tell_master(session, m, "schedule", "Владелец салона изменил ваш график", f"Рабочие часы: {body.working_hours.start}–{body.working_hours.end}")
     session.commit()
     return body
 
@@ -462,3 +465,101 @@ def put_master_phone(master_id: str, body: MasterPhone, ws: CurrentWorkspace, se
     log(session, user.id, "master_phone", "master", m.id)
     session.commit()
     return {"master_id": m.id, "phone": phone, "has_account": acc is not None}
+
+
+
+def _tell_master(session: Session, m: models.Master, kind: str, title: str, body: str, **data) -> None:
+    users = session.scalars(select(models.User).where(models.User.master_id == m.id))
+    notify.send(session, users, kind, title, body, {"master_id": m.id, **data})
+
+
+def _my_master(session: Session, ws: Workspace, master_id: str) -> models.Master:
+    m = session.get(models.Master, master_id)
+    mine = m is not None and (m.salon_id == ws.salon_id if ws.kind == "salon" else m.id == ws.master_id)
+    if not mine:
+        raise fail(404, "Мастер не найден")
+    return m
+
+
+# ---------- закрытое время: выходные, отпуск, личные дела ----------
+
+class TimeOffIn(BaseModel):
+    master_id: str
+    starts_at: str = Field(examples=["2026-10-24T00:00:00+05:00"])
+    ends_at: str = Field(examples=["2026-10-25T00:00:00+05:00"])
+    reason: str = Field("", max_length=120)
+
+
+class TimeOffOut(BaseModel):
+    id: str
+    master_id: str
+    starts_at: str
+    ends_at: str
+    reason: str
+
+
+def _time_off_out(t: models.TimeOff) -> dict:
+    return {"id": t.id, "master_id": t.master_id, "starts_at": to_iso(t.starts_at), "ends_at": to_iso(t.ends_at), "reason": t.reason or ""}
+
+
+@router.get("/time-off", response_model=list[TimeOffOut], summary="Закрытое время мастеров (с сегодняшнего дня)")
+def list_time_off(ws: CurrentWorkspace, session: SessionDep):
+    ids = [m.id for m in _ws_masters(Catalog(session), ws)]
+    today = parse_iso(f"{now_local().date().isoformat()}T00:00:00")
+    rows = session.scalars(
+        select(models.TimeOff).where(models.TimeOff.master_id.in_(ids), models.TimeOff.ends_at > today).order_by(models.TimeOff.starts_at)
+    )
+    return [_time_off_out(t) for t in rows]
+
+
+@router.post("/time-off", response_model=TimeOffOut, status_code=status.HTTP_201_CREATED, summary="Закрыть время (в эти часы клиенты не смогут записаться)")
+def add_time_off(body: TimeOffIn, ws: CurrentWorkspace, session: SessionDep, user: CurrentUser):
+    m = _my_master(session, ws, body.master_id)
+    try:
+        a, b = parse_iso(body.starts_at), parse_iso(body.ends_at)
+    except ValueError:
+        raise fail(422, "Время в формате ISO 8601")
+    if b <= a:
+        raise fail(422, "Конец должен быть позже начала")
+    if (b - a).days > 60:
+        raise fail(422, "Закрыть можно не больше 60 дней подряд")
+    if b < now_local():
+        raise fail(422, "Это время уже прошло")
+    clash = session.scalars(
+        select(models.Booking).where(
+            models.Booking.master_id == m.id, models.Booking.status == "confirmed", models.Booking.starts_at < b, models.Booking.ends_at > a
+        )
+    ).all()
+    if clash:
+        raise fail(409, f"На это время есть записи ({len(clash)}). Сначала перенесите или отмените их.")
+    t = models.TimeOff(id=str(uuid.uuid4()), master_id=m.id, starts_at=a, ends_at=b, reason=body.reason.strip(), created_at=now_local())
+    session.add(t)
+    log(session, user.id, "time_off_add", "master", m.id)
+    if ws.kind == "salon":
+        _tell_master(session, m, "schedule", "Владелец салона закрыл время в вашем расписании", f"{a:%d.%m %H:%M} — {b:%d.%m %H:%M}")
+    session.commit()
+    return _time_off_out(t)
+
+
+@router.delete("/time-off/{time_off_id}", status_code=204, summary="Открыть закрытое время")
+def delete_time_off(time_off_id: str, ws: CurrentWorkspace, session: SessionDep, user: CurrentUser):
+    t = session.get(models.TimeOff, time_off_id)
+    if not t:
+        raise fail(404, "Не найдено")
+    _my_master(session, ws, t.master_id)
+    session.delete(t)
+    log(session, user.id, "time_off_remove", "master", t.master_id)
+    session.commit()
+
+
+class MasterSettings(BaseModel):
+    auto_confirm: bool = Field(description="true — записи подтверждаются сразу; false — мастер подтверждает каждую сам")
+
+
+@router.put("/masters/{master_id}/settings", response_model=MasterSettings, summary="Настройки записи мастера")
+def put_master_settings(master_id: str, body: MasterSettings, ws: CurrentWorkspace, session: SessionDep, user: CurrentUser):
+    m = _my_master(session, ws, master_id)
+    m.auto_confirm = body.auto_confirm
+    log(session, user.id, "schedule_update", "master", m.id, auto_confirm=body.auto_confirm)
+    session.commit()
+    return body

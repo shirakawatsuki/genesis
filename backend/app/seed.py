@@ -66,6 +66,7 @@ def seed(session: Session, data: dict | None = None, on: date | None = None) -> 
                 starts_at=parse_iso(b["starts_at"]) + shift,
                 ends_at=parse_iso(b["ends_at"]) + shift,
                 created_at=parse_iso(b["created_at"]) + shift,
+                confirmed_at=parse_iso(b["created_at"]) + shift,
             )
         )
     session.commit()
@@ -154,7 +155,11 @@ def ensure_demo_owner(session: Session) -> None:
 def ensure_seeded() -> dict | None:
     """Создаёт таблицы (и недостающие колонки); если салонов нет — загружает демо-данные."""
     Base.metadata.create_all(engine)
-    add_missing_columns()
+    added = add_missing_columns()
+    if "bookings.confirmed_at" in added:
+        # записи, сделанные до появления подтверждения мастером, считаются подтверждёнными
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE bookings SET confirmed_at = created_at WHERE confirmed_at IS NULL"))
     with SessionLocal() as session:
         if session.scalar(select(models.Salon.id).limit(1)) is None:
             return seed(session)

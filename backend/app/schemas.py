@@ -100,6 +100,7 @@ class Master(BaseModel):
     lng: float | None
     phone: str | None
     prepay_policy: PrepayPolicy | None
+    auto_confirm: bool = Field(True, description="записи подтверждаются сразу; false — мастер подтверждает сам")
 
 
 class Service(BaseModel):
@@ -215,6 +216,12 @@ class Booking(BaseModel):
     price: int
     source: str
     created_at: str
+    awaiting_confirmation: bool = Field(False, description="мастер ещё не подтвердил запись (у него выключено автоподтверждение)")
+    cancelled_by: str | None = Field(None, description="client | master | system")
+    cancel_reason: str = ""
+    promotion_id: str | None = None
+    discount: int = Field(0, description="скидка по акции, ₸")
+    price_before: int | None = Field(None, description="цена без скидки")
 
 
 class BookingExpanded(Booking):
@@ -244,6 +251,11 @@ class BookingCreate(BaseModel):
 class BookingUpdate(BaseModel):
     starts_at: str | None = Field(None, description="перенос записи")
     status: BookingStatus | None = Field(None, description="для мастера: completed / no_show")
+    reason: str = Field("", max_length=300, description="причина переноса (видит клиент, если переносит мастер)")
+
+
+class CancelRequest(BaseModel):
+    reason: str = Field("", max_length=300, description="причина отмены — увидит другая сторона")
 
 
 class PayRequest(BaseModel):

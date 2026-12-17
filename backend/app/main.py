@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from . import config
 from .database import Base, engine
-from .routers import agent, auth, bookings, business, catalog, me, slots
+from .routers import agent, auth, bookings, business, catalog, me, slots, notifications
 from .seed import ensure_seeded
 
 
@@ -53,3 +53,4 @@ app.include_router(auth.router)
 app.include_router(me.router)
 app.include_router(business.router)
 app.include_router(agent.router)
+app.include_router(notifications.router)

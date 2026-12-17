@@ -8,7 +8,9 @@
 - один бесплатный перенос; неявка — предоплата остаётся у мастера.
 Оплата — демо: деньги не списываются, статус меняется сразу.
 
-Доступ: свои записи видит клиент, вошедший по номеру телефона; запись салона — его владелец, запись частного мастера — сам мастер.
+Доступ: свои записи видит клиент (по аккаунту или номеру телефона); запись салона — владелец и мастер записи, запись частного мастера — сам мастер.
+Мастер может подтвердить запись (если выключено автоподтверждение), перенести или отменить её — клиент получает уведомление,
+предоплата при отмене мастером возвращается всегда, а перенос мастером не тратит бесплатный перенос клиента.
 Гость (записался без входа) управляет записью по секрету manage_token из ответа POST /bookings —
 в заголовке X-Booking-Token. Отметить визит (completed / no_show) может только владелец салона.
 """
@@ -17,18 +19,18 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, status
-from sqlalchemy import select
+from fastapi import APIRouter, Body, Depends, Header, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import models
-from ..auth import CurrentUser, OptionalUser, new_token, same, sha, workspace_of
+from .. import models, notify
+from ..auth import CurrentUser, OptionalUser, log, new_token, same, sha, workspace_of
 from ..catalog import Busy, Catalog, compute_slots
 from ..database import get_session
 from ..errors import fail
 from ..phone import normalize_phone, phone_error
 from ..prepay import FREE_CANCEL_HOURS, FREE_RESCHEDULES, price_total
-from ..schemas import BookingCreate, BookingCreated, BookingExpanded, BookingUpdate, CancelResult, Page, PayRequest
+from ..schemas import BookingCreate, BookingCreated, BookingExpanded, BookingUpdate, CancelRequest, CancelResult, Page, PayRequest
 from ..timeutil import now_local, parse_iso, to_iso
 
 router = APIRouter(prefix="/bookings", tags=["Записи"])
@@ -39,11 +41,14 @@ ERRORS = {403: {"description": "Нет доступа к записи"}, 404: {"
 # В одном процессе запись идёт по очереди; в PostgreSQL дополнительно блокируются строки мастеров (SELECT … FOR UPDATE),
 # поэтому двойной записи нет и при нескольких процессах сервера.
 _lock = threading.Lock()
+HIDDEN = {"manage_token_hash", "user_id", "confirmed_at", "updated_at"}
 
 
 def booking_out(cat: Catalog, b: models.Booking) -> dict:
-    data = {c.key: getattr(b, c.key) for c in models.Booking.__table__.columns if c.key != "manage_token_hash"}
+    data = {c.key: getattr(b, c.key) for c in models.Booking.__table__.columns if c.key not in HIDDEN}
     data.update(starts_at=to_iso(b.starts_at), ends_at=to_iso(b.ends_at), created_at=to_iso(b.created_at))
+    data["awaiting_confirmation"] = b.status == "confirmed" and b.confirmed_at is None
+    data["cancel_reason"] = b.cancel_reason or ""
     salon = cat.salons.get(b.salon_id) if b.salon_id else None
     data.update(
         service=cat.service_out(cat.services[b.service_id]),
@@ -51,6 +56,22 @@ def booking_out(cat: Catalog, b: models.Booking) -> dict:
         salon=cat.salon_out(salon) if salon else None,
     )
     return data
+
+
+def _by_business(b: models.Booking, user: models.User | None) -> bool:
+    ws = workspace_of(user)
+    return bool(ws and ws.owns_booking(b))
+
+
+def _tell(session: Session, cat: Catalog, b: models.Booking, to: str, kind: str, title: str, body: str, **extra) -> None:
+    """Уведомление клиенту (to="client") или мастеру и салону (to="business")."""
+    users = notify.client_of(session, b) if to == "client" else notify.business_of(session, b)
+    data = notify.booking_data(b, cat.services[b.service_id].name, cat.masters[b.master_id].name, **extra)
+    notify.send(session, users, kind, title, body, data)
+
+
+def _when(b: models.Booking) -> str:
+    return b.starts_at.strftime("%d.%m в %H:%M")
 
 
 def _get(session: Session, booking_id: str, user: models.User | None, token: str | None) -> models.Booking:
@@ -63,7 +84,7 @@ def _get(session: Session, booking_id: str, user: models.User | None, token: str
 
 
 def can_manage(b: models.Booking, user: models.User | None, token: str | None) -> bool:
-    if user and user.phone == b.phone:
+    if user and (user.phone == b.phone or (b.user_id and user.id == b.user_id)):
         return True
     ws = workspace_of(user)
     if ws and ws.owns_booking(b):
@@ -120,6 +141,8 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
             raise fail(409, "Это время только что заняли. Выберите другое окно.")
         prepaid = body.prepay and need > 0
         manage_token = new_token()
+        master = cat.masters[slot["master_id"]]
+        now = now_local()
         b = models.Booking(
             id=str(uuid.uuid4()),
             service_id=svc.id,
@@ -145,8 +168,16 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
             source="genesis",
             created_at=now_local(),
             manage_token_hash=sha(manage_token),
+            user_id=user.id if user and user.role == "client" else None,
+            confirmed_at=now if master.auto_confirm else None,
         )
         session.add(b)
+        session.flush()
+        log(session, user.id if user else None, "booking_create", "booking", b.id)
+        if master.auto_confirm:
+            _tell(session, cat, b, "business", "booking_new", "Новая запись", f"{b.client_name} — {_when(b)}")
+        else:
+            _tell(session, cat, b, "business", "booking_pending", "Запись ждёт подтверждения", f"{b.client_name} — {_when(b)}")
         session.commit()
     return {**booking_out(cat, b), "manage_token": manage_token}
 
@@ -154,7 +185,8 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
 @router.get("", response_model=Page[BookingExpanded], summary="Мои записи (по номеру, с которым вошли)")
 def list_bookings(session: SessionDep, user: CurrentUser):
     cat = Catalog(session)
-    rows = session.scalars(select(models.Booking).where(models.Booking.phone == user.phone).order_by(models.Booking.starts_at.desc())).all()
+    mine = or_(models.Booking.phone == user.phone, models.Booking.user_id == user.id)
+    rows = session.scalars(select(models.Booking).where(mine).order_by(models.Booking.starts_at.desc())).all()
     return {"items": [booking_out(cat, b) for b in rows], "total": len(rows)}
 
 
@@ -176,16 +208,28 @@ def update_booking(booking_id: str, body: BookingUpdate, session: SessionDep, us
             raise fail(409, "Перенести можно только активную запись")
         if b.starts_at < now:
             raise fail(409, "Визит уже прошёл")
-        if b.reschedule_count >= FREE_RESCHEDULES:
+        by_business = _by_business(b, user)
+        # бесплатный перенос — правило для клиента; мастер переносит, договорившись с клиентом
+        if not by_business and b.reschedule_count >= FREE_RESCHEDULES:
             raise fail(409, "Бесплатный перенос уже использован. Отмените запись или свяжитесь с салоном.")
         starts = _parse_time(body.starts_at)
+        if starts < now:
+            raise fail(422, "Нельзя записаться на прошедшее время")
+        old = to_iso(b.starts_at)
         with _lock:
             slot = _find_slot(session, cat, cat.services[b.service_id], b.master_id, starts, exclude=b.id)
             if not slot:
                 session.rollback()
                 raise fail(409, "Это время уже занято. Выберите другое окно.")
             b.starts_at, b.ends_at = parse_iso(slot["starts_at"]), parse_iso(slot["ends_at"])
-            b.reschedule_count += 1
+            if not by_business:
+                b.reschedule_count += 1
+            b.updated_at = now
+            log(session, user.id if user else None, "booking_move", "booking", b.id, by="master" if by_business else "client")
+            if by_business:
+                _tell(session, cat, b, "client", "booking_moved", "Мастер перенёс запись", f"Новое время: {_when(b)}" + (f". {body.reason.strip()}" if body.reason.strip() else ""), old_starts_at=old, by="master", reason=body.reason.strip())
+            else:
+                _tell(session, cat, b, "business", "booking_moved", "Клиент перенёс запись", f"{b.client_name} — {_when(b)}", old_starts_at=old, by="client")
             session.commit()
         return booking_out(cat, b)
 
@@ -200,6 +244,8 @@ def update_booking(booking_id: str, body: BookingUpdate, session: SessionDep, us
     # неявка — предоплата остаётся у мастера
     if body.status == "no_show" and b.payment_status == "paid":
         b.payment_status = "kept"
+    b.updated_at = now
+    log(session, user.id, "booking_status", "booking", b.id, status=body.status)
     session.commit()
     return booking_out(cat, b)
 
@@ -212,19 +258,50 @@ def pay(booking_id: str, body: PayRequest, session: SessionDep, user: OptionalUs
     if b.payment_status != "pending":
         raise fail(409, "Предоплата уже внесена или не требуется")
     b.prepaid, b.prepaid_amount, b.payment_status, b.payment_method = True, b.prepay_amount, "paid", body.method
+    log(session, user.id if user else None, "booking_pay", "booking", b.id)
     session.commit()
     return booking_out(Catalog(session), b)
 
 
-@router.post("/{booking_id}/cancel", response_model=CancelResult, responses=ERRORS, summary="Отменить запись")
-def cancel(booking_id: str, session: SessionDep, user: OptionalUser, token: TokenHeader = None):
+@router.post("/{booking_id}/cancel", response_model=CancelResult, responses=ERRORS, summary="Отменить запись (клиент или мастер)")
+def cancel(booking_id: str, session: SessionDep, user: OptionalUser, token: TokenHeader = None, body: Annotated[CancelRequest | None, Body()] = None):
     b = _get(session, booking_id, user, token)
     if b.status != "confirmed":
         raise fail(409, "Запись уже не активна")
+    cat = Catalog(session)
+    reason = (body.reason if body else "").strip()
+    by_business = _by_business(b, user) and not (user and (user.phone == b.phone or user.id == b.user_id))
     hours_left = (b.starts_at - now_local()).total_seconds() / 3600
     paid = b.payment_status == "paid"
-    refunded = not paid or hours_left >= FREE_CANCEL_HOURS
+    # отменил мастер — предоплата возвращается всегда
+    refunded = not paid or by_business or hours_left >= FREE_CANCEL_HOURS
     b.status = "cancelled"
     b.payment_status = ("refunded" if refunded else "kept") if paid else "not_required"
+    b.cancelled_by = "master" if by_business else "client"
+    b.cancel_reason = reason
+    b.updated_at = now_local()
+    log(session, user.id if user else None, "booking_cancel", "booking", b.id, by=b.cancelled_by)
+    if by_business:
+        _tell(session, cat, b, "client", "booking_cancelled", "Мастер отменил запись", f"{_when(b)}" + (f". {reason}" if reason else ""), by="master", reason=reason, refunded=refunded and paid)
+    else:
+        _tell(session, cat, b, "business", "booking_cancelled", "Клиент отменил запись", f"{b.client_name} — {_when(b)}" + (f". {reason}" if reason else ""), by="client", reason=reason)
     session.commit()
-    return {"booking": booking_out(Catalog(session), b), "deposit_refunded": refunded}
+    return {"booking": booking_out(cat, b), "deposit_refunded": refunded}
+
+
+@router.post("/{booking_id}/confirm", response_model=BookingExpanded, responses=ERRORS, summary="Подтвердить запись (мастер или салон)")
+def confirm(booking_id: str, session: SessionDep, user: CurrentUser):
+    b = session.get(models.Booking, booking_id)
+    if not b:
+        raise fail(404, "Запись не найдена")
+    if not _by_business(b, user):
+        raise fail(403, "Подтверждает запись мастер или салон")
+    if b.status != "confirmed":
+        raise fail(409, "Запись уже не активна")
+    cat = Catalog(session)
+    if b.confirmed_at is None:
+        b.confirmed_at = b.updated_at = now_local()
+        log(session, user.id, "booking_confirm", "booking", b.id)
+        _tell(session, cat, b, "client", "booking_confirmed", "Запись подтверждена", f"{cat.masters[b.master_id].name} ждёт вас {_when(b)}")
+        session.commit()
+    return booking_out(cat, b)
