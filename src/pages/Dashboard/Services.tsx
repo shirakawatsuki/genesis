@@ -18,7 +18,9 @@ type Draft = { name: string; category: Category; description: string; price: str
 export default function Services() {
   const { t } = useT();
   const toast = useToast();
-  const { masters, salon } = useDash();
+  const { masters, salon, kind } = useDash();
+  // мастер салона видит свои услуги и цены, а меняет их владелец салона
+  const readOnly = kind === 'staff';
   const res = useAsync(() => api.business.services(), []);
   const [editing, setEditing] = useState<Service | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -73,13 +75,19 @@ export default function Services() {
 
   return (
     <div>
-      <PrepayPolicyCard onSaved={res.reload} />
-      {/* фото загружает салон; у частного мастера — портфолио (пока иллюстрации) */}
-      {salon && <SalonPhotosCard theme={salon.categories[0]} />}
-      <div className={s.toolbar}>
-        <span className={s.grow} />
-        <Button onClick={() => open('new')} leading={<Icon name="plus" size={18} />}>{t('dash.svc.add')}</Button>
-      </div>
+      {readOnly ? (
+        <p className={s.toolbar}><Icon name="info" size={16} /> {t('dash.svc.staffNote')}</p>
+      ) : (
+        <>
+          <PrepayPolicyCard onSaved={res.reload} />
+          {/* фото загружает салон; у частного мастера — портфолио (пока иллюстрации) */}
+          {salon && <SalonPhotosCard theme={salon.categories[0]} />}
+          <div className={s.toolbar}>
+            <span className={s.grow} />
+            <Button onClick={() => open('new')} leading={<Icon name="plus" size={18} />}>{t('dash.svc.add')}</Button>
+          </div>
+        </>
+      )}
       {res.error ? <ErrorState message={res.error.detail} onRetry={res.reload} /> : res.loading ? (
         <div className={s.rows}>{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} h={72} r={12} />)}</div>
       ) : (
@@ -97,8 +105,8 @@ export default function Services() {
               </div>
               <div className={s.svcSide}>
                 <b>{formatPrice(svc.price)}</b>
-                <Switch checked={svc.is_active} onChange={() => toggleActive(svc)} aria-label={`${t('dash.svc.active')}: ${l(svc.name)}`} />
-                <Button size="sm" variant="secondary" onClick={() => open(svc)} leading={<Icon name="edit" size={15} />}>{t('common.edit')}</Button>
+                {!readOnly && <Switch checked={svc.is_active} onChange={() => toggleActive(svc)} aria-label={`${t('dash.svc.active')}: ${l(svc.name)}`} />}
+                {!readOnly && <Button size="sm" variant="secondary" onClick={() => open(svc)} leading={<Icon name="edit" size={15} />}>{t('common.edit')}</Button>}
               </div>
             </li>
           ))}

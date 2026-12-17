@@ -61,13 +61,35 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   "Мастер не из этого кабинета": { kk: "Шебер бұл кабинеттен емес", en: "This specialist does not belong to this dashboard" },
   "Нет клиентов с такими номерами": { kk: "Мұндай нөмірлі клиенттер жоқ", en: "No clients with these numbers" },
   "Фото салона загружает только салон": { kk: "Салон фотосын тек салон жүктейді", en: "Only a salon can upload salon photos" },
+  "Аккаунт с этим номером уже есть — войдите или восстановите пароль": { kk: "Бұл нөмірмен аккаунт бар — кіріңіз немесе құпиясөзді қалпына келтіріңіз", en: "An account with this number already exists — sign in or reset the password" },
+  "Аккаунт с этим номером не найден — зарегистрируйтесь": { kk: "Бұл нөмірмен аккаунт табылмады — тіркеліңіз", en: "No account with this number — please sign up" },
+  "Аккаунт с этим номером не найден": { kk: "Бұл нөмірмен аккаунт табылмады", en: "No account with this number" },
+  "Неверный логин или пароль": { kk: "Логин немесе құпиясөз қате", en: "Wrong login or password" },
+  "Проверьте e-mail": { kk: "E-mail-ді тексеріңіз", en: "Check the e-mail address" },
+  "Этот e-mail уже привязан к другому аккаунту": { kk: "Бұл e-mail басқа аккаунтқа байланған", en: "This e-mail is already linked to another account" },
+  "Пароль — минимум 8 символов": { kk: "Құпиясөз — кемінде 8 таңба", en: "Password must be at least 8 characters" },
+  "Пароль слишком длинный": { kk: "Құпиясөз тым ұзын", en: "Password is too long" },
+  "Пароль должен содержать буквы и цифры": { kk: "Құпиясөзде әріптер мен сандар болуы керек", en: "Password must contain letters and digits" },
+  "Текущий пароль указан неверно": { kk: "Қазіргі құпиясөз қате", en: "The current password is wrong" },
+  "Номер мастера указывает владелец салона": { kk: "Шебер нөмірін салон иесі көрсетеді", en: "Only the salon owner sets a specialist's number" },
+  "Этот номер уже у другого мастера": { kk: "Бұл нөмір басқа шеберде", en: "This number belongs to another specialist" },
+  "Это номер владельца салона": { kk: "Бұл салон иесінің нөмірі", en: "This is the salon owner's number" },
+  "Это меняет владелец салона": { kk: "Мұны салон иесі өзгертеді", en: "Only the salon owner can change this" },
+  "Только для администратора платформы": { kk: "Тек платформа әкімшісіне", en: "Platform admins only" },
 };
+
+/** Сообщения с числом внутри */
+const PATTERNS: Array<{ re: RegExp; kk: string; en: string }> = [
+  { re: /^Слишком много неудачных попыток\. Попробуйте через (\d+) мин или восстановите пароль\.$/, kk: 'Сәтсіз әрекеттер тым көп. $1 минуттан кейін көріңіз немесе құпиясөзді қалпына келтіріңіз.', en: 'Too many failed attempts. Try again in $1 min or reset your password.' },
+];
 
 /** Перевод текста ошибки на текущий язык (если перевода нет — исходный текст) */
 export function apiMessage(ru: string): string {
   const lang = currentLang();
   if (lang === 'ru') return ru;
-  return M[ru]?.[lang] ?? ru;
+  if (M[ru]) return M[ru][lang];
+  for (const p of PATTERNS) if (p.re.test(ru)) return ru.replace(p.re, p[lang]);
+  return ru;
 }
 
 export const API_MESSAGE_KEYS = Object.keys(M);

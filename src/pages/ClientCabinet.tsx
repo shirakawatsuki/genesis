@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { useAuth } from '@/hooks/useAuth';
 import { PhoneLogin } from '@/components/auth/PhoneLogin';
+import { ProfilePanel } from '@/components/auth/ProfilePanel';
 import { displayPhone } from '@/lib/phone';
 import { Page } from '@/components/layout/Page';
 import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, useToast, type BadgeTone } from '@/components/ui';
@@ -20,7 +21,7 @@ import type { BookingExpanded, PaymentMethod, PaymentStatus, Slot } from '@/type
 import s from './ClientCabinet.module.css';
 import { cx } from '@/lib/cx';
 
-type Tab = 'upcoming' | 'past' | 'favorites';
+type Tab = 'upcoming' | 'past' | 'favorites' | 'profile';
 const STATUS_TONE: Record<string, BadgeTone> = { confirmed: 'success', cancelled: 'neutral', completed: 'accent', no_show: 'danger' };
 const PAY_TONE: Record<PaymentStatus, BadgeTone> = { not_required: 'neutral', pending: 'warning', paid: 'accent', refunded: 'success', kept: 'danger' };
 
@@ -30,6 +31,9 @@ export default function ClientCabinet() {
   const cp = useCityPath();
   const [tab, setTab] = useState<Tab>('upcoming');
   const user = useAuth();
+  useEffect(() => {
+    if (!user && tab === 'profile') setTab('upcoming');
+  }, [user, tab]);
   const [loginOpen, setLoginOpen] = useState(false);
   const res = useAsync(() => api.bookings.listMine(), [user?.id]);
   const favs = useAsync(() => api.favorites.list(), [tab, user?.id]);
@@ -124,7 +128,7 @@ export default function ClientCabinet() {
           {!api.auth.required && <p>{t('me.subtitle', { name: api.bookings.demoClient().name })}</p>}
           {api.auth.required && user && (
             <p className={s.authRow}>
-              {t('auth.loggedAs', { phone: displayPhone(user.phone) })}
+              {t('auth.loggedAsName', { name: user.name || displayPhone(user.phone), phone: displayPhone(user.phone) })}
               <Button variant="link" onClick={() => api.auth.logout()}>{t('auth.logout')}</Button>
             </p>
           )}
@@ -152,13 +156,15 @@ export default function ClientCabinet() {
               { value: 'upcoming', label: t('me.tab.upcoming'), badge: upcoming.length },
               { value: 'past', label: t('me.tab.past') },
               { value: 'favorites', label: t('me.tab.favorites'), badge: favCount },
+              ...(api.auth.required && user ? [{ value: 'profile' as Tab, label: t('me.tab.profile') }] : []),
             ]}
           />
         </div>
 
         <TabPanel idPrefix="me" value={tab}>
-          {tab !== 'favorites' && res.error && <ErrorState message={res.error.detail} onRetry={res.reload} />}
-          {tab !== 'favorites' && res.loading && (
+          {tab === 'profile' && user && <ProfilePanel user={user} />}
+          {tab !== 'favorites' && tab !== 'profile' && res.error && <ErrorState message={res.error.detail} onRetry={res.reload} />}
+          {tab !== 'favorites' && tab !== 'profile' && res.loading && (
             <div className={s.list}>{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} h={130} r={18} />)}</div>
           )}
 

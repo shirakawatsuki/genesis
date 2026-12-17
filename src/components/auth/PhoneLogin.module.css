@@ -19,3 +19,7 @@
   .actions > * { flex: 1; }
 }
 .consent { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.5; }
+.forgot { justify-self: end; margin-top: -6px; font-size: var(--fs-sm, 14px); }
+.switch { text-align: center; font-size: var(--fs-sm, 14px); color: var(--muted); display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.roles { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.roles legend { font-size: var(--fs-sm, 14px); font-weight: 600; margin-bottom: 8px; padding: 0; }

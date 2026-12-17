@@ -97,3 +97,8 @@ export function nowIso(): ISODateTime {
 export function nextDays(count: number, from: ISODate = todayKey()): ISODate[] {
   return Array.from({ length: count }, (_, i) => addDays(from, i));
 }
+
+/** Время с сервера без смещения — это время Алматы: приклеиваем смещение, чтобы браузер в другом поясе не сдвигал часы */
+export function toIsoLocal(value: string): ISODateTime {
+  return /(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value.replace(/\.\d+$/, '')}${TZ_SUFFIX}`;
+}

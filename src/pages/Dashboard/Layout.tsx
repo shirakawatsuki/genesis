@@ -37,6 +37,7 @@ function OwnerLogin({ wrongRole }: { wrongRole: boolean }) {
           title={t('auth.dashTitle')}
           text={wrongRole ? t('auth.notOwner') : t('auth.dashText')}
           defaultPhone="+77010000002"
+          preferMaster
           onDone={() => undefined}
         />
       </div>
@@ -58,7 +59,7 @@ function Dashboard() {
   const value = useMemo(() => {
     if (!me.data) return null;
     const ids = me.data.masters.map((m) => m.id);
-    const name = me.data.salon?.name ?? me.data.masters[0]?.name ?? '';
+    const name = me.data.kind === 'staff' ? `${me.data.masters[0]?.name ?? ''} · ${me.data.salon?.name ?? ''}` : me.data.salon?.name ?? me.data.masters[0]?.name ?? '';
     return { ...me.data, name, colorOf: (id: string) => MASTER_COLORS[Math.max(0, ids.indexOf(id)) % MASTER_COLORS.length], reload: me.reload };
   }, [me.data, me.reload]);
 
@@ -80,8 +81,8 @@ function Dashboard() {
     <Page sand>
       <div className="wrap">
         <div className={s.head}>
-          <h1>{t(value?.kind === 'private' ? 'dash.titleMaster' : 'dash.title')}{value ? ` · ${value.name}` : ''}</h1>
-          {value && <p className={s.demoNote}><Icon name="info" size={16} /> {t(!api.auth.required ? 'dash.demo' : value.kind === 'private' ? 'dash.serverMaster' : 'dash.server', { name: value.name })}</p>}
+          <h1>{t(value?.kind === 'salon' ? 'dash.title' : 'dash.titleMaster')}{value ? ` · ${value.name}` : ''}</h1>
+          {value && <p className={s.demoNote}><Icon name="info" size={16} /> {t(!api.auth.required ? 'dash.demo' : value.kind === 'private' ? 'dash.serverMaster' : value.kind === 'staff' ? 'dash.serverStaff' : 'dash.server', { name: value.name })}</p>}
           <nav className={s.mobileNav} aria-label={t('dash.sections')}>{links}</nav>
           <div className={s.mobileReset}>
             {/* с бэкендом данные живут на сервере — сбрасывать нечего, вместо этого выход */}

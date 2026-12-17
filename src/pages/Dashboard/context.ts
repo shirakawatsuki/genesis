@@ -3,7 +3,7 @@ import type { Master, Salon } from '@/types';
 
 export interface DashCtx {
   /** salon — кабинет салона, private — частного мастера (тогда salon = null) */
-  kind: 'salon' | 'private';
+  kind: 'salon' | 'private' | 'staff';
   salon: Salon | null;
   /** название кабинета: салон или имя мастера */
   name: string;

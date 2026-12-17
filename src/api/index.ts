@@ -31,7 +31,7 @@ const server: typeof mocks = { ...remote, bookings: remoteBookings, favorites: r
 export const api = { ...(USE_MOCKS ? mocks : server), meta, photoSearch, agent, auth, account };
 
 export { toApiError, HttpError, API_URL, USE_MOCKS } from './client';
-export type { AuthUser } from './remote/auth';
+export type { AuthUser, ActivityItem, NotifyPrefs, RegisterInput } from './remote/auth';
 export { FREE_CANCEL_HOURS, FREE_RESCHEDULES, servicePriceTotal } from './bookings';
 export { DEMO_SALON_ID } from './business';
 export type { SalonDetails } from './salons';
