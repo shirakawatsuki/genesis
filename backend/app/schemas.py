@@ -246,6 +246,7 @@ class BookingCreate(BaseModel):
     reference_text: str = ""
     reference_photos: list[str] = []
     age_confirmed: bool = False
+    promotion_id: str | None = Field(None, description="акция: цена считается со скидкой, лимит акции резервируется")
 
 
 class BookingUpdate(BaseModel):

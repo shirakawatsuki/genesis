@@ -23,6 +23,7 @@ from fastapi import APIRouter, Body, Depends, Header, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from .. import promotions as promo
 from .. import models, notify
 from ..auth import CurrentUser, OptionalUser, log, new_token, same, sha, workspace_of
 from ..catalog import Busy, Catalog, compute_slots
@@ -129,6 +130,18 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
     if svc.min_age and not body.age_confirmed:
         raise fail(422, f"Подтвердите, что вам есть {svc.min_age} лет")
     need = cat.service_prepay(svc)
+    full_price = price_total(svc.price, svc.price_unit, svc.duration_min)
+    promotion = None
+    if body.promotion_id:
+        promotion = session.get(models.Promotion, body.promotion_id)
+        if not promotion:
+            raise fail(404, "Акция не найдена")
+        problem = promo.applicable(cat, promotion, svc, starts.date())
+        if problem:
+            raise fail(409, problem)
+    discount = promo.discount_for(promotion, full_price) if promotion else 0
+    # предоплата не может быть больше цены со скидкой
+    need = min(need, full_price - discount)
     if svc.needs_reference and need > 0 and not body.prepay:
         raise fail(422, "Для этой услуги нужна предоплата")
     if len(body.reference_photos) > 3:
@@ -139,6 +152,9 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
         if not slot:
             session.rollback()
             raise fail(409, "Это время только что заняли. Выберите другое окно.")
+        if promotion and not promo.reserve(session, promotion.id):
+            session.rollback()
+            raise fail(409, "Места по акции только что закончились")
         prepaid = body.prepay and need > 0
         manage_token = new_token()
         master = cat.masters[slot["master_id"]]
@@ -164,7 +180,10 @@ def create_booking(body: BookingCreate, session: SessionDep, user: OptionalUser)
             payment_status="not_required" if not need else "paid" if prepaid else "pending",
             payment_method=(body.payment_method or "kaspi_qr") if prepaid else None,
             reschedule_count=0,
-            price=price_total(svc.price, svc.price_unit, svc.duration_min),
+            price=full_price - discount,
+            price_before=full_price if promotion else None,
+            discount=discount,
+            promotion_id=promotion.id if promotion else None,
             source="genesis",
             created_at=now_local(),
             manage_token_hash=sha(manage_token),
@@ -279,6 +298,7 @@ def cancel(booking_id: str, session: SessionDep, user: OptionalUser, token: Toke
     # отменил мастер — предоплата возвращается всегда
     refunded = not paid or by_business or hours_left >= FREE_CANCEL_HOURS
     b.status = "cancelled"
+    promo.release(session, b)
     b.payment_status = ("refunded" if refunded else "kept") if paid else "not_required"
     b.cancelled_by = "master" if by_business else "client"
     b.cancel_reason = reason
