@@ -1,4 +1,4 @@
-import type { BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
+import type { BookingExpanded, BusinessBookingsQuery, BusinessStats, Client, ClientHistory, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
 import { business as mock } from '../business';
 import { http } from '../client';
 import { storage } from '@/lib/storage';
@@ -13,9 +13,13 @@ export const business = {
     const r = await http<{ kind: 'salon' | 'private' | 'staff'; salon: Salon | null; masters: Master[] }>('GET', '/business/me');
     return { kind: r.kind, salon: r.salon ? salonL(r.salon) : null, masters: r.masters.map(masterL) };
   },
-  async bookings(params: { from: string; to: string; master_id?: string; status?: BookingStatus }): Promise<{ items: BookingExpanded[]; total: number }> {
-    const r = await http<{ items: BookingExpanded[]; total: number }>('GET', '/business/bookings', { query: params });
+  async bookings(params: BusinessBookingsQuery): Promise<{ items: BookingExpanded[]; total: number }> {
+    const r = await http<{ items: BookingExpanded[]; total: number }>('GET', '/business/bookings', { query: { ...params } });
     return { ...r, items: r.items.map(bookingL) };
+  },
+  async clientHistory(phone: string): Promise<ClientHistory> {
+    const r = await http<ClientHistory>('GET', `/business/clients/${encodeURIComponent(phone)}`);
+    return { ...r, name: dataName(r.name), bookings: r.bookings.map(bookingL) };
   },
   stats: (params: { from: string; to: string }) => http<BusinessStats>('GET', '/business/stats', { query: params }),
   async clients(): Promise<{ items: Client[]; total: number }> {

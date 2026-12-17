@@ -8,6 +8,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useAuth } from '@/hooks/useAuth';
 import { PhoneLogin } from '@/components/auth/PhoneLogin';
 import { ProfilePanel } from '@/components/auth/ProfilePanel';
+import { HistoryFilters, useHistoryFilters } from '@/components/booking/HistoryFilters';
 import { displayPhone } from '@/lib/phone';
 import { Page } from '@/components/layout/Page';
 import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, Textarea, useToast, type BadgeTone } from '@/components/ui';
@@ -55,6 +56,7 @@ export default function ClientCabinet() {
     return { upcoming: up, past: pa, cancelled: ca };
   }, [res.data, now]);
   const [reason, setReason] = useState('');
+  const hist = useHistoryFilters(past);
 
   const replace = (b: BookingExpanded) => res.setData((d) => (d ? { ...d, items: d.items.map((x) => (x.id === b.id ? b : x)) } : d));
 
@@ -156,7 +158,7 @@ export default function ClientCabinet() {
             onChange={setTab}
             items={[
               { value: 'upcoming', label: t('me.tab.upcoming'), badge: upcoming.length },
-              { value: 'past', label: t('me.tab.past') },
+              { value: 'past', label: t('me.tab.history') },
               { value: 'cancelled', label: t('me.tab.cancelled') },
               { value: 'favorites', label: t('me.tab.favorites'), badge: favCount },
               ...(api.auth.required && user ? [{ value: 'profile' as Tab, label: t('me.tab.profile') }] : []),
@@ -212,13 +214,17 @@ export default function ClientCabinet() {
             past.length === 0 ? (
               <EmptyState icon="clock" title={t('me.emptyPast')} text={t('me.emptyPastText')} />
             ) : (
+              <>
+              <HistoryFilters h={hist} />
+              {hist.filtered.length === 0 && <EmptyState icon="filter" title={t('hist.empty')} />}
               <ul className={s.list}>
-                {past.map((b) => (
+                {hist.filtered.map((b) => (
                   <BookingCard key={b.id} b={b} past>
                     <Button size="sm" variant="dark" to={`/${b.master.city}/book?${b.salon ? `salon_id=${b.salon.id}&` : ''}master_id=${b.master.id}&service_id=${b.service.id}`}>{t('me.repeat')}</Button>
                   </BookingCard>
                 ))}
               </ul>
+              </>
             )
           )}
 

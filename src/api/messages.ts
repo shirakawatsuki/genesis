@@ -84,6 +84,7 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   "Не найдено": { kk: "Табылмады", en: "Not found" },
   "Время в формате ISO 8601": { kk: "Уақыт ISO 8601 форматында", en: "Time must be in ISO 8601 format" },
   "Доступно при работе с сервером": { kk: "Сервермен жұмыс істегенде қолжетімді", en: "Available when working with the server" },
+  "Клиент не найден": { kk: "Клиент табылмады", en: "Client not found" },
 };
 
 /** Сообщения с числом внутри */

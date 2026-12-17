@@ -1,4 +1,4 @@
-import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
+import type { LocalizedText, BookingExpanded, BusinessBookingsQuery, BusinessStats, Client, ClientHistory, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
 import { SALON_IDS } from '@/data';
 import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
 import { db } from './db';
@@ -41,16 +41,53 @@ export const business = {
     return delay({ kind: 'salon' as const, salon, masters: db.masters().filter((m) => m.salon_id === DEMO_SALON_ID) });
   },
 
-  /** GET /business/bookings?from=&to=&master_id=&status= */
-  async bookings(params: { from: string; to: string; master_id?: string; status?: BookingStatus }): Promise<{ items: BookingExpanded[]; total: number }> {
+  /** GET /business/bookings?from=&to=&master_id=&status=&service_id=&category=&q= */
+  async bookings(params: BusinessBookingsQuery): Promise<{ items: BookingExpanded[]; total: number }> {
+    const needle = (params.q ?? '').trim().toLowerCase();
+    const digits = needle.replace(/\D/g, '');
     let items = expandAll(DEMO_SALON_ID).filter((b) => {
       const d = b.starts_at.slice(0, 10);
       return d >= params.from && d <= params.to;
     });
     if (params.master_id) items = items.filter((b) => b.master_id === params.master_id);
     if (params.status) items = items.filter((b) => b.status === params.status);
+    if (params.service_id) items = items.filter((b) => b.service_id === params.service_id);
+    if (params.category) items = items.filter((b) => b.service.category === params.category);
+    if (needle) items = items.filter((b) => b.client_name.toLowerCase().includes(needle) || (digits.length >= 3 && b.phone.includes(digits)));
     items.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1));
     return delay({ items, total: items.length });
+  },
+
+  /** GET /business/clients/{phone} — история клиента */
+  async clientHistory(phone: string): Promise<ClientHistory> {
+    const p = normalizePhone(phone);
+    const rows = expandAll(DEMO_SALON_ID).filter((b) => b.phone === p).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1));
+    if (!rows.length) return fail(404, 'Клиент не найден');
+    const done = rows.filter((b) => b.status === 'completed');
+    const spent = done.reduce((a, b) => a + b.price, 0);
+    const top = new Map<string, { service_id: string; name: LocalizedText; count: number; revenue: number }>();
+    for (const b of done) {
+      const cur = top.get(b.service_id) ?? { service_id: b.service_id, name: b.service.name, count: 0, revenue: 0 };
+      cur.count++;
+      cur.revenue += b.price;
+      top.set(b.service_id, cur);
+    }
+    const now = Date.now();
+    const upcoming = rows.filter((b) => b.status === 'confirmed' && isoToMs(b.starts_at) > now).map((b) => b.starts_at).sort();
+    return delay({
+      phone: p,
+      name: rows[0].client_name,
+      visits: done.length,
+      no_shows: rows.filter((b) => b.status === 'no_show').length,
+      cancelled: rows.filter((b) => b.status === 'cancelled').length,
+      total_spent: spent,
+      avg_check: done.length ? Math.round(spent / done.length) : 0,
+      first_visit_at: done.length ? done[done.length - 1].starts_at : null,
+      last_visit_at: done.length ? done[0].starts_at : null,
+      next_visit_at: upcoming[0] ?? null,
+      favorite_services: [...top.values()].sort((a, b) => b.count - a.count || b.revenue - a.revenue).slice(0, 3),
+      bookings: rows,
+    });
   },
 
   /** GET /business/stats?from=&to= */

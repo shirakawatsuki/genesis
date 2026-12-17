@@ -137,3 +137,22 @@ def test_cancelled_booking_cannot_be_restored(client):
     client.post(f"/bookings/{b['id']}/cancel", headers=staff)
     book(client, svc, slot, phone="+77071112233")  # время заняли
     assert client.patch(f"/bookings/{b['id']}", headers=staff, json={"status": "confirmed"}).status_code == 409
+
+
+def test_business_filters_and_client_history(client):
+    owner = login(client, OWNER_PHONE)
+    rows = client.get("/business/bookings", headers=owner, params={"from": "2026-10-01", "to": "2026-10-21"}).json()["items"]
+    phone = rows[0]["phone"]
+    by_phone = client.get("/business/bookings", headers=owner, params={"from": "2026-10-01", "to": "2026-10-21", "q": phone[-7:]}).json()["items"]
+    assert by_phone and all(x["phone"] == phone for x in by_phone)
+    svc = rows[0]["service_id"]
+    assert all(x["service_id"] == svc for x in client.get("/business/bookings", headers=owner, params={"from": "2026-10-01", "to": "2026-10-21", "service_id": svc}).json()["items"])
+    h = client.get(f"/business/clients/{phone}", headers=owner).json()
+    assert h["phone"] == phone and h["bookings"] and h["visits"] == sum(b["status"] == "completed" for b in h["bookings"])
+    assert h["total_spent"] == sum(b["price"] for b in h["bookings"] if b["status"] == "completed")
+    # сотрудник не видит клиентов других мастеров
+    staff = pw(client, STAFF)
+    mid = staff_master(client, staff)["id"]
+    other = next((b for b in rows if b["master_id"] != mid and b["phone"] not in {x["phone"] for x in client.get("/business/bookings", headers=staff, params={"from": "2026-09-01", "to": "2026-11-30"}).json()["items"]}), None)
+    if other:
+        assert client.get(f"/business/clients/{other['phone']}", headers=staff).status_code == 404

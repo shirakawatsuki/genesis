@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { api } from '@/api';
+import { api, toApiError } from '@/api';
+import { cx } from '@/lib/cx';
 import { useT } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
 import { Avatar, Badge, Button, EmptyState, ErrorState, Input, Skeleton, Switch, useToast } from '@/components/ui';
@@ -7,6 +8,7 @@ import { diffDays, parseIso, todayKey } from '@/lib/dates';
 import { formatDate, formatPrice, formatSlot } from '@/lib/format';
 import { displayPhone, phoneDigits } from '@/lib/phone';
 import type { Client } from '@/types';
+import { ClientHistoryModal } from './ClientHistoryModal';
 import s from './dash.module.css';
 
 export default function Clients() {
@@ -15,6 +17,9 @@ export default function Clients() {
   const res = useAsync(() => api.business.clients(), []);
   const [q, setQ] = useState('');
   const [lapsed, setLapsed] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [inviting, setInviting] = useState<string | null>(null);
+  const [invited, setInvited] = useState<Set<string>>(new Set());
 
   const items = useMemo(() => {
     let list = res.data?.items ?? [];
@@ -34,7 +39,21 @@ export default function Clients() {
     const d = parseIso(c.last_visit_at).date;
     return `${formatDate(d, t)} · ${t('dash.clients.daysAgo', { n: diffDays(today, d) })}`;
   };
-  const invite = (c: Client) => toast.show(t('dash.clients.invited', { name: c.name }), 'success');
+  // приглашение уходит в очередь напоминаний на сервере (POST /business/reminders)
+  const invite = async (c: Client) => {
+    setInviting(c.phone);
+    try {
+      await api.business.remindLapsed([c.phone]);
+      setInvited((x) => new Set(x).add(c.phone));
+      toast.show(t('dash.clients.invited', { name: c.name }), 'success');
+    } catch (e) {
+      toast.show(toApiError(e).detail, 'error');
+    } finally {
+      setInviting(null);
+    }
+  };
+  const inviteBtn = (c: Client) =>
+    invited.has(c.phone) ? <Badge tone="success" dot>{t('dash.clients.queued')}</Badge> : <Button size="sm" variant="secondary" onClick={() => invite(c)} loading={inviting === c.phone}>{t('dash.clients.invite')}</Button>;
 
   return (
     <div>
@@ -66,16 +85,16 @@ export default function Clients() {
                 {items.map((c) => (
                   <tr key={c.phone}>
                     <td>
-                      <div className={s.who}>
+                      <button type="button" className={cx(s.who, s.nameBtn)} onClick={() => setOpen(c.phone)} aria-label={t('dash.hist.open', { name: c.name })}>
                         <Avatar name={c.name} size={34} />
                         <div><b>{c.name}</b><small>{displayPhone(c.phone)}</small></div>
-                      </div>
+                      </button>
                     </td>
                     <td>{c.visits}{c.no_shows > 0 && <> · <Badge tone="danger">{t('dash.clients.noShows', { n: c.no_shows })}</Badge></>}</td>
                     <td>{formatPrice(c.total_spent)}</td>
                     <td>{last(c)} {c.is_lapsed && <Badge tone="warning" dot>{t('dash.clients.lapsed')}</Badge>}</td>
                     <td>{c.next_visit_at ? formatSlot(c.next_visit_at, t) : '—'}</td>
-                    <td>{c.is_lapsed && <Button size="sm" variant="secondary" onClick={() => invite(c)}>{t('dash.clients.invite')}</Button>}</td>
+                    <td>{c.is_lapsed && inviteBtn(c)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -86,7 +105,7 @@ export default function Clients() {
               <li key={c.phone} className={s.ccard}>
                 <div className={s.who}>
                   <Avatar name={c.name} size={38} />
-                  <div style={{ flex: 1, minWidth: 0 }}><b>{c.name}</b><small>{displayPhone(c.phone)}</small></div>
+                  <button type="button" className={s.nameBtn} style={{ flex: 1, minWidth: 0 }} onClick={() => setOpen(c.phone)}><b>{c.name}</b><small style={{ display: 'block' }}>{displayPhone(c.phone)}</small></button>
                   {c.is_lapsed && <Badge tone="warning" dot>{t('dash.clients.lapsed')}</Badge>}
                 </div>
                 <div className={s.meta}>
@@ -95,12 +114,16 @@ export default function Clients() {
                   <span>{t('dash.clients.last')}: {last(c)}</span>
                   {c.next_visit_at && <span>{t('dash.clients.next')}: {formatSlot(c.next_visit_at, t)}</span>}
                 </div>
-                {c.is_lapsed && <Button size="sm" variant="secondary" onClick={() => invite(c)}>{t('dash.clients.invite')}</Button>}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Button size="sm" variant="ghost" onClick={() => setOpen(c.phone)}>{t('dash.hist.btn')}</Button>
+                  {c.is_lapsed && inviteBtn(c)}
+                </div>
               </li>
             ))}
           </ul>
         </>
       )}
+      <ClientHistoryModal phone={open} onClose={() => setOpen(null)} />
     </div>
   );
 }

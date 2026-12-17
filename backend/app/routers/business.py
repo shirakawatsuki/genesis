@@ -205,10 +205,25 @@ def bookings(
     to: Annotated[str, Query(examples=["2026-10-26"])],
     master_id: str | None = None,
     status_: Annotated[BookingStatus | None, Query(alias="status")] = None,
+    service_id: str | None = None,
+    category: Category | None = None,
+    q: Annotated[str | None, Query(max_length=60, description="поиск по имени или телефону клиента")] = None,
 ):
     a, b = _period(from_, to)
     cat = Catalog(session)
-    rows = [x for x in _ws_bookings(session, ws, a, b) if (not master_id or x.master_id == master_id) and (not status_ or x.status == status_)]
+    needle = (q or "").strip().lower()
+    digits = "".join(ch for ch in needle if ch.isdigit())
+
+    def keep(x: models.Booking) -> bool:
+        if master_id and x.master_id != master_id or status_ and x.status != status_ or service_id and x.service_id != service_id:
+            return False
+        if category and cat.services[x.service_id].category != category:
+            return False
+        if needle and needle not in x.client_name.lower() and not (len(digits) >= 3 and digits in x.phone):
+            return False
+        return True
+
+    rows = [x for x in _ws_bookings(session, ws, a, b) if keep(x)]
     return {"items": [booking_out(cat, x) for x in rows], "total": len(rows)}
 
 
@@ -563,3 +578,53 @@ def put_master_settings(master_id: str, body: MasterSettings, ws: CurrentWorkspa
     log(session, user.id, "schedule_update", "master", m.id, auto_confirm=body.auto_confirm)
     session.commit()
     return body
+
+
+
+class ClientHistory(BaseModel):
+    phone: str
+    name: str
+    visits: int
+    no_shows: int
+    cancelled: int
+    total_spent: int
+    avg_check: int
+    first_visit_at: str | None
+    last_visit_at: str | None
+    next_visit_at: str | None
+    favorite_services: list[TopService]
+    bookings: list[BookingExpanded]
+
+
+@router.get("/clients/{phone}", response_model=ClientHistory, summary="История клиента: визиты, услуги, траты")
+def client_history(phone: str, ws: CurrentWorkspace, session: SessionDep):
+    if phone_error(phone):
+        raise fail(422, "Укажите телефон в формате +7 7XX XXX XX XX")
+    phone = normalize_phone(phone)
+    rows = [x for x in _ws_bookings(session, ws) if x.phone == phone]
+    if not rows:
+        raise fail(404, "Клиент не найден")
+    cat = Catalog(session)
+    now = now_local()
+    done = [x for x in rows if x.status == "completed"]
+    top: dict[str, dict] = {}
+    for x in done:
+        t = top.setdefault(x.service_id, {"service_id": x.service_id, "name": cat.services[x.service_id].name, "count": 0, "revenue": 0})
+        t["count"] += 1
+        t["revenue"] += x.price
+    upcoming = [x.starts_at for x in rows if x.status == "confirmed" and x.starts_at > now]
+    spent = sum(x.price for x in done)
+    return {
+        "phone": phone,
+        "name": max(rows, key=lambda x: x.starts_at).client_name,
+        "visits": len(done),
+        "no_shows": sum(x.status == "no_show" for x in rows),
+        "cancelled": sum(x.status == "cancelled" for x in rows),
+        "total_spent": spent,
+        "avg_check": round(spent / len(done)) if done else 0,
+        "first_visit_at": to_iso(min(x.starts_at for x in done)) if done else None,
+        "last_visit_at": to_iso(max(x.starts_at for x in done)) if done else None,
+        "next_visit_at": to_iso(min(upcoming)) if upcoming else None,
+        "favorite_services": sorted(top.values(), key=lambda t: (-t["count"], -t["revenue"]))[:3],
+        "bookings": [booking_out(cat, x) for x in sorted(rows, key=lambda x: x.starts_at, reverse=True)],
+    }

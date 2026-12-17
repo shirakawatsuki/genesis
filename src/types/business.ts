@@ -28,6 +28,34 @@ export interface Client {
   is_lapsed: boolean;
 }
 
+/** История клиента у мастера или салона */
+export interface ClientHistory {
+  phone: string;
+  name: string;
+  visits: number;
+  no_shows: number;
+  cancelled: number;
+  total_spent: KZT;
+  avg_check: KZT;
+  first_visit_at: ISODateTime | null;
+  last_visit_at: ISODateTime | null;
+  next_visit_at: ISODateTime | null;
+  favorite_services: Array<{ service_id: string; name: import('./common').LocalizedText; count: number; revenue: KZT }>;
+  bookings: import('./booking').BookingExpanded[];
+}
+
+/** Фильтры списка записей в кабинете */
+export interface BusinessBookingsQuery {
+  from: string;
+  to: string;
+  master_id?: string;
+  status?: import('./booking').BookingStatus;
+  service_id?: string;
+  category?: import('./common').Category;
+  /** имя или телефон клиента */
+  q?: string;
+}
+
 export interface Schedule {
   master_id: ID;
   working_days: number[];
