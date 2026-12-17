@@ -5,6 +5,8 @@
 
 Стек: **React 18 + Vite + TypeScript + React Router 6**, CSS-модули с дизайн-токенами, **Leaflet + растровые тайлы 2GIS** (без API-ключей; запасные — CARTO и офлайн-схема).
 
+**Мобильное приложение** для iOS и Android (Expo, тот же бэкенд, push-уведомления) — в папке [`mobile/`](mobile/README.md).
+
 ---
 
 ## Как запустить
