@@ -10,7 +10,7 @@ import { PhoneLogin } from '@/components/auth/PhoneLogin';
 import { ProfilePanel } from '@/components/auth/ProfilePanel';
 import { displayPhone } from '@/lib/phone';
 import { Page } from '@/components/layout/Page';
-import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, useToast, type BadgeTone } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorState, Icon, InlineError, Modal, PhotoBox, Rating, Skeleton, Tabs, TabPanel, Textarea, useToast, type BadgeTone } from '@/components/ui';
 import { MasterCard } from '@/components/cards/MasterCard';
 import { FavoriteButton } from '@/components/cards/FavoriteButton';
 import { SlotPicker } from '@/components/booking/SlotPicker';
@@ -21,7 +21,7 @@ import type { BookingExpanded, PaymentMethod, PaymentStatus, Slot } from '@/type
 import s from './ClientCabinet.module.css';
 import { cx } from '@/lib/cx';
 
-type Tab = 'upcoming' | 'past' | 'favorites' | 'profile';
+type Tab = 'upcoming' | 'past' | 'cancelled' | 'favorites' | 'profile';
 const STATUS_TONE: Record<string, BadgeTone> = { confirmed: 'success', cancelled: 'neutral', completed: 'accent', no_show: 'danger' };
 const PAY_TONE: Record<PaymentStatus, BadgeTone> = { not_required: 'neutral', pending: 'warning', paid: 'accent', refunded: 'success', kept: 'danger' };
 
@@ -47,12 +47,14 @@ export default function ClientCabinet() {
   const canDelete = !api.auth.required || user?.role === 'client';
 
   const now = Date.now();
-  const { upcoming, past } = useMemo(() => {
+  const { upcoming, past, cancelled } = useMemo(() => {
     const items = res.data?.items ?? [];
     const up = items.filter((b) => b.status === 'confirmed' && isoToMs(b.ends_at) > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-    const pa = items.filter((b) => !up.includes(b));
-    return { upcoming: up, past: pa };
+    const pa = items.filter((b) => !up.includes(b) && b.status !== 'cancelled');
+    const ca = items.filter((b) => b.status === 'cancelled');
+    return { upcoming: up, past: pa, cancelled: ca };
   }, [res.data, now]);
+  const [reason, setReason] = useState('');
 
   const replace = (b: BookingExpanded) => res.setData((d) => (d ? { ...d, items: d.items.map((x) => (x.id === b.id ? b : x)) } : d));
 
@@ -61,7 +63,7 @@ export default function ClientCabinet() {
     setBusy(true);
     setModalErr(null);
     try {
-      const r = await api.bookings.cancel(cancelling.id);
+      const r = await api.bookings.cancel(cancelling.id, reason);
       replace(r.booking);
       toast.show(cancelling.payment_status === 'paid' ? (r.deposit_refunded ? t('me.cancelledRefund') : t('me.cancelledKept')) : t('me.cancelled'), 'success');
       setCancelling(null);
@@ -155,6 +157,7 @@ export default function ClientCabinet() {
             items={[
               { value: 'upcoming', label: t('me.tab.upcoming'), badge: upcoming.length },
               { value: 'past', label: t('me.tab.past') },
+              { value: 'cancelled', label: t('me.tab.cancelled') },
               { value: 'favorites', label: t('me.tab.favorites'), badge: favCount },
               ...(api.auth.required && user ? [{ value: 'profile' as Tab, label: t('me.tab.profile') }] : []),
             ]}
@@ -183,8 +186,22 @@ export default function ClientCabinet() {
                     ) : (
                       <Badge>{t('me.rescheduleUsed')}</Badge>
                     )}
-                    <Button size="sm" variant="danger" onClick={() => { setCancelling(b); setModalErr(null); }}>{t('me.cancel')}</Button>
+                    <Button size="sm" variant="danger" onClick={() => { setCancelling(b); setReason(''); setModalErr(null); }}>{t('me.cancel')}</Button>
                     <Button size="sm" variant="secondary" to={b.salon ? `/${b.salon.city}/salon/${b.salon.id}` : `/${b.master.city}/master/${b.master.id}`} leading={<Icon name="pin" size={16} />}>{t('me.route')}</Button>
+                  </BookingCard>
+                ))}
+              </ul>
+            )
+          )}
+
+          {tab === 'cancelled' && res.data && (
+            cancelled.length === 0 ? (
+              <EmptyState icon="calendar" title={t('me.emptyCancelled')} text={t('me.emptyCancelledText')} />
+            ) : (
+              <ul className={s.list}>
+                {cancelled.map((b) => (
+                  <BookingCard key={b.id} b={b} past>
+                    <Button size="sm" variant="dark" to={`/${b.master.city}/book?${b.salon ? `salon_id=${b.salon.id}&` : ''}master_id=${b.master.id}&service_id=${b.service.id}`}>{t('me.bookAgain')}</Button>
                   </BookingCard>
                 ))}
               </ul>
@@ -282,6 +299,9 @@ export default function ClientCabinet() {
                   ? t('me.cancelFreeDeposit', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })
                   : t('me.cancelLate', { h: FREE_CANCEL_HOURS, amount: formatPrice(cancelling.prepaid_amount) })}
             </p>
+            <div style={{ marginTop: 12 }}>
+              <Textarea label={t('me.cancelReason')} value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} rows={2} placeholder={t('me.cancelReasonPh')} />
+            </div>
             {modalErr && <div style={{ marginTop: 12 }}><InlineError>{modalErr}</InlineError></div>}
           </>
         )}
@@ -332,8 +352,17 @@ function BookingCard({ b, past, children }: { b: BookingExpanded; past?: boolean
       <div className={s.body}>
         <div className={s.row}>
           <h3>{l(b.service.name)}</h3>
-          <Badge tone={status === 'past' ? 'neutral' : STATUS_TONE[b.status]} dot>{t(`me.status.${status}` as TKey)}</Badge>
+          {b.awaiting_confirmation && b.status === 'confirmed' && !past ? (
+            <Badge tone="warning" dot>{t('me.status.pending')}</Badge>
+          ) : (
+            <Badge tone={status === 'past' ? 'neutral' : STATUS_TONE[b.status]} dot>{t(`me.status.${status}` as TKey)}</Badge>
+          )}
         </div>
+        {b.status === 'cancelled' && b.cancelled_by && (
+          <p className={s.cancelNote}>
+            <Icon name="info" size={14} /> {t(b.cancelled_by === 'master' ? 'me.cancelledByMaster' : 'me.cancelledByYou')}{b.cancel_reason ? `: «${b.cancel_reason}»` : ''}
+          </p>
+        )}
         <p className="sr-only">{formatDayLabel(date, t)}, {minToHHMM(minutes)}</p>
         <div className={s.meta}>
           <span><Icon name="user" size={14} /> {b.master.name}</span>

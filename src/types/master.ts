@@ -38,4 +38,6 @@ export interface Master {
   phone: string | null;
   /** правило предоплаты частного мастера; у мастера салона — null (действует правило салона) */
   prepay_policy: PrepayPolicy | null;
+  /** записи подтверждаются сразу; false — мастер подтверждает каждую сам (только с сервером) */
+  auto_confirm?: boolean;
 }

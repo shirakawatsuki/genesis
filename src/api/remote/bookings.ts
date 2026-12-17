@@ -58,16 +58,23 @@ export const bookings = {
     return got.filter((b): b is BookingExpanded => !!b);
   },
 
-  async reschedule(id: string, starts_at: string): Promise<BookingExpanded> {
-    return bookingL(await http<BookingExpanded>('PATCH', `/bookings/${id}`, { body: { starts_at }, headers: headersFor(id) }));
+  /** reason — причина, если переносит мастер (её увидит клиент) */
+  async reschedule(id: string, starts_at: string, reason = ''): Promise<BookingExpanded> {
+    return bookingL(await http<BookingExpanded>('PATCH', `/bookings/${id}`, { body: { starts_at, reason }, headers: headersFor(id) }));
+  },
+
+  /** мастер или салон подтверждает запись */
+  async confirm(id: string): Promise<BookingExpanded> {
+    return bookingL(await http<BookingExpanded>('POST', `/bookings/${id}/confirm`));
   },
 
   async pay(id: string, method: PaymentMethod): Promise<BookingExpanded> {
     return bookingL(await http<BookingExpanded>('POST', `/bookings/${id}/pay`, { body: { method }, headers: headersFor(id) }));
   },
 
-  async cancel(id: string): Promise<{ booking: BookingExpanded; deposit_refunded: boolean }> {
-    const r = await http<{ booking: BookingExpanded; deposit_refunded: boolean }>('POST', `/bookings/${id}/cancel`, { headers: headersFor(id) });
+  /** кто отменяет (клиент или мастер), сервер определяет по аккаунту; reason увидит другая сторона */
+  async cancel(id: string, reason = '', _asMaster = false): Promise<{ booking: BookingExpanded; deposit_refunded: boolean }> {
+    const r = await http<{ booking: BookingExpanded; deposit_refunded: boolean }>('POST', `/bookings/${id}/cancel`, { body: { reason }, headers: headersFor(id) });
     return { ...r, booking: bookingL(r.booking) };
   },
 

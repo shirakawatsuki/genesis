@@ -1,4 +1,4 @@
-import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service } from '@/types';
+import type { LocalizedText, BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
 import { SALON_IDS } from '@/data';
 import { AI_DIALOGS, AI_REMINDERS, AI_WAITLIST } from '@/data/aiDemo';
 import { db } from './db';
@@ -27,6 +27,13 @@ function expandAll(salonId: string) {
 }
 
 export const business = {
+  /** Закрытое время, автоподтверждение и доступ мастеров — только с сервером (в демо разделы скрыты) */
+  timeOff: (): Promise<TimeOff[]> => delay([]),
+  addTimeOff: (_t: Omit<TimeOff, 'id'>): Promise<TimeOff> => fail(501, 'Доступно при работе с сервером'),
+  removeTimeOff: (_id: string): Promise<void> => fail(501, 'Доступно при работе с сервером'),
+  setAutoConfirm: (_master_id: string, _v: boolean): Promise<{ auto_confirm: boolean }> => fail(501, 'Доступно при работе с сервером'),
+  setMasterPhone: (_master_id: string, _phone: string | null): Promise<{ master_id: string; phone: string | null; has_account: boolean }> => fail(501, 'Доступно при работе с сервером'),
+
   /** GET /business/me */
   /** kind: salon — кабинет салона, private — частного мастера (только с бэкендом; в демо — всегда салон) */
   async me(): Promise<{ kind: 'salon' | 'private' | 'staff'; salon: Salon | null; masters: Master[] }> {

@@ -238,6 +238,9 @@ def update_booking(booking_id: str, body: BookingUpdate, session: SessionDep, us
         raise fail(403, "Отметить визит может только салон или мастер")
     if body.status == "cancelled":
         raise fail(422, "Для отмены — POST /bookings/{id}/cancel: там учитываются правила предоплаты")
+    if body.status == "confirmed" and b.status not in ("completed", "no_show"):
+        # «вернуть» можно только ошибочную отметку визита; отменённая запись не восстанавливается — время могли занять
+        raise fail(409, "Отменённую запись нельзя вернуть — создайте новую")
     if body.status in ("completed", "no_show") and b.starts_at > now:
         raise fail(409, "Отметить визит можно только после его начала")
     b.status = body.status

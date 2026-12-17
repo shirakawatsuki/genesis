@@ -12,6 +12,7 @@ import { useScreenEntity } from '@/hooks/useDocumentMeta';
 import { api } from '@/api';
 import type { Lang } from '@/i18n';
 import { Button, Icon } from '@/components/ui';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 /** Языки интерфейса: short — подпись в шапке, label — полное название на своём языке */
 const LANGS: Array<{ value: Lang; short: string; label: string }> = [
@@ -97,6 +98,7 @@ export function Header() {
             ))}
           </div>
         )}
+        <NotificationBell />
         {isMobile ? (
           <button type="button" className={s.burger} onClick={() => setMenu(true)} aria-label={t('nav.menu')} aria-expanded={menu} aria-haspopup="dialog">
             <Icon name="menu" size={22} />

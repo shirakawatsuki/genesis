@@ -76,10 +76,19 @@ const M: Record<string, Record<Exclude<Lang, 'ru'>, string>> = {
   "Это номер владельца салона": { kk: "Бұл салон иесінің нөмірі", en: "This is the salon owner's number" },
   "Это меняет владелец салона": { kk: "Мұны салон иесі өзгертеді", en: "Only the salon owner can change this" },
   "Только для администратора платформы": { kk: "Тек платформа әкімшісіне", en: "Platform admins only" },
+  "Подтверждает запись мастер или салон": { kk: "Жазылуды шебер немесе салон растайды", en: "Only the specialist or salon can confirm a booking" },
+  "Отменённую запись нельзя вернуть — создайте новую": { kk: "Болдырылмаған жазылуды қайтаруға болмайды — жаңасын жасаңыз", en: "A cancelled booking cannot be restored — create a new one" },
+  "Конец должен быть позже начала": { kk: "Соңы басынан кеш болуы керек", en: "The end must be after the start" },
+  "Закрыть можно не больше 60 дней подряд": { kk: "Қатарынан 60 күннен артық жабуға болмайды", en: "You can block at most 60 days in a row" },
+  "Это время уже прошло": { kk: "Бұл уақыт өтіп кетті", en: "This time has already passed" },
+  "Не найдено": { kk: "Табылмады", en: "Not found" },
+  "Время в формате ISO 8601": { kk: "Уақыт ISO 8601 форматында", en: "Time must be in ISO 8601 format" },
+  "Доступно при работе с сервером": { kk: "Сервермен жұмыс істегенде қолжетімді", en: "Available when working with the server" },
 };
 
 /** Сообщения с числом внутри */
 const PATTERNS: Array<{ re: RegExp; kk: string; en: string }> = [
+  { re: /^На это время есть записи \((\d+)\)\. Сначала перенесите или отмените их\.$/, kk: 'Бұл уақытта жазылулар бар ($1). Алдымен оларды ауыстырыңыз немесе болдырмаңыз.', en: 'There are bookings in this time ($1). Move or cancel them first.' },
   { re: /^Слишком много неудачных попыток\. Попробуйте через (\d+) мин или восстановите пароль\.$/, kk: 'Сәтсіз әрекеттер тым көп. $1 минуттан кейін көріңіз немесе құпиясөзді қалпына келтіріңіз.', en: 'Too many failed attempts. Try again in $1 min or reset your password.' },
 ];
 

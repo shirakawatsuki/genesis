@@ -111,17 +111,17 @@ export const bookings = {
   },
 
   /** PATCH /bookings/{id} { starts_at } — перенос */
-  async reschedule(id: string, starts_at: string): Promise<BookingExpanded> {
+  async reschedule(id: string, starts_at: string, _reason = '', asMaster = false): Promise<BookingExpanded> {
     const b = db.bookings().find((x) => x.id === id);
     if (!b) return fail(404, 'Запись не найдена');
     if (b.status !== 'confirmed') return fail(409, 'Перенести можно только активную запись');
     if (isoToMs(b.starts_at) < Date.now()) return fail(409, 'Визит уже прошёл');
-    if (b.reschedule_count >= FREE_RESCHEDULES) return fail(409, 'Бесплатный перенос уже использован. Отмените запись или свяжитесь с салоном.');
+    if (!asMaster && b.reschedule_count >= FREE_RESCHEDULES) return fail(409, 'Бесплатный перенос уже использован. Отмените запись или свяжитесь с салоном.');
     const svc = db.services().find((s) => s.id === b.service_id)!;
     const day = db.computeSlots(svc, b.master_id, parseIso(starts_at).date, b.id);
     const slot = day.slots.find((s) => s.starts_at === starts_at);
     if (!slot) return fail(409, 'Это время уже занято. Выберите другое окно.');
-    const upd = { starts_at: slot.starts_at, ends_at: slot.ends_at, reschedule_count: b.reschedule_count + 1 };
+    const upd = { starts_at: slot.starts_at, ends_at: slot.ends_at, reschedule_count: b.reschedule_count + (asMaster ? 0 : 1) };
     db.patchBooking(id, upd);
     return delay(expand({ ...b, ...upd }));
   },
@@ -138,19 +138,29 @@ export const bookings = {
   },
 
   /** POST /bookings/{id}/cancel — больше чем за 24 ч предоплата возвращается, позже — остаётся у мастера */
-  async cancel(id: string): Promise<{ booking: BookingExpanded; deposit_refunded: boolean }> {
+  async cancel(id: string, reason = '', asMaster = false): Promise<{ booking: BookingExpanded; deposit_refunded: boolean }> {
     const b = db.bookings().find((x) => x.id === id);
     if (!b) return fail(404, 'Запись не найдена');
     if (b.status !== 'confirmed') return fail(409, 'Запись уже не активна');
     const hoursLeft = (isoToMs(b.starts_at) - Date.now()) / 3_600_000;
     const paid = b.payment_status === 'paid';
-    const refunded = !paid || hoursLeft >= FREE_CANCEL_HOURS;
+    // отменил мастер — предоплата возвращается всегда
+    const refunded = !paid || asMaster || hoursLeft >= FREE_CANCEL_HOURS;
     const upd = {
       status: 'cancelled' as const,
+      cancelled_by: asMaster ? ('master' as const) : ('client' as const),
+      cancel_reason: reason.trim(),
       payment_status: paid ? (refunded ? ('refunded' as const) : ('kept' as const)) : ('not_required' as const),
     };
     db.patchBooking(id, upd);
     return delay({ booking: expand({ ...b, ...upd }), deposit_refunded: refunded });
+  },
+
+  /** POST /bookings/{id}/confirm — в демо записи подтверждаются сразу */
+  async confirm(id: string): Promise<BookingExpanded> {
+    const b = db.bookings().find((x) => x.id === id);
+    if (!b) return fail(404, 'Запись не найдена');
+    return delay(expand(b), 150);
   },
 
   /** PATCH /bookings/{id} { status } — для кабинета мастера (не пришёл / визит состоялся) */

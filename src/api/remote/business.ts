@@ -1,4 +1,4 @@
-import type { BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service } from '@/types';
+import type { BookingExpanded, BookingStatus, BusinessStats, Client, Master, PrepayPolicy, Salon, Schedule, Service, TimeOff } from '@/types';
 import { business as mock } from '../business';
 import { http } from '../client';
 import { storage } from '@/lib/storage';
@@ -32,6 +32,11 @@ export const business = {
   prepayPolicy: () => http<PrepayPolicy>('GET', '/business/prepay-policy'),
   updatePrepayPolicy: (p: PrepayPolicy) => http<PrepayPolicy>('PUT', '/business/prepay-policy', { body: p }),
   updateSchedule: (s: Schedule) => http<Schedule>('PUT', `/business/masters/${s.master_id}/schedule`, { body: s }),
+  timeOff: () => http<TimeOff[]>('GET', '/business/time-off'),
+  addTimeOff: (t: Omit<TimeOff, 'id'>) => http<TimeOff>('POST', '/business/time-off', { body: t }),
+  removeTimeOff: (id: string) => http<void>('DELETE', `/business/time-off/${id}`),
+  setAutoConfirm: (master_id: string, auto_confirm: boolean) => http<{ auto_confirm: boolean }>('PUT', `/business/masters/${master_id}/settings`, { body: { auto_confirm } }),
+  setMasterPhone: (master_id: string, phone: string | null) => http<{ master_id: string; phone: string | null; has_account: boolean }>('PUT', `/business/masters/${master_id}/phone`, { body: { phone } }),
   /** примеры диалогов ИИ-администратора — статичные, как в демо */
   aiFeed: mock.aiFeed,
   createLead: (lead: { name: string; phone: string; kind: 'salon' | 'private' | 'home'; masters_count: number; district: string | null }) =>

@@ -127,3 +127,13 @@ def test_owner_changes_staff_schedule_and_master_is_notified(client):
     assert client.put(f"/business/masters/{mid}/schedule", headers=owner, json=sched).status_code == 200
     assert kinds(client, staff)[0] == "schedule"
     assert client.put(f"/business/masters/{mid}/settings", headers=pw(client, "+77015551031"), json={"auto_confirm": False}).status_code == 404
+
+
+def test_cancelled_booking_cannot_be_restored(client):
+    staff = pw(client, STAFF)
+    mid = staff_master(client, staff)["id"]
+    svc, slot = staff_slot(client, mid)
+    b = book(client, svc, slot).json()
+    client.post(f"/bookings/{b['id']}/cancel", headers=staff)
+    book(client, svc, slot, phone="+77071112233")  # время заняли
+    assert client.patch(f"/bookings/{b['id']}", headers=staff, json={"status": "confirmed"}).status_code == 409

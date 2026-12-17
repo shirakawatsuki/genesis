@@ -187,3 +187,11 @@
 .agentWrap { margin-bottom: 24px; display: grid; gap: 8px; }
 .agentNote { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-xs); color: var(--ink-soft); }
 .agentNote svg { flex-shrink: 0; margin-top: 1px; }
+.schExtra { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line, rgba(20, 24, 40, 0.08)); }
+.access { display: grid; gap: 8px; margin-top: 8px; }
+.access > button { justify-self: start; }
+.offForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+.offActions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.offList { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.offList li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sand, rgba(124, 92, 255, 0.06)); font-size: 14px; }
+.offList small { color: var(--muted); }

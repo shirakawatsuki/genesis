@@ -33,6 +33,15 @@ export interface Booking {
   price: KZT;
   source: BookingSource;
   created_at: ISODateTime;
+  /** мастер ещё не подтвердил запись (у него выключено автоподтверждение) — только с сервером */
+  awaiting_confirmation?: boolean;
+  /** кто отменил: client | master | system */
+  cancelled_by?: 'client' | 'master' | 'system' | null;
+  cancel_reason?: string;
+  promotion_id?: ID | null;
+  /** скидка по акции, ₸ (price — уже со скидкой) */
+  discount?: KZT;
+  price_before?: KZT | null;
 }
 
 /** Тело POST /bookings */
@@ -82,4 +91,13 @@ export interface BookingExpanded extends Booking {
   service: import('./service').Service;
   master: import('./master').Master;
   salon: import('./salon').Salon | null;
+}
+
+/** Закрытое время мастера: выходной, отпуск, личные дела — в эти часы записи нет */
+export interface TimeOff {
+  id: ID;
+  master_id: ID;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  reason: string;
 }
