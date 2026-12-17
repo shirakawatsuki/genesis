@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 import uuid
 
 from . import config, models
+from .auth import hash_password, link_master
 from .database import Base, SessionLocal, engine
 from .timeutil import now_local, parse_iso, today
 
@@ -72,6 +73,20 @@ def seed(session: Session, data: dict | None = None, on: date | None = None) -> 
     return {k: len(data[k]) for k in ("salons", "masters", "services", "reviews", "bookings")}
 
 
+def _default_sql(col, kind: str) -> str:
+    """DEFAULT для новой колонки в старой таблице — чтобы у существующих строк было осмысленное значение."""
+    arg = getattr(col.default, "arg", None)
+    if isinstance(arg, bool):
+        return " DEFAULT " + (("TRUE" if arg else "FALSE") if engine.dialect.name == "postgresql" else ("1" if arg else "0"))
+    if isinstance(arg, (int, float)):
+        return f" DEFAULT {arg}"
+    if isinstance(arg, str):
+        return " DEFAULT '" + arg.replace("'", "''") + "'"
+    if kind.upper() in ("JSON", "JSONB"):
+        return " DEFAULT '{}'" if callable(arg) and getattr(arg, "__name__", "") == "dict" else " DEFAULT '[]'"
+    return ""
+
+
 def add_missing_columns() -> list[str]:
     """
     Простейшая миграция: добавляет в существующие таблицы колонки, появившиеся в моделях
@@ -88,22 +103,51 @@ def add_missing_columns() -> list[str]:
                 if col.name in have:
                     continue
                 kind = col.type.compile(dialect=engine.dialect)
-                default = " DEFAULT '[]'" if kind.upper() in ("JSON", "JSONB") else ""
+                default = _default_sql(col, kind)
                 conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {kind}{default}'))
                 added.append(f"{table.name}.{col.name}")
     return added
 
 
+DEMO_PASSWORD = "Genesis2026"
+DEMO_ADMIN_PHONE = "+77010000001"
+DEMO_STAFF_PHONE = "+77010000003"
+
+
 def ensure_demo_owner(session: Session) -> None:
-    """Владелец демо-салона «Сая Beauty Room»: вход в кабинет по номеру config.DEMO_OWNER_PHONE."""
+    """
+    Демо-аккаунты (номер → роль). Владелец «Сая Beauty Room» есть всегда; при DEMO_AUTH у всех демо-аккаунтов
+    пароль DEMO_PASSWORD, чтобы на защите войти без SMS:
+    +7 701 000 00 01 — администратор платформы; +7 701 000 00 02 — владелец салона;
+    +7 701 000 00 03 — мастер салона (Жанна Сейтова); +7 701 555 10 31 — частный мастер; +7 701 555 01 01 — клиент.
+    """
     saya = session.scalar(select(models.Salon.id).where(models.Salon.name == "Сая Beauty Room"))
     if not saya:
         return
-    user = session.scalar(select(models.User).where(models.User.phone == config.DEMO_OWNER_PHONE))
-    if user is None:
-        session.add(models.User(id=str(uuid.uuid4()), phone=config.DEMO_OWNER_PHONE, name="Владелец Сая Beauty Room", role="owner", salon_id=saya, created_at=now_local()))
-    elif user.role != "owner":
-        user.role, user.salon_id = "owner", saya
+    now = now_local()
+
+    def account(phone: str, name: str) -> models.User:
+        user = session.scalar(select(models.User).where(models.User.phone == phone))
+        if user is None:
+            user = models.User(id=str(uuid.uuid4()), phone=phone, name=name, role="client", created_at=now)
+            session.add(user)
+        if config.DEMO_AUTH and not user.password_hash:
+            user.password_hash = hash_password(DEMO_PASSWORD)
+        return user
+
+    owner = account(config.DEMO_OWNER_PHONE, "Владелец Сая Beauty Room")
+    if owner.role != "owner":
+        owner.role, owner.salon_id, owner.master_id = "owner", saya, None
+    if config.DEMO_AUTH:
+        admin = account(DEMO_ADMIN_PHONE, "Администратор Genesis")
+        admin.is_admin = True
+        staff = session.scalar(select(models.Master).where(models.Master.salon_id == saya, models.Master.name == "Жанна Сейтова"))
+        if staff and not staff.phone and not session.scalar(select(models.Master.id).where(models.Master.phone == DEMO_STAFF_PHONE)):
+            staff.phone = DEMO_STAFF_PHONE
+        for phone, name in ((DEMO_STAFF_PHONE, "Жанна Сейтова"), ("+77015551031", "Айжан Сейтказы"), ("+77015550101", "Аружан")):
+            u = account(phone, name)
+            session.flush()
+            link_master(session, u)
     session.commit()
 
 

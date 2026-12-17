@@ -1,7 +1,8 @@
 """
 Кабинет: записи, статистика, клиенты, услуги, расписание, предоплата, фото, горящие окна и напоминания.
-Два вида кабинета (auth.Workspace): салона — у владельца (роль owner), частного мастера — у самого мастера
-(роль master). Чей кабинет, берётся из пользователя, а не из запроса.
+Три вида кабинета (auth.Workspace): салона — у владельца (роль owner), частного мастера — у самого мастера,
+мастера-сотрудника — только его записи, клиенты и расписание. Чей кабинет, берётся из пользователя, а не из запроса.
+Услуги, предоплату, фото и горящие окна меняет только владелец салона или частный мастер (CatalogWorkspace).
 """
 import uuid
 from collections import defaultdict
@@ -10,15 +11,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..auth import CurrentWorkspace, Workspace
+from ..auth import CatalogWorkspace, CurrentUser, CurrentWorkspace, Workspace, link_master, log
 from ..catalog import Catalog
 from ..database import get_session
 from ..errors import fail
 from ..schemas import BookingExpanded, BookingStatus, Category, LocalizedText, Master, Page, PrepayPolicy, Salon, Service, TimeRange
+from ..phone import normalize_phone, phone_error
 from ..timeutil import hhmm_to_min, now_local, parse_iso, to_iso
 from .bookings import booking_out
 
@@ -30,7 +32,7 @@ LAPSED_DAYS = 45
 # ---------- схемы кабинета ----------
 
 class BusinessMe(BaseModel):
-    kind: str = Field(description="salon — кабинет салона, private — частного мастера")
+    kind: str = Field(description="salon — кабинет салона, private — частного мастера, staff — мастера салона")
     salon: Salon | None
     masters: list[Master]
 
@@ -127,6 +129,10 @@ class Queued(BaseModel):
 def _ws_bookings(session: Session, ws: Workspace, start: date | None = None, end: date | None = None) -> list[models.Booking]:
     if ws.kind == "salon":
         q = select(models.Booking).where(models.Booking.salon_id == ws.salon_id)
+    elif ws.kind == "staff":
+        q = select(models.Booking).where(models.Booking.master_id == ws.master_id)
+    elif ws.kind == "platform":
+        q = select(models.Booking)
     else:
         q = select(models.Booking).where(models.Booking.master_id == ws.master_id, models.Booking.salon_id.is_(None))
     if start:
@@ -157,12 +163,14 @@ def _owns_service(cat: Catalog, ws: Workspace, svc: models.Service | None) -> bo
         return False
     if ws.kind == "salon":
         return svc.salon_id == ws.salon_id
+    if ws.kind == "staff":
+        return svc.salon_id == ws.salon_id and ws.master_id in cat.service_masters.get(svc.id, [])
     return svc.salon_id is None and ws.master_id in cat.service_masters.get(svc.id, [])
 
 
 def _policy_holder(session: Session, ws: Workspace) -> models.Salon | models.Master:
     """Правило предоплаты хранится у салона или у частного мастера."""
-    return session.get(models.Salon, ws.salon_id) if ws.kind == "salon" else session.get(models.Master, ws.master_id)
+    return session.get(models.Salon, ws.salon_id) if ws.kind in ("salon", "staff") else session.get(models.Master, ws.master_id)
 
 
 def _validate_service(name: dict, price: int, duration: int, prepay_override: int | None, master_ids: list[str], salon_masters: set[str]) -> None:
@@ -185,7 +193,7 @@ def _validate_service(name: dict, price: int, duration: int, prepay_override: in
 @router.get("/me", response_model=BusinessMe, summary="Мой кабинет: салон и мастера (или сам частный мастер)")
 def me(ws: CurrentWorkspace, session: SessionDep):
     cat = Catalog(session)
-    salon = cat.salon_out(cat.salons[ws.salon_id]) if ws.kind == "salon" else None
+    salon = cat.salon_out(cat.salons[ws.salon_id]) if ws.kind in ("salon", "staff") else None
     return {"kind": ws.kind, "salon": salon, "masters": [cat.master_out(m) for m in _ws_masters(cat, ws)]}
 
 
@@ -290,7 +298,7 @@ def _service_masters(session: Session, ids: list[str]) -> list[models.Master]:
 
 
 @router.post("/services", response_model=Service, status_code=status.HTTP_201_CREATED, summary="Новая услуга")
-def create_service(body: ServiceCreate, ws: CurrentWorkspace, session: SessionDep):
+def create_service(body: ServiceCreate, ws: CatalogWorkspace, session: SessionDep):
     cat = Catalog(session)
     _validate_service(body.name.model_dump(), body.price, body.duration_min, body.prepay_override, body.master_ids, {m.id for m in _ws_masters(cat, ws)})
     ink = body.category in ("tattoo", "piercing")
@@ -306,7 +314,7 @@ def create_service(body: ServiceCreate, ws: CurrentWorkspace, session: SessionDe
 
 
 @router.patch("/services/{service_id}", response_model=Service, summary="Изменить услугу")
-def update_service(service_id: str, body: ServicePatch, ws: CurrentWorkspace, session: SessionDep):
+def update_service(service_id: str, body: ServicePatch, ws: CatalogWorkspace, session: SessionDep):
     svc = session.get(models.Service, service_id)
     cat = Catalog(session)
     if not _owns_service(cat, ws, svc):
@@ -326,7 +334,7 @@ def update_service(service_id: str, body: ServicePatch, ws: CurrentWorkspace, se
 @router.put("/masters/{master_id}/schedule", response_model=Schedule, summary="Расписание мастера")
 def update_schedule(master_id: str, body: Schedule, ws: CurrentWorkspace, session: SessionDep):
     m = session.get(models.Master, master_id)
-    mine = m is not None and (m.salon_id == ws.salon_id if ws.kind == "salon" else m.id == ws.master_id)
+    mine = m is not None and (m.salon_id == ws.salon_id if ws.kind == "salon" else m.id == ws.master_id)  # сотрудник — только своё
     if not mine or body.master_id != master_id:
         raise fail(404, "Мастер не найден")
     if not body.working_days or not set(body.working_days) <= set(range(1, 8)):
@@ -348,7 +356,7 @@ def get_prepay_policy(ws: CurrentWorkspace, session: SessionDep):
 
 
 @router.put("/prepay-policy", response_model=PrepayPolicy, summary="Изменить правило предоплаты")
-def put_prepay_policy(body: PrepayPolicy, ws: CurrentWorkspace, session: SessionDep):
+def put_prepay_policy(body: PrepayPolicy, ws: CatalogWorkspace, session: SessionDep):
     if body.mode == "fixed" and not 500 <= body.amount <= 20000:
         raise fail(422, "Фиксированная предоплата — от 500 до 20 000 ₸")
     if body.mode == "percent" and not 10 <= body.percent <= 50:
@@ -369,7 +377,7 @@ def get_photos(ws: CurrentWorkspace, session: SessionDep):
 
 
 @router.put("/photos", response_model=list[str], summary="Заменить фото салона (до 4)")
-def put_photos(body: list[str], ws: CurrentWorkspace, session: SessionDep):
+def put_photos(body: list[str], ws: CatalogWorkspace, session: SessionDep):
     if ws.kind != "salon":
         raise fail(422, "Фото салона загружает только салон")
     if len(body) > 4:
@@ -385,7 +393,7 @@ def put_photos(body: list[str], ws: CurrentWorkspace, session: SessionDep):
 
 
 @router.post("/hot-slots", response_model=Created, status_code=status.HTTP_201_CREATED, summary="Горящее окно со скидкой")
-def post_hot_slot(body: HotSlotIn, ws: CurrentWorkspace, session: SessionDep):
+def post_hot_slot(body: HotSlotIn, ws: CatalogWorkspace, session: SessionDep):
     cat = Catalog(session)
     svc = session.get(models.Service, body.service_id)
     m = session.get(models.Master, body.master_id)
@@ -409,3 +417,48 @@ def remind(body: RemindIn, ws: CurrentWorkspace, session: SessionDep):
     session.add(models.Reminder(id=str(uuid.uuid4()), salon_id=ws.salon_id, master_id=ws.master_id, phones=phones, status="queued", created_at=now_local()))
     session.commit()
     return {"queued": len(phones)}
+
+
+class MasterPhone(BaseModel):
+    phone: str | None = Field(None, description="номер мастера; null — отвязать. По этому номеру мастер входит в свой кабинет")
+
+
+class MasterPhoneOut(BaseModel):
+    master_id: str
+    phone: str | None
+    has_account: bool
+
+
+@router.put("/masters/{master_id}/phone", response_model=MasterPhoneOut, summary="Номер мастера салона — доступ в его кабинет")
+def put_master_phone(master_id: str, body: MasterPhone, ws: CurrentWorkspace, session: SessionDep, user: CurrentUser):
+    if ws.kind != "salon":
+        raise fail(403, "Номер мастера указывает владелец салона")
+    m = session.get(models.Master, master_id)
+    if not m or m.salon_id != ws.salon_id:
+        raise fail(404, "Мастер не найден")
+    phone = None
+    if body.phone:
+        if phone_error(body.phone):
+            raise fail(422, "Укажите телефон в формате +7 7XX XXX XX XX")
+        phone = normalize_phone(body.phone)
+        if session.scalar(select(models.Master.id).where(models.Master.phone == phone, models.Master.id != m.id)):
+            raise fail(409, "Этот номер уже у другого мастера")
+        other = session.scalar(select(models.User).where(models.User.phone == phone))
+        if other and other.role == "owner":
+            raise fail(409, "Это номер владельца салона")
+    # старый аккаунт мастера (если номер меняется) снова становится клиентским
+    if m.phone and m.phone != phone:
+        old = session.scalar(select(models.User).where(models.User.phone == m.phone, models.User.master_id == m.id))
+        if old:
+            old.role, old.master_id, old.salon_id = "client", None, None
+            session.execute(delete(models.AuthSession).where(models.AuthSession.user_id == old.id))
+    m.phone = phone
+    acc = None
+    if phone:
+        session.flush()
+        acc = session.scalar(select(models.User).where(models.User.phone == phone))
+        if acc:
+            link_master(session, acc)
+    log(session, user.id, "master_phone", "master", m.id)
+    session.commit()
+    return {"master_id": m.id, "phone": phone, "has_account": acc is not None}

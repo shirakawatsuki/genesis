@@ -114,6 +114,20 @@ class Busy:
         for bid, mid, s, e in rows:
             end = minutes_of(e) if e.date() == s.date() else 24 * 60
             self.idx[(mid, s.date())].append((minutes_of(s), end, bid))
+        # перерывы и выходные, которые мастер закрыл сам (могут длиться несколько дней)
+        offs = session.execute(
+            select(models.TimeOff.id, models.TimeOff.master_id, models.TimeOff.starts_at, models.TimeOff.ends_at).where(
+                models.TimeOff.master_id.in_(master_ids), models.TimeOff.ends_at > lo, models.TimeOff.starts_at < hi
+            )
+        )
+        for tid, mid, s, e in offs:
+            d = max(s.date(), start)
+            while d <= e.date() and d < start + timedelta(days=days):
+                a = minutes_of(s) if d == s.date() else 0
+                b = minutes_of(e) if d == e.date() else 24 * 60
+                if b > a:
+                    self.idx[(mid, d)].append((a, b, f"off:{tid}"))
+                d += timedelta(days=1)
 
     def for_day(self, master_id: str, d: date, exclude: str | None = None) -> list[tuple[int, int]]:
         return [(a, b) for a, b, bid in self.idx.get((master_id, d), []) if bid != exclude]

@@ -5,9 +5,9 @@
 так же, как их отдаёт API. Время записей — «настенное» время Алматы (UTC+5, без перехода
 на летнее время) без часового пояса; в ответах API к нему добавляется "+05:00".
 """
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, Table, Text
+from sqlalchemy import JSON, Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -83,6 +83,8 @@ class Master(Base):
     # уровень цен частного мастера (1–3) и его правило предоплаты; у мастера салона — None
     price_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
     prepay_policy: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # True — запись подтверждается сразу; False — мастер подтверждает каждую запись сам
+    auto_confirm: Mapped[bool] = mapped_column(Boolean, default=True)
 
     salon: Mapped[Salon | None] = relationship(back_populates="masters")
 
@@ -157,6 +159,18 @@ class Booking(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
     # хэш секрета, который получает гость при записи: им можно отменить, перенести и оплатить запись без входа
     manage_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # аккаунт клиента (если записался, войдя в аккаунт); записи гостя связываются по номеру телефона
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # когда мастер подтвердил запись; None — ждёт подтверждения (если у мастера выключено автоподтверждение)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # кто отменил: client | master | system
+    cancelled_by: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    cancel_reason: Mapped[str] = mapped_column(Text, default="")
+    # акция, по которой записались: цена price уже со скидкой, price_before — без неё
+    promotion_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    discount: Mapped[int] = mapped_column(Integer, default=0)
+    price_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     __table_args__ = (Index("ix_bookings_master_time", "master_id", "starts_at"),)
 
@@ -166,8 +180,10 @@ class Booking(Base):
 
 class User(Base):
     """
-    Пользователь — это номер телефона. Владелец салона (role=owner, salon_id) видит кабинет салона,
-    частный мастер (role=master, master_id) — свой кабинет, остальные — клиенты.
+    Аккаунт. Телефон — логин (подтверждается кодом из SMS), пароль хранится только как хэш (scrypt).
+    Роли: client — клиент; owner — владелец салона (salon_id), видит весь салон;
+    master — мастер (master_id): частный (salon_id пустой) или сотрудник салона (salon_id салона).
+    is_admin — администратор платформы (независимо от роли).
     """
 
     __tablename__ = "users"
@@ -180,6 +196,16 @@ class User(Base):
     salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True)
     master_id: Mapped[str | None] = mapped_column(ForeignKey("masters.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    email: Mapped[str | None] = mapped_column(String(120), nullable=True, unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    city: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # настройки уведомлений: {"push": bool, "bookings": bool, "reminders": bool, "promotions": bool}
+    notify: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class AuthCode(Base):
@@ -190,6 +216,8 @@ class AuthCode(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     phone: Mapped[str] = mapped_column(String(16), index=True)
     code_hash: Mapped[str] = mapped_column(String(64))
+    # login — вход по коду, register — регистрация, reset — восстановление пароля
+    purpose: Mapped[str] = mapped_column(String(10), default="login")
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -205,6 +233,8 @@ class AuthSession(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    # web | ios | android — чтобы показывать, где открыт аккаунт
+    client: Mapped[str] = mapped_column(String(10), default="web")
 
 
 class Favorite(Base):
@@ -261,3 +291,101 @@ class Reminder(Base):
     # queued | sent
     status: Mapped[str] = mapped_column(String(10), default="queued")
     created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+# ---------------------------------------------------------------- платформа: журнал, выходные, акции, уведомления
+
+
+class ActivityLog(Base):
+    """Журнал действий пользователя: вход, регистрация, записи, изменения профиля и расписания."""
+
+    __tablename__ = "activity_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    action: Mapped[str] = mapped_column(String(40))
+    entity: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    entity_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class TimeOff(Base):
+    """Закрытое время мастера (выходной, отпуск, личное дело): в эти часы окон нет."""
+
+    __tablename__ = "time_off"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    master_id: Mapped[str] = mapped_column(ForeignKey("masters.id", ondelete="CASCADE"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime)
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    reason: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Promotion(Base):
+    """
+    Акция. Владелец — салон (salon_id), частный мастер (master_id) или вся платформа (оба пусты, создаёт администратор).
+    service_ids пустой — на все услуги владельца. Скидка — процент или фиксированная сумма.
+    """
+
+    __tablename__ = "promotions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True, index=True)
+    master_id: Mapped[str | None] = mapped_column(ForeignKey("masters.id"), nullable=True, index=True)
+    service_ids: Mapped[list] = mapped_column(JSON, default=list)
+    discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    discount_fixed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    uses: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class Notification(Base):
+    """Уведомление пользователю: показывается на сайте и в приложении, на телефон уходит push."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    # booking_new | booking_confirmed | booking_cancelled | booking_moved | reminder | promotion | schedule
+    kind: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(Text, default="")
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    pushed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class DeviceToken(Base):
+    """Push-токен устройства (Expo push token) — приложение присылает его после входа."""
+
+    __tablename__ = "device_tokens"
+
+    token: Mapped[str] = mapped_column(String(200), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    platform: Mapped[str] = mapped_column(String(10))
+    # сессия, в которой токен прислали: при выходе на этом устройстве push туда больше не идут
+    session_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class ReminderMark(Base):
+    """Какие напоминания о визите уже отправлены (чтобы не дублировать)."""
+
+    __tablename__ = "reminder_marks"
+
+    booking_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    # 24h | 2h
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)
+    sent_at: Mapped[datetime] = mapped_column(DateTime)
