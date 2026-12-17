@@ -11,13 +11,14 @@ import { Button, ErrorState, Icon, Modal, Skeleton, useToast, type IconName } fr
 import { DashContext, MASTER_COLORS } from './context';
 import s from './dash.module.css';
 
-const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: boolean }> = [
+const NAV: Array<{ to: string; key: TKey; icon: IconName; end?: boolean; soon?: boolean; owner?: boolean }> = [
   { to: '/dashboard', key: 'dash.nav.calendar', icon: 'calendar', end: true },
   { to: '/dashboard/bookings', key: 'dash.nav.bookings', icon: 'list' },
   { to: '/dashboard/clients', key: 'dash.nav.clients', icon: 'users' },
   { to: '/dashboard/services', key: 'dash.nav.services', icon: 'scissors' },
   { to: '/dashboard/schedule', key: 'dash.nav.schedule', icon: 'clock' },
   { to: '/dashboard/stats', key: 'dash.nav.stats', icon: 'chart' },
+  { to: '/dashboard/promotions', key: 'dash.nav.promotions', icon: 'sparkles', owner: true },
   { to: '/dashboard/ai', key: 'dash.nav.ai', icon: 'sparkles' },
 ];
 
@@ -70,7 +71,7 @@ function Dashboard() {
     setTimeout(() => window.location.reload(), 400);
   };
 
-  const links = NAV.map((n) => (
+  const links = NAV.filter((n) => !n.owner || (value && value.kind !== 'staff')).map((n) => (
     <NavLink key={n.to} to={n.to} end={n.end}>
       <Icon name={n.icon} size={18} /> {t(n.key)}
       {n.soon && <span className={s.soon}>{t('common.soon')}</span>}

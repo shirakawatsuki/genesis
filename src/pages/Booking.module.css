@@ -98,3 +98,4 @@
 .rules li svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-dark); }
 .later { display: grid; justify-items: center; gap: 2px; text-align: center; }
 .later p { font-size: var(--fs-xs); color: var(--ink-soft); max-width: 380px; line-height: 1.45; }
+.oldPrice { font-family: var(--font-sans); font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-right: 6px; }

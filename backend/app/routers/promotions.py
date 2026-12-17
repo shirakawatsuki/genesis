@@ -28,6 +28,7 @@ class PromotionIn(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description: str = Field("", max_length=600)
     service_ids: list[str] = Field(default_factory=list, description="пусто — все услуги владельца")
+    weekdays: list[int] = Field(default_factory=list, description="дни недели визита 1–7; пусто — любой")
     discount_pct: int | None = Field(None, ge=1, le=90)
     discount_fixed: int | None = Field(None, ge=100, le=1_000_000)
     starts_on: date
@@ -41,6 +42,7 @@ class PromotionPatch(BaseModel):
     title: str | None = Field(None, min_length=3, max_length=120)
     description: str | None = Field(None, max_length=600)
     service_ids: list[str] | None = None
+    weekdays: list[int] | None = None
     discount_pct: int | None = Field(None, ge=1, le=90)
     discount_fixed: int | None = Field(None, ge=100, le=1_000_000)
     starts_on: date | None = None
@@ -83,6 +85,7 @@ def out(cat: Catalog, p: models.Promotion, with_stats: dict | None = None) -> di
         "owner": {"kind": "salon" if salon else "master" if master else "platform", "id": p.salon_id or p.master_id, "name": salon.name if salon else master.name if master else "Genesis"},
         "city": promo.city_of(cat, p),
         "service_ids": p.service_ids or [],
+        "weekdays": p.weekdays or [],
         "services": [{"id": sid, "name": cat.services[sid].name, "price": cat.services[sid].price} for sid in (p.service_ids or []) if sid in cat.services],
         "discount_pct": p.discount_pct,
         "discount_fixed": p.discount_fixed,
@@ -97,6 +100,12 @@ def out(cat: Catalog, p: models.Promotion, with_stats: dict | None = None) -> di
     if with_stats is not None:
         data["stats"] = with_stats
     return data
+
+
+def _weekdays(v: list[int]) -> list[int]:
+    if any(d < 1 or d > 7 for d in v):
+        raise fail(422, "Дни недели — числа от 1 (пн) до 7 (вс)")
+    return sorted(set(v))
 
 
 def _validate(cat: Catalog, owner: Owner, pct: int | None, fixed: int | None, a: date, b: date, service_ids: list[str], new: bool) -> None:
@@ -159,6 +168,8 @@ def public_list(
             continue
         if visit_date and not (p.starts_on <= visit_date <= p.ends_on):
             continue
+        if visit_date and p.weekdays and visit_date.isoweekday() not in p.weekdays:
+            continue
         if not visit_date and p.starts_on > d + timedelta(days=30):
             continue
         c = promo.city_of(cat, p)
@@ -199,7 +210,7 @@ def _create(session: Session, owner: Owner, body: PromotionIn, user_id: str | No
     _validate(cat, owner, body.discount_pct, body.discount_fixed, body.starts_on, body.ends_on, body.service_ids, True)
     p = models.Promotion(
         id=str(uuid.uuid4()), title=body.title.strip(), description=body.description.strip(),
-        salon_id=owner.salon_id, master_id=owner.master_id, service_ids=list(dict.fromkeys(body.service_ids)),
+        salon_id=owner.salon_id, master_id=owner.master_id, service_ids=list(dict.fromkeys(body.service_ids)), weekdays=_weekdays(body.weekdays),
         discount_pct=body.discount_pct, discount_fixed=body.discount_fixed, starts_on=body.starts_on, ends_on=body.ends_on,
         max_uses=body.max_uses, uses=0, is_active=body.is_active, created_by=user_id, created_at=now_local(),
     )
@@ -235,6 +246,8 @@ def _patch(session: Session, owner: Owner, promotion_id: str, body: PromotionPat
             setattr(p, k, getattr(body, k).strip())
     if "max_uses" in fields:
         p.max_uses = body.max_uses
+    if body.weekdays is not None:
+        p.weekdays = _weekdays(body.weekdays)
     if body.is_active is not None:
         p.is_active = body.is_active
     p.updated_at = now_local()

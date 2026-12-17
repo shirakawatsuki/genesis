@@ -21,6 +21,8 @@ const DashClients = lazy(() => import('@/pages/Dashboard/Clients'));
 const DashServices = lazy(() => import('@/pages/Dashboard/Services'));
 const DashSchedule = lazy(() => import('@/pages/Dashboard/Schedule'));
 const DashStats = lazy(() => import('@/pages/Dashboard/Stats'));
+const DashPromotions = lazy(() => import('@/pages/Dashboard/Promotions'));
+const PromotionsPublic = lazy(() => import('@/pages/Promotions'));
 const DashAi = lazy(() => import('@/pages/Dashboard/AiAdmin'));
 const Admin = lazy(() => import('@/pages/Admin'));
 const UiKit = lazy(() => import('@/pages/UiKit'));
@@ -41,6 +43,7 @@ export function AppRoutes() {
           <Route path="salon/:id" element={wrap(<SalonPage />)} />
           <Route path="master/:id" element={wrap(<MasterPage />)} />
           <Route path="book" element={wrap(<BookingPage />)} />
+          <Route path="promotions" element={wrap(<PromotionsPublic />)} />
           <Route path="photo-search" element={wrap(<PhotoSearch />)} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -54,6 +57,7 @@ export function AppRoutes() {
           <Route path="services" element={wrap(<DashServices />)} />
           <Route path="schedule" element={wrap(<DashSchedule />)} />
           <Route path="stats" element={wrap(<DashStats />)} />
+          <Route path="promotions" element={wrap(<DashPromotions />)} />
           <Route path="ai" element={wrap(<DashAi />)} />
         </Route>
         <Route path="admin" element={wrap(<Admin />)} />

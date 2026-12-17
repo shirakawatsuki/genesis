@@ -337,6 +337,8 @@ class Promotion(Base):
     salon_id: Mapped[str | None] = mapped_column(ForeignKey("salons.id"), nullable=True, index=True)
     master_id: Mapped[str | None] = mapped_column(ForeignKey("masters.id"), nullable=True, index=True)
     service_ids: Mapped[list] = mapped_column(JSON, default=list)
+    # дни недели визита (1 = пн … 7 = вс); пусто — любой день
+    weekdays: Mapped[list] = mapped_column(JSON, default=list)
     discount_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
     discount_fixed: Mapped[int | None] = mapped_column(Integer, nullable=True)
     starts_on: Mapped[date] = mapped_column(Date)

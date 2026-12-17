@@ -52,6 +52,8 @@ def applicable(cat: Catalog, p: models.Promotion, svc: models.Service, visit: da
         return "Акция уже закончилась"
     if not (p.starts_on <= visit <= p.ends_on):
         return f"Акция действует на визиты с {p.starts_on:%d.%m} по {p.ends_on:%d.%m}"
+    if p.weekdays and visit.isoweekday() not in p.weekdays:
+        return "Акция действует только в определённые дни недели — выберите другой день"
     if p.max_uses is not None and p.uses >= p.max_uses:
         return "Места по акции закончились"
     if not covers_service(cat, p, svc):

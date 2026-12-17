@@ -60,6 +60,8 @@ export interface BookingCreate {
   reference_photos?: string[];
   /** клиент подтвердил возраст (обязательно, если у услуги min_age) */
   age_confirmed?: boolean;
+  /** акция: сервер пересчитает цену и займёт место в лимите акции */
+  promotion_id?: string | null;
 }
 
 /** Тело PATCH /bookings/{id} */

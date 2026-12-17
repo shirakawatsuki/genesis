@@ -40,6 +40,7 @@ export function Header() {
   const clientLinks = [
     { to: cp('/catalog'), label: t('nav.catalog') },
     { to: cp('/map'), label: t('nav.map') },
+    { to: cp('/promotions'), label: t('dash.nav.promotions') },
     { to: '/me', label: t('nav.bookings') },
     { to: '/business', label: t('nav.business') },
   ];

@@ -25,6 +25,7 @@ export function Footer() {
             <ul>
               <li><Link to={cp('/catalog')}>{t('nav.catalog')}</Link></li>
               <li><Link to={cp('/map')}>{t('nav.map')}</Link></li>
+              <li><Link to={cp('/promotions')}>{t('dash.nav.promotions')}</Link></li>
               <li><Link to="/me">{t('nav.bookings')}</Link></li>
             </ul>
           </div>

@@ -46,11 +46,11 @@ export function Analytics({ scope = {}, staff = false, links = true }: Props) {
       <div className={d.toolbar}>
         <Tabs aria-label={t('an.title')} value={tab} onChange={setTab} items={items} />
       </div>
-      {tab === 'overview' && <Overview key={key} scope={scope} links={links} />}
+      {tab === 'overview' && <Overview key={key} scope={scope} links={links} promo={!staff} />}
       {tab === 'finance' && <FinanceTab key={key} scope={scope} />}
       {tab === 'clients' && <ClientsTab key={key} scope={scope} />}
       {tab === 'masters' && <MastersTab key={key} scope={scope} />}
-      {tab === 'month' && <MonthTab key={key} scope={scope} links={links} />}
+      {tab === 'month' && <MonthTab key={key} scope={scope} links={links} promo={!staff} />}
     </div>
   );
 }
@@ -154,7 +154,25 @@ const ACTION_ROUTE: Record<string, string> = {
   services: '/dashboard/services',
 };
 
-function RecList({ items, links }: { items: Recommendation[]; links: boolean }) {
+/** Рекомендация «запустить акцию» открывает форму акции с подставленными датами и скидкой */
+function promoRoute(r: Recommendation): string {
+  const q = new URLSearchParams({ new: '1' });
+  const p = r.params as Record<string, unknown>;
+  if (typeof p.from === 'string') q.set('from', p.from);
+  if (typeof p.to === 'string') q.set('to', p.to);
+  if (typeof p.date === 'string') {
+    // праздник: акция на неделю до него включительно
+    const d = new Date(`${p.date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 6);
+    q.set('from', d.toISOString().slice(0, 10));
+    q.set('to', p.date);
+  }
+  if (typeof p.discount === 'number') q.set('discount', String(p.discount));
+  if (typeof p.weekday === 'number') q.set('weekday', String(p.weekday));
+  return `/dashboard/promotions?${q.toString()}`;
+}
+
+function RecList({ items, links, promo = true }: { items: Recommendation[]; links: boolean; promo?: boolean }) {
   const { t, l } = useT();
   const nav = useNavigate();
   if (!items.length) return <p className="muted">{t('an.rec.none')}</p>;
@@ -162,7 +180,7 @@ function RecList({ items, links }: { items: Recommendation[]; links: boolean }) 
     <ul className={s.recs}>
       {items.map((r, i) => {
         const vars = recVars(r, t, l);
-        const route = links && r.action ? ACTION_ROUTE[r.action] : undefined;
+        const route = links && r.action ? (r.action === 'promotion' ? (promo ? promoRoute(r) : undefined) : ACTION_ROUTE[r.action]) : undefined;
         return (
           <li key={`${r.kind}-${i}`} className={cx(s.rec, r.priority === 1 && s.recTop)}>
             <div className={s.recHead}>
@@ -188,7 +206,7 @@ function RecList({ items, links }: { items: Recommendation[]; links: boolean }) 
 
 // ---------------------------------------------------------------- обзор: рекомендации и прогноз
 
-function Overview({ scope, links }: { scope: AnalyticsScope; links: boolean }) {
+function Overview({ scope, links, promo }: { scope: AnalyticsScope; links: boolean; promo: boolean }) {
   const { t } = useT();
   const fc = useAsync(() => api.analytics.forecast(scope), []);
   const recs = useAsync(() => api.analytics.recommendations(scope), []);
@@ -198,7 +216,7 @@ function Overview({ scope, links }: { scope: AnalyticsScope; links: boolean }) {
       {fc.loading || !fc.data ? <Loading /> : <ForecastBlock fc={fc.data} platform={scope.scope === 'platform'} />}
       <div className={d.chartsGrid} style={{ marginTop: 14 }}>
         <Card title={t('an.rec.title')} wide>
-          {recs.error ? <ErrorState message={recs.error.detail} onRetry={recs.reload} /> : recs.loading || !recs.data ? <Skeleton h={160} r={12} /> : <RecList items={recs.data.items} links={links} />}
+          {recs.error ? <ErrorState message={recs.error.detail} onRetry={recs.reload} /> : recs.loading || !recs.data ? <Skeleton h={160} r={12} /> : <RecList items={recs.data.items} links={links} promo={promo} />}
         </Card>
       </div>
     </>
@@ -463,7 +481,7 @@ function shiftMonth(ym: string, n: number): string {
   return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`;
 }
 
-function MonthTab({ scope, links }: { scope: AnalyticsScope; links: boolean }) {
+function MonthTab({ scope, links, promo }: { scope: AnalyticsScope; links: boolean; promo: boolean }) {
   const { t } = useT();
   const [ym, setYm] = useState(todayKey().slice(0, 7));
   const res = useAsync(() => api.analytics.month({ ...scope, month: ym }), [ym]);
@@ -514,7 +532,7 @@ function MonthTab({ scope, links }: { scope: AnalyticsScope; links: boolean }) {
               )}
             </Card>
             <Card title={t('an.mo.insights')} wide>
-              <RecList items={mo.insights} links={links} />
+              <RecList items={mo.insights} links={links} promo={promo} />
             </Card>
           </div>
         </>

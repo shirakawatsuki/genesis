@@ -78,3 +78,15 @@ def test_platform_promotion_by_admin(client):
     b = book(client, svc, slot, p["id"]).json()
     assert b["discount"] == min(1000, svc["price"])
     assert client.get("/admin/promotions", headers=admin).json()["items"][0]["stats"]["bookings"] == 1
+
+
+def test_weekday_promotion(client):
+    owner = login(client, OWNER_PHONE)
+    mid = client.get("/business/me", headers=owner).json()["masters"][0]["id"]
+    svc, slot = staff_slot(client, mid)  # 2026-10-23 — пятница
+    p = make(client, owner, weekdays=[2]).json()
+    assert p["weekdays"] == [2]
+    assert client.get("/promotions", params={"service_id": svc["id"], "visit_date": "2026-10-23"}).json()["items"] == []
+    assert len(client.get("/promotions", params={"service_id": svc["id"], "visit_date": "2026-10-27"}).json()["items"]) == 1
+    assert book(client, svc, slot, p["id"]).status_code == 409
+    assert make(client, owner, weekdays=[8]).status_code == 422
