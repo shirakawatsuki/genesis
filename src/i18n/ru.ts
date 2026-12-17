@@ -116,6 +116,7 @@ export const ru = {
   'footer.connect': 'Подключить салон',
   'footer.uikit': 'Дизайн-система',
   'footer.api': 'Контракт API — в README',
+  'footer.qr': 'Откройте Genesis на телефоне — наведите камеру на QR-код',
   'footer.rights': '© 2026 Genesis. Демо-версия, данные вымышленные.',
   'footer.city': '{city}, Казахстан',
 

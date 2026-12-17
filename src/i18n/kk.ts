@@ -118,6 +118,7 @@ export const kk: Record<TKey, string> = {
   'footer.connect': 'Салонды қосу',
   'footer.uikit': 'Дизайн-жүйе',
   'footer.api': 'API келісімі — README-де',
+  'footer.qr': 'Genesis-ті телефоннан ашыңыз — камераны QR-кодқа бағыттаңыз',
   'footer.rights': '© 2026 Genesis. Демо-нұсқа, деректер ойдан шығарылған.',
   'footer.city': '{city}, Қазақстан',
 

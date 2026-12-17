@@ -15,6 +15,10 @@ export function Footer() {
               Genesis
             </Link>
             <p className={s.about}>{t('footer.about')}</p>
+            <div className={s.qr}>
+              <img src={`${import.meta.env.BASE_URL}qr-site.svg`} width={96} height={96} alt={t('footer.qr')} />
+              <span>{t('footer.qr')}</span>
+            </div>
           </div>
           <div>
             <h2>{t('footer.clients')}</h2>
