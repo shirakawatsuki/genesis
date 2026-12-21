@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import s from './Header.module.css';
 import { useT } from '@/i18n';
-import { useViewMode } from '@/hooks/useViewMode';
+import { useNavMode, useViewMode } from '@/hooks/useViewMode';
 import { useCityPath } from '@/hooks/useCity';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { CitySwitcher } from './CitySwitcher';
@@ -13,6 +13,8 @@ import { api } from '@/api';
 import type { Lang } from '@/i18n';
 import { Button, Icon } from '@/components/ui';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { AccountMenu } from './AccountMenu';
+import { useAuth } from '@/hooks/useAuth';
 
 /** Языки интерфейса: short — подпись в шапке, label — полное название на своём языке */
 const LANGS: Array<{ value: Lang; short: string; label: string }> = [
@@ -23,11 +25,15 @@ const LANGS: Array<{ value: Lang; short: string; label: string }> = [
 
 export function Header() {
   const { t, lang, setLang } = useT();
-  const { mode, setMode } = useViewMode();
+  const { setMode } = useViewMode();
   const navigate = useNavigate();
   const cp = useCityPath();
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
+  const mode = useNavMode(pathname);
+  const user = useAuth();
+  // с сервером роль задаёт аккаунт: вместо демо-переключателя — вход и личный кабинет
+  const server = api.auth.required;
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [pathname, isMobile]);
 
@@ -41,8 +47,9 @@ export function Header() {
     { to: cp('/catalog'), label: t('nav.catalog') },
     { to: cp('/map'), label: t('nav.map') },
     { to: cp('/promotions'), label: t('dash.nav.promotions') },
-    { to: '/me', label: t('nav.bookings') },
-    { to: '/business', label: t('nav.business') },
+    // с сервером «Мои записи» — в меню личного кабинета; «Для бизнеса» не нужен мастеру и салону
+    ...(server ? [] : [{ to: '/me', label: t('nav.bookings') }]),
+    ...(server && user && user.role !== 'client' ? [] : [{ to: '/business', label: t('nav.business') }]),
   ];
   const masterLinks = [
     { to: '/dashboard', label: t('dash.nav.calendar'), end: true },
@@ -50,6 +57,7 @@ export function Header() {
     { to: '/dashboard/clients', label: t('dash.nav.clients') },
     { to: '/dashboard/services', label: t('dash.nav.services') },
     { to: '/dashboard/stats', label: t('dash.nav.stats') },
+    ...(server ? [{ to: cp('/'), label: t('nav.toSite') }] : []),
   ];
   const links = mode === 'master' ? masterLinks : clientLinks;
 
@@ -104,6 +112,8 @@ export function Header() {
           <button type="button" className={s.burger} onClick={() => setMenu(true)} aria-label={t('nav.menu')} aria-expanded={menu} aria-haspopup="dialog">
             <Icon name="menu" size={22} />
           </button>
+        ) : server ? (
+          <AccountMenu />
         ) : (
           <div className={s.seg} role="group" aria-label={t('mode.label')}>
             <button type="button" aria-pressed={mode === 'client'} onClick={() => switchMode('client')} title={t('mode.client')}>
@@ -131,7 +141,7 @@ export function Header() {
           links={links}
           langs={LANGS}
           mode={mode}
-          onMode={switchMode}
+          onMode={server ? undefined : switchMode}
           bookHref={cp('/catalog?available_today=1')}
         />
       )}

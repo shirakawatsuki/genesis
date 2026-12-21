@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { storage } from '@/lib/storage';
+import { api } from '@/api';
 
 export type ViewMode = 'client' | 'master';
 
@@ -16,3 +17,13 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
 }
 
 export const useViewMode = () => useContext(Ctx);
+
+/**
+ * Режим шапки и нижней навигации. С сервером роль задаёт аккаунт, поэтому режим следует за страницей:
+ * кабинет (/dashboard) — меню мастера, остальное — клиентское. В демо без сервера — ручной переключатель.
+ */
+export function useNavMode(pathname: string): ViewMode {
+  const { mode } = useViewMode();
+  if (api.auth.required) return pathname.startsWith('/dashboard') ? 'master' : 'client';
+  return mode;
+}

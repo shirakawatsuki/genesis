@@ -51,3 +51,4 @@
 .deleteLink { margin-left: auto; color: var(--danger) !important; }
 .privacyRow > span { flex: 1 1 220px; min-width: 0; }
 .cancelNote { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm, 14px); color: var(--ink-soft, var(--muted)); margin: 2px 0 4px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }

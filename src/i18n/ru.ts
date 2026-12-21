@@ -1342,6 +1342,19 @@ export const ru = {
   "profile.browser.on": "Уведомления браузера на этом устройстве",
   "notif.reminder.h24": "Завтра визит",
   "notif.reminder.h2": "Визит через 2 часа",
+  "account.cabinet": "Личный кабинет",
+  "account.profile": "Профиль и уведомления",
+  "account.salon": "Кабинет салона",
+  "account.master": "Кабинет мастера",
+  "account.admin": "Администрирование",
+  "account.label": "Личный кабинет: {name}",
+  "account.title": "Личный кабинет",
+  "account.short": "Кабинет",
+  "account.role.client": "клиент",
+  "account.role.owner": "владелец салона",
+  "account.role.master": "мастер",
+  "account.role.admin": "администратор",
+  "nav.toSite": "На сайт",
 } as const;
 
 export type TKey = keyof typeof ru;

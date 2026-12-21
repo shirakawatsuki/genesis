@@ -1,4 +1,4 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useT, type Lang, type TKey } from '@/i18n';
 import { useCity } from '@/hooks/useCity';
 import { api } from '@/api';
@@ -6,6 +6,9 @@ import { Button, Icon, Modal } from '@/components/ui';
 import { switchCityPath } from './CitySwitcher';
 import { OPEN_AGENT } from '@/components/agent/AgentLauncher';
 import s from './MobileMenu.module.css';
+import { useAuth } from '@/hooks/useAuth';
+import { accountLinks } from './AccountMenu';
+import { displayPhone } from '@/lib/phone';
 
 interface Props {
   open: boolean;
@@ -13,7 +16,8 @@ interface Props {
   links: Array<{ to: string; label: string; end?: boolean }>;
   langs: Array<{ value: Lang; short: string; label: string }>;
   mode: 'client' | 'master';
-  onMode: (m: 'client' | 'master') => void;
+  /** нет — режим задаёт аккаунт (с сервером): вместо переключателя — вход и личный кабинет */
+  onMode?: (m: 'client' | 'master') => void;
   bookHref: string;
 }
 
@@ -23,6 +27,7 @@ export function MobileMenu({ open, onClose, links, langs, mode, onMode, bookHref
   const { city, setCity } = useCity();
   const loc = useLocation();
   const navigate = useNavigate();
+  const user = useAuth();
 
   const pickCity = (c: typeof city) => {
     if (c !== city) {
@@ -80,17 +85,40 @@ export function MobileMenu({ open, onClose, links, langs, mode, onMode, bookHref
         </div>
       </section>
 
-      <section className={s.group} aria-labelledby="mm-mode">
-        <h3 id="mm-mode">{t('mode.label')}</h3>
-        <div className={s.seg}>
-          {(['client', 'master'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => { onMode(m); onClose(); }}>
-              <Icon name={m === 'client' ? 'user' : 'briefcase'} size={16} />
-              {t(`mode.${m}`)}
-            </button>
-          ))}
-        </div>
-      </section>
+      {onMode ? (
+        <section className={s.group} aria-labelledby="mm-mode">
+          <h3 id="mm-mode">{t('mode.label')}</h3>
+          <div className={s.seg}>
+            {(['client', 'master'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => { onMode(m); onClose(); }}>
+                <Icon name={m === 'client' ? 'user' : 'briefcase'} size={16} />
+                {t(`mode.${m}`)}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className={s.group} aria-labelledby="mm-account">
+          <h3 id="mm-account">{user ? user.name || displayPhone(user.phone) : t('account.title')}</h3>
+          <ul className={s.links}>
+            {(user ? accountLinks(user) : [{ to: '/me?login=1', key: 'auth.login' as const, icon: 'user' as const }]).map((l) => (
+              <li key={l.key}>
+                <Link to={l.to} onClick={onClose} className={s.link}>
+                  <span className={s.linkLabel}><Icon name={l.icon} size={18} />{t(l.key)}</span>
+                  <Icon name="chevronRight" size={18} />
+                </Link>
+              </li>
+            ))}
+            {user && (
+              <li>
+                <button type="button" className={s.link} onClick={() => { api.auth.logout(); onClose(); }}>
+                  {t('auth.logout')}
+                </button>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
       {mode === 'client' && (
         <Button to={bookHref} block className={s.cta} onClick={onClose}>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { localize as l } from '@/lib/locale';
 import { useCityPath } from '@/hooks/useCity';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { accountLinks } from '@/components/layout/AccountMenu';
 import { api, FREE_CANCEL_HOURS, FREE_RESCHEDULES, toApiError } from '@/api';
 import { useT, type TKey } from '@/i18n';
 import { useAsync } from '@/hooks/useAsync';
@@ -30,12 +31,23 @@ export default function ClientCabinet() {
   const { t } = useT();
   const toast = useToast();
   const cp = useCityPath();
-  const [tab, setTab] = useState<Tab>('upcoming');
+  const [params, setParams] = useSearchParams();
+  const [tab, setTabState] = useState<Tab>(() => (['upcoming', 'past', 'cancelled', 'favorites', 'profile'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'upcoming'));
   const user = useAuth();
+  // вкладка — в адресе: ссылки «Профиль» из меню кабинета открывают нужную сразу
+  const setTab = (v: Tab) => {
+    setTabState(v);
+    setParams((p) => { const n = new URLSearchParams(p); if (v === 'upcoming') n.delete('tab'); else n.set('tab', v); n.delete('login'); return n; }, { replace: true });
+  };
   useEffect(() => {
-    if (!user && tab === 'profile') setTab('upcoming');
+    const v = params.get('tab') as Tab | null;
+    if (v && v !== tab && ['upcoming', 'past', 'cancelled', 'favorites', 'profile'].includes(v)) setTabState(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+  useEffect(() => {
+    if (!user && tab === 'profile') setTabState('upcoming');
   }, [user, tab]);
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(() => params.get('login') === '1');
   const res = useAsync(() => api.bookings.listMine(), [user?.id]);
   const favs = useAsync(() => api.favorites.list(), [tab, user?.id]);
   const [cancelling, setCancelling] = useState<BookingExpanded | null>(null);
@@ -128,13 +140,20 @@ export default function ClientCabinet() {
     <Page sand>
       <div className="wrap">
         <div className={s.top}>
-          <h1>{t('me.title')}</h1>
+          <h1>{api.auth.required ? t('account.cabinet') : t('me.title')}</h1>
           {!api.auth.required && <p>{t('me.subtitle', { name: api.bookings.demoClient().name })}</p>}
           {api.auth.required && user && (
             <p className={s.authRow}>
               {t('auth.loggedAsName', { name: user.name || displayPhone(user.phone), phone: displayPhone(user.phone) })}
               <Button variant="link" onClick={() => api.auth.logout()}>{t('auth.logout')}</Button>
             </p>
+          )}
+          {api.auth.required && user && (user.role !== 'client' || user.is_admin) && (
+            <div className={s.quick}>
+              {accountLinks(user).filter((x) => !x.to.startsWith('/me')).map((x) => (
+                <Button key={x.key} to={x.to} variant="outline" size="sm" leading={<Icon name={x.icon} size={16} />}>{t(x.key)}</Button>
+              ))}
+            </div>
           )}
         </div>
         {api.auth.required && !user && (
