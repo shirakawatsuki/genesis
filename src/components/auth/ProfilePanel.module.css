@@ -30,3 +30,13 @@
   .card { padding: 20px 16px; }
 }
 .browser { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, rgba(20, 24, 40, 0.08)); }
+.photo { display: flex; gap: 16px; align-items: center; }
+.photoBtn { position: relative; border-radius: 50%; padding: 0; flex-shrink: 0; cursor: pointer; }
+.photoBtn:disabled { opacity: 0.6; cursor: progress; }
+.photoBtn:focus-visible { outline: 2px solid var(--accent, #7c5cff); outline-offset: 3px; }
+.photoCam {
+  position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface, #fff); color: var(--ink, #141828); border: 1px solid var(--line, rgba(20, 24, 40, 0.12));
+}
+.photoText { display: grid; gap: 4px; min-width: 0; }
+.photoActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }

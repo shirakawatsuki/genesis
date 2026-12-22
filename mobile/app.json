@@ -33,6 +33,13 @@
         {
           "color": "#7C5CFF"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Genesis использует фото, чтобы вы могли поставить фото профиля.",
+          "cameraPermission": false
+        }
       ]
     ],
     "scheme": "genesis",

@@ -1355,6 +1355,16 @@ export const ru = {
   "account.role.master": "мастер",
   "account.role.admin": "администратор",
   "nav.toSite": "На сайт",
+  "profile.photo": "Фото профиля",
+  "profile.photo.hint": "JPG, PNG или HEIC. Фото обрежется до квадрата и сожмётся.",
+  "profile.photo.add": "Добавить фото",
+  "profile.photo.change": "Сменить фото",
+  "profile.photo.remove": "Удалить",
+  "profile.photo.saved": "Фото профиля обновлено",
+  "profile.photo.removed": "Фото удалено",
+  "profile.photo.bad": "Не получилось открыть файл — выберите фото JPG или PNG",
+  "activity.avatar_update": "Загружено фото профиля",
+  "activity.avatar_remove": "Удалено фото профиля",
 } as const;
 
 export type TKey = keyof typeof ru;

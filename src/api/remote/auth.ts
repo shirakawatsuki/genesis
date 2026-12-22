@@ -25,6 +25,8 @@ export interface AuthUser {
   city?: City | null;
   notify?: NotifyPrefs;
   created_at?: string | null;
+  /** фото профиля (data:image/…;base64) */
+  avatar?: string | null;
 }
 
 export type CodePurpose = 'login' | 'register' | 'reset';
@@ -109,6 +111,11 @@ export const auth = {
 
   async update(patch: { name?: string; email?: string; city?: City; notify?: Partial<NotifyPrefs> }): Promise<AuthUser> {
     return setUser(await http<AuthUser>('PATCH', '/auth/me', { body: patch }));
+  },
+
+  /** PUT /auth/me/avatar — фото профиля; null — удалить */
+  async setAvatar(avatar: string | null): Promise<AuthUser> {
+    return setUser(await http<AuthUser>('PUT', '/auth/me/avatar', { body: { avatar } }));
   },
 
   async changePassword(current_password: string | null, new_password: string): Promise<void> {

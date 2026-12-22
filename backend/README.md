@@ -112,6 +112,7 @@ curl -s "localhost:8000/business/stats?from=2026-10-01&to=2026-10-20" -H "Author
 | POST | `/auth/register`, `/auth/login`, `/auth/password/forgot`, `/auth/password/reset` | регистрация, вход по паролю, восстановление |
 | PATCH | `/auth/me` | имя, e-mail, город, настройки уведомлений (`notify`: bookings, reminders, promotions, schedule, push) 🔑 |
 | POST / GET | `/auth/me/password`, `/auth/me/activity` | смена пароля, журнал действий 🔑 |
+| PUT | `/auth/me/avatar` | фото профиля (data:image JPEG/PNG/WebP до 300 КБ, сжимается на устройстве); у частного мастера — и в каталоге 🔑 |
 | POST | `/bookings/{id}/confirm` | подтвердить запись (если у мастера ручное подтверждение) 👑 |
 | GET / POST / DELETE | `/business/time-off[/{id}]` | закрытое время мастеров 👑 |
 | PUT | `/business/masters/{id}/settings`, `/business/masters/{id}/phone` | ручное подтверждение; номер мастера для входа в кабинет 👑 |

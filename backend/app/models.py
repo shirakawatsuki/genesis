@@ -206,6 +206,8 @@ class User(Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # фото профиля: data:image/…;base64 (сжимается на устройстве до ~320 px)
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class AuthCode(Base):

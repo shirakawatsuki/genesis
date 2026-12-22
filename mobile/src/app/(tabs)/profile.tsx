@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { LANGS, useT, type Key } from '@/lib/i18n';
 import { registerPush, type PushState } from '@/lib/push';
 import { c } from '@/lib/theme';
+import { AvatarPicker } from '@/components/AvatarPicker';
 import { B, Button, Card, Chip, Field, H1, H2, InlineError, P, Row, Screen } from '@/components/ui';
 
 const LANG_NAME = { ru: 'Русский', kk: 'Қазақша', en: 'English' } as const;
@@ -130,10 +131,13 @@ function Profile() {
 
   return (
     <Screen>
-      <H1>{user.name}</H1>
-      <P muted>
-        {user.phone} · {t(`profile.role.${user.role}` as Key)}
-      </P>
+      <AvatarPicker user={user} onChange={setUser} />
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        <H1>{user.name}</H1>
+        <P muted>
+          {user.phone} · {t(`profile.role.${user.role}` as Key)}
+        </P>
+      </View>
       <Card style={{ gap: 12 }}>
         <H2>{t('profile.notify')}</H2>
         {keys.map((k) => (
