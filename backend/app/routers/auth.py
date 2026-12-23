@@ -1,6 +1,4 @@
 """Аккаунты: регистрация, вход по паролю или коду, восстановление доступа, профиль и журнал действий."""
-import base64
-import binascii
 import re
 import uuid
 from datetime import datetime
@@ -119,11 +117,6 @@ class UserOut(BaseModel):
     city: str | None = None
     notify: dict = Field(default_factory=dict)
     created_at: datetime | None = None
-    avatar: str | None = Field(None, description="фото профиля (data:image/…;base64) или null")
-
-
-class AvatarIn(BaseModel):
-    avatar: str | None = Field(None, description="data:image/jpeg|png|webp;base64,… до 400 КБ; null — удалить фото")
 
 
 class TokenOut(BaseModel):
@@ -157,7 +150,6 @@ def user_out(u: models.User) -> dict:
         "city": u.city,
         "notify": {**NOTIFY_DEFAULT, **(u.notify or {})},
         "created_at": u.created_at,
-        "avatar": u.avatar,
     }
 
 
@@ -348,34 +340,6 @@ def patch_me(body: ProfilePatch, session: SessionDep, user: CurrentUser):
         user.updated_at = now_local()
         log(session, user.id, "profile_update", fields=changed)
         session.commit()
-    return user_out(user)
-
-
-MAX_AVATAR_CHARS = 400_000
-AVATAR_PREFIXES = ("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
-
-
-@router.put("/me/avatar", response_model=UserOut, summary="Загрузить или удалить фото профиля")
-def put_avatar(body: AvatarIn, session: SessionDep, user: CurrentUser):
-    pic = (body.avatar or "").strip() or None
-    if pic is not None:
-        if not pic.startswith(AVATAR_PREFIXES):
-            raise fail(422, "Фото — изображение JPEG, PNG или WebP")
-        if len(pic) > MAX_AVATAR_CHARS:
-            raise fail(422, "Фото слишком большое — до 300 КБ")
-        try:
-            base64.b64decode(pic.split(",", 1)[1], validate=True)
-        except (binascii.Error, ValueError):
-            raise fail(422, "Файл фото повреждён")
-    user.avatar = pic
-    user.updated_at = now_local()
-    if user.role == "master" and user.master_id and not user.salon_id:
-        m = session.get(models.Master, user.master_id)
-        if m:
-            # карточка частного мастера в каталоге показывает то же фото
-            m.avatar = {**(m.avatar or {}), "url": pic}
-    log(session, user.id, "avatar_update" if pic else "avatar_remove")
-    session.commit()
     return user_out(user)
 
 

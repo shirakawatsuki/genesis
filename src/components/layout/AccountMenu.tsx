@@ -24,15 +24,6 @@ function initials(name: string, phone: string) {
   return parts.length ? parts.slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') : phone.slice(-2);
 }
 
-/** Аватар аккаунта: загруженное фото или инициалы на градиенте */
-export function UserAvatar({ user, size = 32 }: { user: { name: string; phone: string; avatar?: string | null }; size?: number }) {
-  return (
-    <span className={s.avatar} style={{ width: size, height: size, fontSize: Math.round(size * 0.37) }} aria-hidden="true">
-      {user.avatar ? <img src={user.avatar} alt="" /> : initials(user.name, user.phone)}
-    </span>
-  );
-}
-
 /**
  * Вход и личный кабинет в шапке (только с сервером): гость — «Войти», вошедший — меню с разделами по роли.
  * Заменяет демо-переключатель «Вид клиента / Вид мастера»: роль определяет аккаунт.
@@ -69,7 +60,7 @@ export function AccountMenu() {
   return (
     <div className={s.wrap} ref={box}>
       <button type="button" className={s.trigger} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={t('account.label', { name: first })}>
-        <UserAvatar user={user} />
+        <span className={s.avatar} aria-hidden="true">{initials(user.name, user.phone)}</span>
         <span className={s.name}>{first}</span>
         <Icon name="chevronDown" size={14} />
       </button>

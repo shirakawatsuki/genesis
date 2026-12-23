@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, toApiError, type AuthUser, type NotifyPrefs } from '@/api';
 import { useT, type TKey } from '@/i18n';
@@ -8,8 +8,6 @@ import { displayPhone } from '@/lib/phone';
 import { browserNotifyState, setBrowserNotify } from '@/components/notifications/NotificationBell';
 import { formatSlot } from '@/lib/format';
 import { toIsoLocal } from '@/lib/dates';
-import { squareJpeg } from '@/lib/image';
-import { UserAvatar } from '@/components/layout/AccountMenu';
 import type { City } from '@/types';
 import s from './ProfilePanel.module.css';
 
@@ -17,45 +15,8 @@ const NOTIFY_KEYS: Array<keyof NotifyPrefs> = ['bookings', 'reminders', 'promoti
 const KNOWN_ACTIONS = new Set([
   'register', 'login_password', 'login_code', 'logout', 'login_locked', 'password_reset', 'password_change', 'profile_update', 'master_phone',
   'booking_create', 'booking_cancel', 'booking_move', 'booking_pay', 'booking_confirm', 'booking_status', 'time_off_add', 'time_off_remove',
-  'schedule_update', 'promotion_create', 'promotion_update', 'avatar_update', 'avatar_remove',
+  'schedule_update', 'promotion_create', 'promotion_update',
 ]);
-
-/** Фото профиля: выбор файла, сжатие на устройстве, загрузка и удаление */
-function AvatarEdit({ user }: { user: AuthUser }) {
-  const { t } = useT();
-  const toast = useToast();
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<unknown>, ok: TKey) => {
-    setBusy(true);
-    try {
-      await fn();
-      toast.show(t(ok), 'success');
-    } catch (e) {
-      toast.show(e instanceof Error && ['not-image', 'decode', 'canvas', 'no-canvas'].includes(e.message) ? t('profile.photo.bad') : toApiError(e).detail, 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const pick = (file?: File) => file && run(async () => api.auth.setAvatar(await squareJpeg(file)), 'profile.photo.saved');
-  return (
-    <div className={s.photo}>
-      <button type="button" className={s.photoBtn} onClick={() => input.current?.click()} disabled={busy} aria-label={t(user.avatar ? 'profile.photo.change' : 'profile.photo.add')}>
-        <UserAvatar user={user} size={76} />
-        <span className={s.photoCam} aria-hidden="true"><Icon name="camera" size={15} /></span>
-      </button>
-      <div className={s.photoText}>
-        <b>{t('profile.photo')}</b>
-        <span className={s.muted}>{t('profile.photo.hint')}</span>
-        <div className={s.photoActions}>
-          <Button size="sm" variant="secondary" loading={busy} onClick={() => input.current?.click()}>{t(user.avatar ? 'profile.photo.change' : 'profile.photo.add')}</Button>
-          {user.avatar && <Button size="sm" variant="link" disabled={busy} onClick={() => run(() => api.auth.setAvatar(null), 'profile.photo.removed')}>{t('profile.photo.remove')}</Button>}
-        </div>
-      </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-    </div>
-  );
-}
 
 /** Системные уведомления браузера на этом устройстве: запрос разрешения и выключатель */
 function BrowserNotify() {
@@ -155,7 +116,6 @@ export function ProfilePanel({ user }: { user: AuthUser }) {
     <div className={s.grid}>
       <section className={s.card} aria-labelledby="pf-data">
         <h2 id="pf-data">{t('profile.data')}</h2>
-        <AvatarEdit user={user} />
         <dl className={s.facts}>
           <div><dt>{t('auth.phone')}</dt><dd>{displayPhone(user.phone)}</dd></div>
           <div><dt>{t('profile.role')}</dt><dd>{roleLabel}{user.is_admin && <> · <Button variant="link" onClick={() => navigate('/admin')}>{t('admin.open')}</Button></>}</dd></div>

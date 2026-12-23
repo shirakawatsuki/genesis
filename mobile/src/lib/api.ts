@@ -66,8 +66,6 @@ export interface User {
   is_admin: boolean;
   city: City | null;
   notify: NotifyPrefs;
-  /** фото профиля (data:image/…;base64) */
-  avatar?: string | null;
 }
 
 export interface Salon {
@@ -190,7 +188,6 @@ export const api = {
   sendCode: (phone: string) => http<{ phone: string; demo_code: string | null }>('POST', '/auth/code', { body: { phone, purpose: 'login' } }),
   verify: (phone: string, code: string) => http<{ token: string; user: User }>('POST', '/auth/verify', { body: { phone, code, client: CLIENT } }),
   me: () => http<User>('GET', '/auth/me'),
-  setAvatar: (avatar: string | null) => http<User>('PUT', '/auth/me/avatar', { body: { avatar } }),
   updateMe: (patch: Partial<Pick<User, 'name' | 'city'>> & { notify?: NotifyPrefs }) => http<User>('PATCH', '/auth/me', { body: patch }),
   logout: () => http<void>('POST', '/auth/logout'),
 
