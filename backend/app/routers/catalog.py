@@ -202,11 +202,14 @@ def search(
     for m in city_masters:
         if m.salon_id is not None or m.lat is None or m.lng is None:
             continue
+        own = cat.active_services(master_id=m.id)
+        if not own:
+            continue  # новый мастер без услуг: записаться к нему нельзя — в каталоге появится, когда добавит услугу
         items.append({
             "kind": "private", "id": m.id, "name": m.name, "subtitle": _loc(m.bio, lang), "city": m.city,
-            "district": m.district, "address": m.address or "", "lat": m.lat, "lng": m.lng, "rating": m.rating,
+            "district": m.district or "", "address": m.address or "", "lat": m.lat, "lng": m.lng, "rating": m.rating,
             "reviews_count": m.reviews_count, "categories": m.categories, "price_level": m.price_level or 2,
-            "min_price": min_price(cat.active_services(master_id=m.id)), "home_visit": m.home_visit,
+            "min_price": min_price(own), "home_visit": m.home_visit,
             "distance_km": None, "salon": None, "master": cat.master_out(m), "_masters": [m],
         })
 

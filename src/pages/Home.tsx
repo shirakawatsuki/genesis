@@ -195,7 +195,7 @@ function TodaySlotCard({ item }: { item: SearchItem }) {
       <span className={s.slotTime}>{minToHHMM(minutes)}</span>
       <Link to={providerHref(item)} className={s.slotName}>{item.name}</Link>
       <span className={s.slotMeta}>
-        {item.categories.slice(0, 2).map((c) => t(`cat.${c}` as TKey)).join(' · ')} · {t(`district.${item.district}` as TKey)}
+        {[...item.categories.slice(0, 2).map((c) => t(`cat.${c}` as TKey)), ...(item.district ? [t(`district.${item.district}` as TKey)] : [])].join(' · ')}
       </span>
       <Button to={providerBookHref(item)} variant="dark" size="sm" block>{t('card.book')}</Button>
     </li>

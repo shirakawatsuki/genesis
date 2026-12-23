@@ -34,3 +34,17 @@ def test_private_master_avatar_shown_in_catalog(client):
     assert client.get(f"/masters/{mid}").json()["master"]["avatar"]["url"] == PNG
     client.put("/auth/me/avatar", headers=h, json={"avatar": None})
     assert client.get(f"/masters/{mid}").json()["master"]["avatar"]["url"] is None
+
+
+def test_new_private_master_does_not_break_search(client):
+    """Регресс: мастер сразу после регистрации (без района и услуг) ронял каталог с ошибкой 500."""
+    phone = "+77017778899"
+    code = client.post("/auth/code", json={"phone": phone, "purpose": "register"}).json()["demo_code"]
+    r = client.post("/auth/register", json={"phone": phone, "code": code, "password": "Qwerty123!", "name": "Новый Мастер", "role": "master", "city": "almaty", "categories": ["nails"]})
+    assert r.status_code == 201, r.text
+    mid = r.json()["user"]["master_id"]
+    for params in ({"city": "almaty"}, {"city": "almaty", "kind": "private"}, {"city": "almaty", "q": "маникюр"}):
+        res = client.get("/search", params=params)
+        assert res.status_code == 200, res.text
+        assert mid not in [i["id"] for i in res.json()["items"]]  # без услуг в каталоге не показывается
+    assert client.get(f"/masters/{mid}").status_code == 200

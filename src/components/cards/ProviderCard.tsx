@@ -58,9 +58,11 @@ export function ProviderCard({ item, compact, highlight, onHover, headingLevel: 
         </div>
         <div className={s.meta}>
           <Rating value={item.rating} count={compact ? undefined : item.reviews_count} />
-          <span>
-            <Icon name="pin" size={14} /> {t(`district.${item.district}` as TKey)}
-          </span>
+          {item.district && (
+            <span>
+              <Icon name="pin" size={14} /> {t(`district.${item.district}` as TKey)}
+            </span>
+          )}
           {item.distance_km !== null && <span>{t('card.km', { n: item.distance_km })}</span>}
           {compact && item.kind === 'private' && <Badge tone="dark">{t('common.private')}</Badge>}
         </div>
